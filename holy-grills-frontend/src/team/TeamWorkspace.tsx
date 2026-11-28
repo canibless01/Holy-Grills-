@@ -12,7 +12,7 @@ import TeamHeader from './TeamHeader';
 import TeamDialog, { type TeamDialogState } from './TeamDialog';
 import EntryEditor, { Status } from './EntryEditor';
 import Scoreboard from './Scoreboard';
-import { weekDays } from './DayChecks';
+import { weekDays } from './TickRow';
 import { teamApi, monday, prettyDate, shiftWeek, clock } from './api';
 import type { Entry } from './types';
 import './team.css';
@@ -101,13 +101,13 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
     }
   };
 
-  /** One tap, one day, one habit target — the member's own record. */
-  const checkin = async (targetId: string, day: string, done: boolean) => {
+  /** One tap, one day, one tick target — the member's own record. */
+  const checkin = async (targetId: string, day: string, done: boolean, note = '') => {
     if (!ownEntry) return false;
-    const key = 'hg_team_checkin:' + targetId + ':' + day + ':' + done;
+    const key = 'hg_team_checkin:' + targetId + ':' + day + ':' + done + ':' + note;
     setError(''); setBusy(true);
     try {
-      await teamApi.checkin({ target_id: targetId, day, done, version: ownEntry.version },
+      await teamApi.checkin({ target_id: targetId, day, done, note, version: ownEntry.version },
         pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
       delete pendingNudge.current[key];
       await client.invalidateQueries({ queryKey: ['team-workspace', user?.id] });
@@ -278,7 +278,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
 
       {(tab === 'team' || tab === 'review') && (
         <MembersGrid members={data.members} entries={data.entries} memberId={data.member_id} filter={filter} roleFor={roleFor}
-          habitsFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
+          ticksFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
           days={weekDays(data)}
           reviewOnly={tab === 'review'} onSelect={(id) => { setSelected(id); setTab('mine'); }} />
       )}
@@ -561,10 +561,10 @@ function Dashboard({ name, ownEntry, ownFilled, ownTotal, ownMissingProof, weekC
 }
 
 /** Team page as a compact grid of people — one row of facts each. */
-function MembersGrid({ members, entries, memberId, filter, roleFor, reviewOnly, onSelect, habitsFor, days }: {
+function MembersGrid({ members, entries, memberId, filter, roleFor, reviewOnly, onSelect, ticksFor, days }: {
   members: any[]; entries: Entry[]; memberId: string | null; filter: string; roleFor: (id: string) => string;
   reviewOnly: boolean; onSelect: (entryId: string) => void;
-  habitsFor: (responsibilityId: string) => Record<string, string>;
+  ticksFor: (responsibilityId: string) => Record<string, { days: number[] }>;
   days: string[];
 }) {
   const rows = members
@@ -582,11 +582,13 @@ function MembersGrid({ members, entries, memberId, filter, roleFor, reviewOnly, 
         const weekly = e?.targets.filter((t) => t.cadence !== 'daily') || [];
         const logged = weekly.filter((t) => { const r = e?.results[t.id]; return r && r.actual !== '' && r.actual !== undefined; }).length;
         const pct = weekly.length ? Math.round((logged / weekly.length) * 100) : 0;
-        // A habit role is judged on days, not percentages: how many of the days so
-        // far have no tick at all. That is the one number a lead acts on.
-        const habitIds = Object.keys(habitsFor(m.responsibility_id));
-        const behind = habitIds.length && days.length
-          ? days.filter((d) => !habitIds.some((id) => ((e as any)?.daily_results?.[d]?.[id]?.actual ?? '') !== '')).length
+        // A tick role is judged on days, not percentages: how many expected days so
+        // far have no tick. That is the one number a lead acts on in a review.
+        const specs = ticksFor(m.responsibility_id);
+        const tickIds = Object.keys(specs);
+        const expectedDays = days.filter((d) => { const n = new Date(`${d}T12:00:00Z`).getUTCDay(); return [1, 2, 3, 4, 5, 6].includes(n === 0 ? 7 : n); });
+        const behind = tickIds.length
+          ? expectedDays.filter((d) => !tickIds.some((id) => Number(((e as any)?.daily_results?.[d]?.[id]?.count) ?? 0) > 0)).length
           : 0;
         return (
           <button key={m.id} disabled={!e} onClick={() => e && onSelect(e.id)}
@@ -599,7 +601,7 @@ function MembersGrid({ members, entries, memberId, filter, roleFor, reviewOnly, 
               </span>
               <span className="block truncate text-[9px] text-muted-foreground">{roleFor(m.responsibility_id)}</span>
               <span className="mt-1 flex items-center gap-1.5">
-                {habitIds.length ? (
+                {tickIds.length ? (
                   <>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-secondary"><span className="block h-full rounded-full bg-primary" style={{ width: `${days.length ? ((days.length - behind) / days.length) * 100 : 0}%` }} /></span>
                     <span className={`shrink-0 text-[9px] font-bold tabular-nums ${behind > 1 ? 'text-amber-700' : behind ? 'text-foreground' : 'text-success'}`}>

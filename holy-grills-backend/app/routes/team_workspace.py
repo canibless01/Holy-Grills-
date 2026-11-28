@@ -175,7 +175,14 @@ def mutate(action):
         # a day is ticked by a real boolean and nothing else.
         if not isinstance(values.get('done'), bool):
             return jsonify({'error': MSG.TEAM_INVALID}), 400
+        # An optional reason, used when a day is recorded after the fact. Kept
+        # short on purpose: it is a sentence for the review, not a report.
+        note = values.get('note')
+        if note is not None and not isinstance(note, str):
+            return jsonify({'error': MSG.TEAM_INVALID}), 400
+        note = (note or '').strip()[:1000]
         return response(get_db().rpc('hg_team_checkin', {'p_actor': g.user_id, 'p_target': target,
-            'p_day': day.isoformat(), 'p_done': values['done'], 'p_version': version, 'p_request': request_id}))
+            'p_day': day.isoformat(), 'p_done': values['done'], 'p_version': version,
+            'p_request': request_id, 'p_note': note}))
     return response(get_db().rpc('hg_team_workspace', {'p_actor':g.user_id,'p_scope':resolve_scoped_campus_id(),
         'p_action':action,'p_data':values,'p_request':request_id}))

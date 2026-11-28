@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { msg } from '@/lib/messages';
 import { teamApi } from './api';
 import type { ScoreRow } from './types';
-import DayChecks from './DayChecks';
+import TickRow, { LateNotes } from './TickRow';
 
 /**
  * Scoreboard — the brand manager's screen.
@@ -50,25 +50,31 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
   }
 
   const rows = query.data.rows;
+  // Declared before anything that reads it: the empty-day count below runs its
+  // callback immediately, so a later `const` would throw at render.
+  const days = query.data.days || [];
   const done = rows.filter((r) => r.submitted).length;
   const open = rows.length - done;
   const quiet = rows.filter((r) => !r.submitted && r.done_this_week === 0).length;
-  // Days the reviewer could still chase: past or today, empty, on a habit role.
-  const openDays = rows.reduce((n, r) => n + (r.habit_targets.length ? days.filter((d) => !r.checked.includes(d)).length : 0), 0);
+  // Days the reviewer could still chase: past or today, empty, on a tick target.
+  const openDays = rows.reduce((n, r) => n + (r.ticks || []).reduce((m, tick) =>
+    m + days.filter((d) => (tick.counts?.[d] || 0) < Math.max(1, tick.need || 1)).length, 0), 0);
 
-  const days = query.data.days || [];
   const send = async (row: ScoreRow) => {
     setSending(row.member_id);
     const ok = await onNudge(row.member_id);
     setSending(null);
     if (ok) setSent((s) => ({ ...s, [row.member_id]: true }));
   };
-  const chase = async (row: ScoreRow, day: string) => {
+  const chase = async (row: ScoreRow, day: string, targetId: string) => {
     if (!onNudgeDay) return;
     setSending(`${row.member_id}:${day}`);
     const ok = await onNudgeDay(row.member_id, day);
     setSending(null);
-    if (ok) setDaySent((s) => ({ ...s, [row.member_id]: [...(s[row.member_id] || []), day] }));
+    if (ok) {
+      const key = row.member_id + ':' + targetId;
+      setDaySent((s) => ({ ...s, [key]: [...(s[key] || []), day] }));
+    }
   };
 
   return (
@@ -97,8 +103,9 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
       <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
         {rows.map((row) => {
           const mine = row.member_id === memberId;
-          const habitRow = row.habit_targets.length > 0;
-          const behind = habitRow ? days.filter((d) => !row.checked.includes(d)).length : 0;
+          const ticks = row.ticks || [];
+          const tickRow = ticks.length > 0;
+          const behind = ticks.reduce((n, tick) => n + (tick.missed || []).length, 0);
           const nudged = row.nudged_today || sent[row.member_id];
           const canNudge = !row.submitted && !nudged;
           return (
@@ -121,7 +128,7 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                   <p className="truncate text-[10px] text-muted-foreground">{row.responsibility}</p>
                 </div>
 
-                {habitRow ? (
+                {tickRow ? (
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                     behind > 1 ? 'bg-amber-500/10 text-amber-700'
                     : behind ? 'bg-secondary text-foreground' : 'bg-success/10 text-success'}`}>
@@ -137,7 +144,7 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                   </div>
                 )}
 
-                {habitRow ? null : row.submitted ? (
+                {tickRow ? null : row.submitted ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-extrabold text-success">
                     <Check className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_SCORE_IN', 'In')}
                   </span>
@@ -145,7 +152,7 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                     <BellRing className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_SCORE_NUDGED', 'Nudged')}
                   </span>
-                ) : row.done_this_week === 0 && row.habit_targets.length === 0 ? (
+                ) : row.done_this_week === 0 ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                     <Clock3 className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_SCORE_NOTHING', 'Nothing logged')}
                   </span>
@@ -154,18 +161,26 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                 )}
               </div>
 
-              {row.habit_targets.length > 0 && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 pl-11">
-                  <DayChecks days={days} checked={row.checked} name={row.name}
-                    nudged={daySent[row.member_id] || []}
-                    disabled={busy || row.submitted || sending === `${row.member_id}:${days[0]}`}
-                    onNudge={onNudgeDay && !row.submitted ? (day) => void chase(row, day) : undefined} />
-                  <p className="min-w-0 text-[9px] font-bold text-muted-foreground">
-                    {row.checked.length}/{days.length} {msg('FE_TEAM_SCORE_DAYS_TICKED', 'days ticked')}
-                    {row.checked.length < days.length && <span className="text-amber-700"> · {msg('FE_TEAM_SCORE_TAP_EMPTY', 'tap an empty day to chase it')}</span>}
-                  </p>
+              {tickRow && (
+                <ul className="mt-1.5 divide-y divide-border rounded-xl border border-border/70 sm:ml-11">
+                  {ticks.map((tick) => (
+                    <TickRow key={tick.target_id} tick={tick} compact name={row.name}
+                      chasing={daySent[row.member_id + ':' + tick.target_id] || []}
+                      disabled={busy || row.submitted}
+                      onChase={onNudgeDay && !row.submitted ? (day) => void chase(row, day, tick.target_id) : undefined} />
+                  ))}
+                </ul>
+              )}
+
+              {/* What the member said about a day they logged late. Reading it is
+                  the reviewer's whole job: the day counts, but it did not arrive
+                  on time, and the reason is right here rather than a click away. */}
+              {tickRow && ticks.some((tick) => Object.keys(tick.late_notes || {}).length > 0) && (
+                <div className="sm:ml-11">
+                  {ticks.map((tick) => <LateNotes key={tick.target_id} title={tick.title} notes={tick.late_notes} />)}
                 </div>
               )}
+
               <div className="ml-auto flex shrink-0 items-center gap-1">
                 <button onClick={() => onOpen(row.member_id)}
                   className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold transition hover:bg-secondary">

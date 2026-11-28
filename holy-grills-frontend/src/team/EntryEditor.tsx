@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronDown, LockKeyhole, Plus, Save, Send, Trash2 } from 'lucide-react';
 import ImageUploader from '@/components/admin/ImageUploader';
 import { msg } from '@/lib/messages';
-import DayChecks, { weekDays, habitsOf } from './DayChecks';
-import type { Entry, ContentItem, TeamData, Target } from './types';
+import TickRow, { weekDays, ticksOf } from './TickRow';
+import type { Entry, ContentItem, TeamData, Target, TickSpec } from './types';
 import { prettyDate, shiftWeek, watDate } from './api';
+const isoWeekday = (day: string) => { const n = new Date(`${day}T12:00:00Z`).getUTCDay(); return n === 0 ? 7 : n; };
 import { ProgressRing } from './TeamBits';
 import EvidenceField, { EvidenceThumb } from './EvidenceField';
 
@@ -111,7 +112,8 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
   entry: Entry; data: TeamData; busy: boolean;
   onSave: (action: string, values: Record<string, unknown>) => Promise<boolean>;
   onReview: () => void; onTargets: () => void; onBack?: () => void;
-  onCheckin?: (targetId: string, day: string, done: boolean) => Promise<boolean>;
+  /** Tick or untick a day. `note` explains a day recorded after the fact. */
+  onCheckin?: (targetId: string, day: string, done: boolean, note?: string) => Promise<boolean>;
 }) {
   const own = entry.member_id === data.member_id;
   const storageKey = 'hg_team_draft:' + data.actor_id + ':' + entry.id;
@@ -149,11 +151,38 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
   const member = data.members.find((m) => m.id === entry.member_id);
   const responsibility = data.responsibilities.find((r) => r.id === member?.responsibility_id);
   const content = draft.content || [];
-  const weekly = draft.targets.filter((t) => t.cadence !== 'daily');
-  const daily = draft.targets.filter((t) => t.cadence === 'daily');
-  const habits = daily.filter((t) => habitsOf(data, member?.responsibility_id)[t.id]);
-  const habitsReported = habits.filter((t) => Object.values(draft.daily_results || {})
-    .some((values) => values[t.id] && values[t.id].actual !== ''));
+  // A tick target is answered by tapping days; it is not a number to type, so it
+  // leaves the numeric list entirely. Everything else stays exactly as it was.
+  const specs = ticksOf(data, member?.responsibility_id);
+  const days = weekDays(data);
+  const tickIds = new Set(Object.keys(specs));
+  const tickTargets = draft.targets.filter((t) => tickIds.has(t.id) && t.cadence === 'daily');
+  // Numbers for *other* daily targets (a posts-sent counter, for instance) stay in
+  // the existing per-day drawer. Tick targets never appear there: a tick is a tap.
+  const daily = draft.targets.filter((t) => t.cadence === 'daily' && !tickIds.has(t.id));
+  const weekly = draft.targets.filter((t) => t.cadence !== 'daily' && !tickIds.has(t.id));
+  const tickRows = tickTargets.map((t) => {
+    const spec: TickSpec = specs[t.id] || { days: [1, 2, 3, 4, 5, 6] };
+    const need = Math.max(1, spec.per_day || 1);
+    const counts: Record<string, number> = {};
+    const late: string[] = [];
+    const evidence: string[] = [];
+    days.forEach((day) => {
+      const row = draft.daily_results?.[day]?.[t.id];
+      counts[day] = Number((row as any)?.count ?? (row && row.actual !== '' ? 1 : 0)) || 0;
+      if ((row as any)?.late) late.push(day);
+      if (row?.evidence) evidence.push(day);
+    });
+    const passed = days.filter((day) => (spec.days || [1, 2, 3, 4, 5, 6]).includes(isoWeekday(day)));
+    return {
+      target_id: t.id, title: t.title, need,
+      makeup_days: spec.makeup_days ?? 0, proof_days: spec.proof_days ?? 0,
+      counts, missed: passed.filter((day) => counts[day] < need && day < watDate()),
+      today: passed.includes(watDate()), today_count: counts[watDate()] || 0,
+      evidence_days: evidence, late_days: late, expected: passed.length,
+    };
+  });
+  const ticksDone = tickRows.reduce((n, r) => n + days.filter((d) => (r.counts[d] || 0) >= r.need).length, 0);
   const hasNumber = (t: Target) => { const r = draft.results[t.id]; return !!r && r.actual !== '' && r.actual !== undefined && r.actual !== null; };
   const filled = weekly.filter((t) => hasNumber(t) && (!t.evidence_required || !!draft.results[t.id].evidence)).length;
   const missingProof = weekly.filter((t) => hasNumber(t) && t.evidence_required && !draft.results[t.id].evidence).length;
@@ -221,30 +250,27 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
           )}
         </header>
 
-        {habits.length > 0 && (
-          <div className="border-b border-border px-3.5 py-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        {tickRows.length > 0 && (
+          <div className="border-b border-border">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 px-3.5 pt-3">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
-                {msg('FE_TEAM_HABIT_TITLE', 'Tick the days you did it')}
+                {msg('FE_TEAM_TICK_TITLE', 'Tick the days you did it')}
               </p>
-              <p className="text-[10px] font-bold text-muted-foreground">
-                {habitsReported.length > 0
-                  ? msg('FE_TEAM_HABIT_TICKED', '{n} day(s) ticked', { n: habitsReported.length })
-                  : msg('FE_TEAM_HABIT_NONE', 'Nothing ticked yet')}
+              <p className="text-[10px] font-bold tabular-nums text-muted-foreground">
+                {ticksDone > 0 ? msg('FE_TEAM_TICK_TICKED', '{n} day(s) ticked', { n: ticksDone }) : msg('FE_TEAM_TICK_NONE', 'Nothing ticked yet')}
               </p>
             </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{habits[0].title}</p>
-            <div className="mt-2">
-              <DayChecks days={weekDays(data)} checked={Object.keys(draft.daily_results || {}).filter((day) =>
-                habits.some((t) => (draft.daily_results?.[day]?.[t.id]?.actual ?? '') !== ''))}
-                onToggle={onCheckin && editable && !busy ? (day) => {
-                  // One tap writes every habit target for that day, so a role with
-                  // two habits still has one box to tap, not two.
-                  const done = (draft.daily_results?.[day]?.[habits[0].id]?.actual ?? '') === '';
-                  void habits.reduce((chain, t) => chain.then(async (ok) => ok && await onCheckin(t.id, day, done)),
-                    Promise.resolve(true) as Promise<boolean>);
-                } : undefined} />
-            </div>
+            <ul className="divide-y divide-border">
+              {tickRows.map((row) => (
+                <TickRow key={row.target_id} tick={row} name={member?.name || ''}
+                  disabled={!editable || busy}
+                  onTick={onCheckin ? (day, next, why) => {
+                    // A day with a count is "add one"; clearing it is unticking.
+                    // A late day carries the one-line reason with the tick.
+                    void onCheckin(row.target_id, day, next > 0, why);
+                  } : undefined} />
+              ))}
+            </ul>
           </div>
         )}
 

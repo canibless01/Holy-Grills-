@@ -1,7 +1,8 @@
 import unittest
 from unittest.mock import MagicMock,patch
 from flask import Flask,g
-from app.services.team_workspace import metric_status,capture_due,decorate
+from app.messages import MSG
+from app.services.team_workspace import metric_status,capture_due,capture_ticks,decorate,TICK_SLOT_KEYS
 from app.routes import team_workspace
 from app.routes.team_workspace import team_workspace_bp
 
@@ -411,6 +412,30 @@ class TeamCheckinTests(_RouteHarness):
         self.assertIs(args['p_done'], True)
         self.assertEqual(args['p_version'], 3)
 
+    def test_a_catch_up_tick_carries_its_reason(self):
+        # Recording yesterday is allowed inside the makeup window, and the reason
+        # is part of the record — that is what a review reads.
+        self.db.rpc.return_value = {'done': True, 'late': True, 'version': 6}
+        status, payload = self.checkin(target_id=self.HABIT, day='2026-11-25', done=True,
+                                       note='  Was at a funeral, posted late.  ')
+        self.assertEqual(status, 200)
+        self.assertTrue(payload['late'])
+        self.assertEqual(self.db.rpc.call_args.args[1]['p_note'], 'Was at a funeral, posted late.')
+
+    def test_a_reason_must_be_text_and_is_capped(self):
+        self.db.rpc.return_value = {'done': True}
+        self.assertEqual(self.checkin(target_id=self.HABIT, day='2026-11-25', done=True, note=7)[0], 400)
+        self.checkin(target_id=self.HABIT, day='2026-11-25', done=True, note='x' * 5000)
+        self.assertEqual(len(self.db.rpc.call_args.args[1]['p_note']), 1000)
+
+    def test_a_day_outside_the_catch_up_window_says_so(self):
+        for code, expected in (('too_late', 409), ('not_expected', 400)):
+            with self.subTest(code=code):
+                self.db.rpc.return_value = {'error': code}
+                status, payload = self.checkin(target_id=self.HABIT, day='2026-11-25', done=True)
+                self.assertEqual(status, expected)
+                self.assertEqual(payload['code'], code)
+
     def test_unticking_is_a_real_write_not_a_delete_of_history(self):
         self.db.rpc.return_value = {'done': False, 'version': 5}
         status, _ = self.checkin(target_id=self.HABIT, day='2026-11-25', done=False)
@@ -501,3 +526,101 @@ class TeamDayNudgeTests(_RouteHarness):
         self.stub_member_tables(); self.db.rpc.return_value = {'queued': True}
         self.nudge({'request_id': self.REQUEST, 'member_id': self.MEMBER})
         self.assertEqual(self.db.rpc.call_args.args[0], 'hg_team_nudge')
+
+
+class TeamTickReminderTests(unittest.TestCase):
+    """Three chances a day — morning, afternoon, evening — while today is empty.
+
+    The SQL decides *who* still owes a tick and which slot it is; these tests pin
+    the copy half: the right words per slot, the target's title (never a number),
+    a bounded message, and the same duplicate handling as every other notice.
+    """
+
+    ROW = {'member_id': 'm', 'user_id': 'u', 'campus_id': 'c', 'nickname': 'Ada',
+           'responsibility': 'WhatsApp Manager', 'week_id': 'w', 'week_version': 2,
+           'entry_id': 'e', 'due_at': '2026-12-03T20:00:00+00:00', 'kind': 'tick_reminder',
+           'slot': 'morning', 'notice_key': 'tick:w:m:2026-11-28:morning',
+           'titles': ['Daily Status posting'],
+           'counts': {'still_open': 1, 'expected': 1}}
+
+    def capture(self, slot, **overrides):
+        db = MagicMock()
+        db.rpc.side_effect = [[{**self.ROW, 'slot': slot, **overrides}], {'queued': True}]
+        stats = capture_ticks(db)
+        return stats, db.rpc.call_args.args[1]
+
+    def test_each_slot_has_its_own_words(self):
+        seen = set()
+        for slot in ('morning', 'afternoon', 'evening'):
+            stats, payload = self.capture(slot)
+            self.assertEqual(stats['queued'], 1)
+            self.assertEqual(payload['p_metadata']['slot'], slot)
+            self.assertIn('Ada', payload['p_body'])
+            self.assertIn('Daily Status posting', payload['p_body'])
+            self.assertLessEqual(len(payload['p_title']), 200)
+            self.assertLessEqual(len(payload['p_body']), 12000)
+            seen.add(payload['p_body'])
+        self.assertEqual(len(seen), 3, 'the three reminders must not be the same message')
+
+    def test_the_evening_reminder_states_the_catch_up_rule(self):
+        _, payload = self.capture('evening')
+        self.assertIn('tomorrow', payload['p_body'])
+        self.assertIn('late', payload['p_body'])
+
+    def test_a_reminder_never_carries_the_members_numbers(self):
+        _, payload = self.capture('afternoon', counts={'still_open': 1, 'expected': 4})
+        self.assertNotIn('expected', payload['p_body'])
+        self.assertNotIn('4', payload['p_body'])
+
+    def test_a_missing_title_still_reads_as_a_sentence(self):
+        _, payload = self.capture('morning', titles=[])
+        self.assertIn('your check-in', payload['p_body'])
+
+    def test_an_unknown_slot_falls_back_instead_of_failing(self):
+        stats, payload = self.capture('dawn')
+        self.assertEqual(stats['queued'], 1)
+        self.assertEqual(payload['p_metadata']['slot'], 'afternoon')
+
+    def test_a_duplicate_slot_is_counted_not_raised(self):
+        db = MagicMock()
+        db.rpc.side_effect = [[self.ROW], {'duplicate': True}]
+        self.assertEqual(capture_ticks(db), {'queued': 0, 'duplicates': 1, 'skipped': 0})
+
+    def test_an_unreadable_queue_is_not_success(self):
+        db = MagicMock(); db.rpc.return_value = None
+        with self.assertRaises(ValueError): capture_ticks(db)
+
+    def test_nothing_due_is_zero_not_an_error(self):
+        db = MagicMock(); db.rpc.return_value = []
+        self.assertEqual(capture_ticks(db), {'queued': 0, 'duplicates': 0, 'skipped': 0})
+
+
+class TeamLateDayCopyTests(unittest.TestCase):
+    """A day logged after the fact has to say so, in the member's own words.
+
+    The record must never read as if it arrived on time, and the reviewer must be
+    able to read the reason without leaving the row. These tests pin the wording
+    the drawer and the review line depend on, so a rename cannot silently blank
+    the only explanation anyone sees.
+    """
+
+    def test_the_late_drawer_has_every_word_it_needs(self):
+        for key in ('FE_TEAM_TICK_LATE_TITLE', 'FE_TEAM_TICK_LATE_HELP',
+                    'FE_TEAM_TICK_LATE_PLACEHOLDER', 'FE_TEAM_TICK_LATE_SAVE',
+                    'FE_TEAM_TICK_LATE_CANCEL'):
+            with self.subTest(key=key):
+                value = getattr(MSG, key)
+                self.assertIsInstance(value, str)
+                self.assertTrue(value.strip())
+
+    def test_the_drawer_names_the_day_it_is_recording(self):
+        self.assertIn('{day}', MSG.FE_TEAM_TICK_LATE_TITLE)
+        self.assertIn('Record Thu 26 Nov', MSG.FE_TEAM_TICK_LATE_TITLE.format(day='Thu 26 Nov'))
+
+    def test_the_help_line_says_it_is_recorded_late(self):
+        # One short line: the point is that it was not on time, not an essay.
+        self.assertIn('late', MSG.FE_TEAM_TICK_LATE_HELP.lower())
+        self.assertLessEqual(len(MSG.FE_TEAM_TICK_LATE_HELP), 80)
+
+    def test_the_three_slots_are_the_whole_day_and_nothing_more(self):
+        self.assertEqual(sorted(TICK_SLOT_KEYS), ['afternoon', 'evening', 'morning'])

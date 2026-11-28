@@ -232,6 +232,8 @@ class MSG:
     TEAM_STALE = "Someone updated this record. Reload the latest version before saving. Your draft is still here."
     TEAM_CLOSED = "This week’s submission deadline has passed. Ask an administrator for a recorded reopening."
     TEAM_DAY_DONE = "That day is already ticked, so there is nothing to nudge."
+    TEAM_TICK_TOO_LATE = "That day is past its catch-up window. Tick it the same day next week."
+    TEAM_TICK_NOT_EXPECTED = "That day is not one of this target’s expected days."
     TEAM_SUBMITTED = "Your update is already submitted. A reviewer must request changes before you edit it."
     TEAM_INCOMPLETE = "Add an actual result and the required evidence link for each target before submitting."
     TEAM_REQUEST_CONFLICT = "This saved request belongs to a different change. Reload before continuing."
@@ -245,6 +247,15 @@ class MSG:
     TEAM_NUDGE_TITLE = "Holy Grills · {actor} is waiting on your {responsibility} update"
     TEAM_NUDGE_BODY = ("Hey {nickname}, {actor} checked your {responsibility} update and nothing has come in yet. It is due {deadline}. "
         "Add your results and a screenshot from your workspace so the week can be reviewed.")
+    TEAM_TICK_MORNING_TITLE = "Holy Grills · Tick today when you are done"
+    TEAM_TICK_MORNING_BODY = ("Morning {nickname}. Today's {responsibility} check-in is open. One tap in your workspace when it is done — "
+        "'{task}'.")
+    TEAM_TICK_AFTERNOON_TITLE = "Holy Grills · Still waiting for today's tick"
+    TEAM_TICK_AFTERNOON_BODY = ("Hey {nickname}, today's {responsibility} check-in is still empty. If you have done '{task}', tick it — "
+        "one tap. If you have not, tick it the moment you do.")
+    TEAM_TICK_EVENING_TITLE = "Holy Grills · Last call for today"
+    TEAM_TICK_EVENING_BODY = ("{nickname}, today closes in a few hours and the {responsibility} check-in for '{task}' is still empty. "
+        "Tick it if you did it. If you missed it, you can still record it tomorrow with a screenshot or a reason — the record shows it was late.")
     TEAM_DAY_NUDGE_TITLE = "Holy Grills · {responsibility}: {day} is still empty"
     TEAM_DAY_NUDGE_BODY = ("Hey {nickname}, {actor} sees no check-in from you for {day}. If you did the work, tick it in your workspace — one tap. "
         "If you did not, say so there and it gets sorted today.")
@@ -4625,6 +4636,29 @@ class MSG:
     # the fallback the UI already shipped; reword it here and the app follows.
 
     FE_TEAM_SCORE_BEHIND                    = "{n} behind"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_TICK_TITLE                      = "Tick the days you did it"
+    FE_TEAM_TICK_TICKED                     = "{n} day(s) ticked"
+    FE_TEAM_TICK_NONE                       = "Nothing ticked yet"
+    FE_TEAM_TICK_LATE_TITLE                 = "Record {day}"
+    FE_TEAM_TICK_LATE_HELP                  = "Add it as late — one line on why is enough."
+    FE_TEAM_TICK_LATE_PLACEHOLDER           = "Why did that day miss?"
+    FE_TEAM_TICK_LATE_SAVE                  = "Save late"
+    FE_TEAM_TICK_LATE_ADD_PROOF             = "Add screenshot"
+    FE_TEAM_TICK_LATE_CANCEL                 = "Cancel"
+    FE_TEAM_TICK_NOTHING_MISSED             = "Nothing missed."
+    FE_TEAM_TICK_DONE                       = "done"
+    FE_TEAM_TICK_BEHIND                     = "{n} day(s) open"
+    FE_TEAM_TICK_UNSET                      = "tap to clear this day"
+    FE_TEAM_TICK_ADD                        = "tap to add one ({count} of {need})"
+    FE_TEAM_TICK_TODAY_OPEN                 = "Today is still open."
+    FE_TEAM_TICK_TODAY_DONE                 = "Today is done."
+    FE_TEAM_TICK_CATCH_UP                   = "you can still record the last {n} day(s)"
+    FE_TEAM_TICK_PROOF                      = "{n} screenshot(s) needed this week"
 
 # Short alias
     # Rewards interaction eligibility and retries.
