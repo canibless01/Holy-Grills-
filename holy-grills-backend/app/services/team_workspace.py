@@ -4,7 +4,8 @@ from app.messages import MSG
 ERRORS = {'forbidden': (403, 'TEAM_FORBIDDEN'), 'campus_required': (400, 'TEAM_CAMPUS_REQUIRED'),
           'stale': (409, 'TEAM_STALE'), 'closed': (409, 'TEAM_CLOSED'),
           'submitted': (409, 'TEAM_SUBMITTED'), 'incomplete': (400, 'TEAM_INCOMPLETE'),
-          'request_conflict': (409, 'TEAM_REQUEST_CONFLICT'), 'conflict': (409, 'TEAM_CONFLICT')}
+          'request_conflict': (409, 'TEAM_REQUEST_CONFLICT'), 'conflict': (409, 'TEAM_CONFLICT'),
+          'already_done': (409, 'TEAM_DAY_DONE')}
 
 
 def metric_status(target, result):
@@ -43,8 +44,15 @@ def capture_due(db):
                   'deadline': datetime.fromisoformat(row['due_at']).astimezone(ZoneInfo('Africa/Lagos')).strftime('%a %d %b, %H:%M WAT')}
         if row['kind'] == 'digest':
             title = MSG.TEAM_DIGEST_TITLE
-            values.update({key:int(row['counts'].get(key) or 0) for key in ('members','submitted','approved','signups','own_targets','own_reported')})
+            values.update({key:int(row['counts'].get(key) or 0) for key in ('members','submitted','approved','signups','own_targets','own_reported','own_complete')})
             body = MSG.TEAM_DIGEST_BODY.format(**values)
+        elif row['kind'] == 'escalation':
+            # The team's own copy: what is missing, when it closes, and what a
+            # missed week means for the team and end-of-month rewards. Only
+            # counts and the member's own role are interpolated.
+            title = MSG.TEAM_ESCALATION_TITLE
+            values.update({key:int(row['counts'].get(key) or 0) for key in ('own_targets','own_reported','own_complete')})
+            body = MSG.TEAM_ESCALATION_BODY.format(**values)
         else:
             title = row.get('title') or MSG.TEAM_REMINDER_TITLE
             body = row.get('body') or MSG.TEAM_REMINDER_BODY

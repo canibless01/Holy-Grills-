@@ -1,63 +1,84 @@
-import { Calendar, MapPin, Flame, Star } from 'lucide-react';
-import { formatDateTime, formatNaira } from '@/lib/hgUtils';
+import { Calendar, MapPin, Flame, Star, Clock3 } from 'lucide-react';
+import { formatNaira } from '@/lib/hgUtils';
+import { msg } from '@/lib/messages';
 
-export default function EventCard({ event, onClick }) {
-  // list_events returns a lightweight column set (no is_paid/ticket_price/image_url),
-  // so the card only renders fields the list actually provides. Price shows only when
-  // the backend includes it; otherwise the detail page carries full pricing.
+const day = (value: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric' }).format(new Date(value));
+const month = (value: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', month: 'short' }).format(new Date(value));
+const clock = (value: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+
+/** "Today", "Tomorrow", "in 3 days" — the answer people actually want. */
+function whenIs(value: string) {
+  if (!value) return '';
+  const start = new Date(value);
+  if (!Number.isFinite(start.getTime())) return '';
+  const days = Math.floor((new Date(start).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+  if (days === 0) return msg('FE_EVENTS_TODAY', 'Today');
+  if (days === 1) return msg('FE_EVENTS_TOMORROW', 'Tomorrow');
+  if (days > 1 && days < 7) return msg('FE_EVENTS_IN_DAYS', 'In {n} days', { n: days });
+  return '';
+}
+
+/**
+ * EventCard — one event, sized to compare with its neighbours.
+ *
+ * The old card was a full-width 16:9 poster followed by a description and a
+ * footer: at most one and a half events per screen, so "what is on this week?"
+ * meant scrolling. This is a horizontal card — date block, then title, place and
+ * price — so a two-column grid shows six at once. The poster still appears, but
+ * as a thumbnail beside the title rather than as the whole card.
+ *
+ * `list_events` returns a lightweight column set (no is_paid/ticket_price on
+ * every row), so price and HP only render when the backend provides them.
+ */
+export default function EventCard({ event, onClick }: { event: any; onClick: () => void }) {
   const price = event.ticket_price ?? null;
   const hasPrice = event.is_paid != null && price != null;
   const isFree = hasPrice ? (!event.is_paid || price === 0) : true;
   const hpReward = event.hp_reward ?? 0;
+  const soon = whenIs(event.starts_at);
 
   return (
     <button
       onClick={onClick}
-      className="w-full text-left rounded-2xl bg-card border border-border overflow-hidden hover:shadow-card hover:border-primary/20 transition-all duration-300 active:scale-[0.99]"
+      className="group flex w-full items-stretch gap-0 overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:border-primary/30 hover:shadow-card active:scale-[0.995]"
     >
-      <div className="relative aspect-[16/9] bg-secondary">
-        {event.image_url ? (
-          <img src={event.image_url} alt={event.title} loading="lazy" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Calendar className="w-8 h-8 text-muted-foreground/30" />
-          </div>
+      {/* Date block: the first thing anyone looks for. */}
+      <span className="flex w-14 shrink-0 flex-col items-center justify-center gap-0.5 border-r border-border bg-secondary/50 py-3">
+        <span className="font-heading text-lg font-extrabold leading-none tabular-nums">{day(event.starts_at)}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{month(event.starts_at)}</span>
+        {soon && <span className="mt-1 rounded bg-primary/10 px-1 text-[8px] font-extrabold text-primary">{soon}</span>}
+      </span>
+
+      <span className="flex min-w-0 flex-1 items-center gap-2.5 p-2.5">
+        {event.image_url && (
+          <img src={event.image_url} alt="" loading="lazy"
+            className="hidden h-14 w-14 shrink-0 rounded-xl object-cover sm:block" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 to-transparent" />
-        <div className="absolute bottom-2 left-3 right-3">
-          <h3 className="font-heading font-bold text-white text-base leading-tight line-clamp-2">{event.title}</h3>
-          <div className="flex items-center gap-1.5 mt-1 text-xs text-white/80">
-            <Calendar className="w-3 h-3" />
-            {formatDateTime(event.starts_at)}
-          </div>
-        </div>
-        {event.is_featured && (
-          <span className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded-full bg-gradient-cta text-white text-[10px] font-bold shadow-sm">
-            <Star className="w-2.5 h-2.5" /> Featured
+        <span className="min-w-0 flex-1">
+          <span className="flex items-start gap-1.5">
+            <span className="line-clamp-2 flex-1 font-heading text-[13px] font-extrabold leading-snug">{event.title}</span>
+            {event.is_featured && <Star className="mt-0.5 h-3 w-3 shrink-0 fill-accent text-accent" aria-label={msg('FE_EVENTS_FEATURED', 'Featured')} />}
           </span>
-        )}
-      </div>
-      <div className="p-3">
-        {event.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{event.description}</p>}
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
-            <MapPin className="w-3 h-3 shrink-0" />
-            <span className="truncate">{event.location}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><Clock3 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />{clock(event.starts_at)}</span>
+            {event.location && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden="true" /><span className="truncate">{event.location}</span></span>}
           </span>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <span className="mt-1.5 flex items-center gap-1.5">
             {hasPrice && (
-              <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${isFree ? 'bg-success/15 text-success' : 'bg-secondary text-foreground'}`}>
-                {isFree ? 'FREE' : formatNaira(price)}
+              <span className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold ${isFree ? 'bg-success/15 text-success' : 'bg-secondary text-foreground'}`}>
+                {isFree ? msg('FE_EVENTS_FREE', 'Free') : formatNaira(price)}
               </span>
             )}
             {hpReward > 0 && (
-              <span className="flex items-center gap-0.5 px-2 py-1 rounded-full bg-primary/5 text-primary text-[10px] font-bold">
-                <Flame className="w-2.5 h-2.5" />+{hpReward}
+              <span className="inline-flex items-center gap-0.5 rounded bg-primary/5 px-1.5 py-0.5 text-[9px] font-extrabold text-primary">
+                <Flame className="h-2.5 w-2.5" aria-hidden="true" />+{hpReward} HP
               </span>
             )}
-          </div>
-        </div>
-      </div>
+          </span>
+        </span>
+      </span>
     </button>
   );
 }
+
+export { Calendar };

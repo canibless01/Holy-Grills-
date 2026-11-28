@@ -1,8 +1,16 @@
 import { apiClient } from '@/lib/apiClient';
-import type { TeamData } from './types';
+import type { Scoreboard, TeamData } from './types';
 export const teamApi = {
  snapshot: (week?:string):Promise<TeamData> => apiClient.get('/team',week ? {week}:undefined),
  save: (action:string, data:Record<string,unknown>, requestId:string) => apiClient.post('/team/'+action,{...data,request_id:requestId}),
+ /** Who has finished this week, who has not, and their on-time streak. */
+ scoreboard: (week?:string):Promise<Scoreboard> => apiClient.get('/team/scoreboard',week ? {week}:undefined),
+ /** One reminder per member per day; the server enforces the limit. */
+ nudge: (memberId:string, requestId:string) => apiClient.post('/team/nudge',{member_id:memberId,request_id:requestId}),
+ /** One reminder about one empty day; its own daily limit, separate from `nudge`. */
+ nudgeDay: (memberId:string, day:string, requestId:string) => apiClient.post('/team/nudge_day',{member_id:memberId,day,request_id:requestId}),
+ /** Tick or untick one day for a habit target, against the entry's own version. */
+ checkin: (values:{target_id:string;day:string;done:boolean;version:number}, requestId:string) => apiClient.post('/team/checkin',{...values,request_id:requestId}),
 };
 export const watDate = (raw = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(raw);
 export function monday(raw = watDate()) { const d=new Date(raw+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10); }

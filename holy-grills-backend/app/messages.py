@@ -231,12 +231,23 @@ class MSG:
     TEAM_CAMPUS_REQUIRED = "Choose a campus to open its team workspace."
     TEAM_STALE = "Someone updated this record. Reload the latest version before saving. Your draft is still here."
     TEAM_CLOSED = "This week’s submission deadline has passed. Ask an administrator for a recorded reopening."
+    TEAM_DAY_DONE = "That day is already ticked, so there is nothing to nudge."
     TEAM_SUBMITTED = "Your update is already submitted. A reviewer must request changes before you edit it."
     TEAM_INCOMPLETE = "Add an actual result and the required evidence link for each target before submitting."
     TEAM_REQUEST_CONFLICT = "This saved request belongs to a different change. Reload before continuing."
     TEAM_CONFLICT = "A record with these details already exists."
     TEAM_INVALID = "Check the team details, dates, targets and evidence links, then try again."
     TEAM_REQUEST_REQUIRED = "A request reference is required to save this change safely."
+    TEAM_ESCALATION_TITLE = "Holy Grills · {responsibility}: your week is still empty"
+    TEAM_ESCALATION_BODY = ("Hey {nickname}, your {responsibility} update closes {deadline}. You have logged {own_reported} of {own_targets} results, so nothing has reached your lead yet. "
+        "A week that closes with no results counts as a missed week for {responsibility}, and missed weeks are what count against the team and against end-of-month rewards. "
+        "Open your workspace and add what you did — a screenshot counts as proof.")
+    TEAM_NUDGE_TITLE = "Holy Grills · {actor} is waiting on your {responsibility} update"
+    TEAM_NUDGE_BODY = ("Hey {nickname}, {actor} checked your {responsibility} update and nothing has come in yet. It is due {deadline}. "
+        "Add your results and a screenshot from your workspace so the week can be reviewed.")
+    TEAM_DAY_NUDGE_TITLE = "Holy Grills · {responsibility}: {day} is still empty"
+    TEAM_DAY_NUDGE_BODY = ("Hey {nickname}, {actor} sees no check-in from you for {day}. If you did the work, tick it in your workspace — one tap. "
+        "If you did not, say so there and it gets sorted today.")
     TEAM_REMINDER_TITLE = "Holy Grills · Your team, your next step"
     TEAM_REMINDER_BODY = "Hey {nickname}, how is your week coming along? Open your {responsibility} workspace and update your progress. Your submission is due {deadline}."
     TEAM_DIGEST_TITLE = "Holy Grills · Today with the team"
@@ -4388,6 +4399,232 @@ class MSG:
     FE_CHECKOUT_MEAL_DISCOUNT               = "Ambassador meal discount"
     FE_CHECKOUT_MEAL_DISCOUNT_PICK          = "Apply a meal discount"
     FE_CHECKOUT_MEAL_DISCOUNT_NONE          = "No meal discount"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_WALLET_FUND_TITLE                    = "Add money"
+    FE_WALLET_FUND_SUB                      = "Card, transfer or USSD — you choose in the next step."
+    FE_WALLET_FUND_CLOSE                    = "Close"
+    FE_WALLET_FUND_AMOUNT                   = "How much?"
+    FE_WALLET_FUND_MIN                      = "Minimum is {amount}."
+    FE_WALLET_FUND_MIN_HINT                 = "Minimum {amount}."
+    FE_WALLET_FUND_HP                       = "This top-up earns {hp} HP."
+    FE_WALLET_FUND_OPENING                  = "Opening checkout…"
+    FE_WALLET_FUND_CTA                      = "Continue"
+    FE_WALLET_FUND_SECURE                   = "Secured by Paystack. Your wallet updates within seconds of payment."
+    FE_WALLET_FUND_AUTO                     = "Or fund automatically when your balance is low"
+    FE_TEAM_OPEN                            = "Open"
+    FE_TEAM_IN_PROGRESS                     = "In progress"
+    FE_TEAM_RESOLVED                        = "Resolved"
+    FE_TEAM_NOTE_COMPLETED_HINT             = "One or two lines is fine."
+    FE_TEAM_NOTE_BLOCKERS_HINT              = "Name it so your lead can unblock it."
+    FE_TEAM_NOTE_NEXT_WEEK_HINT             = "What you will pick up first."
+    FE_TEAM_TRACK_ONLY_LINE                 = "Just report the number — there is no fixed goal."
+    FE_TEAM_YOUR_NUMBER                     = "Your result"
+    FE_TEAM_READY_COUNT                     = "{done} of {total} ready"
+    FE_TEAM_CLOSED_TITLE                    = "This week is closed for submissions."
+    FE_TEAM_SUBMITTED_TITLE                 = "Submitted — your lead is looking at it."
+    FE_TEAM_SUBMITTED_BODY                  = "You can still add to it until the deadline. If your lead asks for changes, you can edit and resubmit."
+    FE_TEAM_ALL_LOGGED                      = "All results in"
+    FE_TEAM_STEP_PROGRESS                   = "Step 2 of 3 · Your numbers"
+    FE_TEAM_READY_SUBMIT                    = "Ready to send for review."
+    FE_TEAM_FILL_TARGETS                    = "Add your result for {n} more target(s)."
+    FE_TEAM_READY_SUBMIT_BODY               = "Check your proof links, then submit. You can keep editing until the deadline."
+    FE_TEAM_FILL_TARGETS_BODY               = "Each card below shows the goal. Enter what you actually did — a screenshot counts as proof."
+    FE_TEAM_MISSING_PROOF                   = "{n} target(s) still need proof."
+    FE_TEAM_THIS_WEEK_TARGETS               = "This week’s targets"
+    FE_TEAM_TARGETS_HINT                    = "Your goal is set for you. You only fill in what you actually did."
+    FE_TEAM_NO_TARGETS                      = "No weekly targets have been assigned yet. Your lead can add them from Manage the team."
+    FE_TEAM_DAILY_LOG                       = "Daily log"
+    FE_TEAM_CONTEXT_HINT                    = "Optional. What is blocking you, and what is next."
+    FE_TEAM_CLOSED_SHORT                    = "Closed for submissions."
+    FE_TEAM_EVIDENCE_MODE                   = "How to add evidence"
+    FE_TEAM_EVIDENCE_UPLOAD                 = "Screenshot"
+    FE_TEAM_EVIDENCE_LINK                   = "Link"
+    FE_TEAM_EVIDENCE_REMOVE                 = "Remove evidence"
+    FE_TEAM_EVIDENCE_PICK                   = "Add a screenshot"
+    FE_TEAM_EVIDENCE_UPLOAD_HINT            = "One screenshot showing the finished work is enough — e.g. all four designs in one image. Uploads are public-ready; use a private link for anything sensitive."
+    FE_TEAM_EVIDENCE_LINK_HINT              = "Paste a link to where the proof already lives. Use an access-controlled link for anything private."
+    FE_TEAM_KITCHEN                         = "Kitchen panel"
+    FE_TEAM_RIDER                           = "Rider panel"
+    FE_TEAM_HEADER_SUB                      = "Your week, your proof, your team"
+    FE_TEAM_SIGN_OUT                        = "Sign out"
+    FE_TEAM_TIME_CLOSED                     = "Closed"
+    FE_TEAM_TIME_MIN                        = "{n} min left"
+    FE_TEAM_TIME_HOURS                      = "{n}h left"
+    FE_TEAM_TIME_DAYS                       = "{n} days left"
+    FE_TEAM_TO_REVIEW                       = "To review"
+    FE_TEAM_CONTENT_READY                   = "Content ready"
+    FE_TEAM_MINE_HINT                       = "Your targets are below. Fill your numbers, add a screenshot as proof, then submit."
+    FE_TEAM_NOT_ASSIGNED                    = "You are not assigned a team responsibility yet. An administrator can assign one from Manage the team."
+    FE_TEAM_OPEN_MY_WEEK                    = "Open my week"
+    FE_TEAM_TEAM_SNAPSHOT                   = "Team snapshot"
+    FE_TEAM_MEMBERS                         = "Members"
+    FE_TEAM_OPEN_BLOCKERS                   = "Open blockers"
+    FE_TEAM_GOAL_LABEL                      = "Goal {n}%"
+    FE_TEAM_REVIEW_CTA                      = "{n} update(s) waiting for your review"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_WEEK_LABEL                      = "Week of {date}"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_NOTE_COMPLETED_SHORT            = "What you finished"
+    FE_TEAM_NOTE_BLOCKERS_SHORT             = "What is blocking you"
+    FE_TEAM_NOTE_NEXT_WEEK_SHORT            = "First thing next week"
+    FE_TEAM_YOUR_KPIS                       = "Your KPIs this week"
+    FE_TEAM_THEIR_KPIS                      = "{name}’s week"
+    FE_TEAM_FILLED                          = "filled"
+    FE_TEAM_EDIT_TARGETS_SHORT              = "Edit targets"
+    FE_TEAM_OPTIONAL                        = "Optional"
+    FE_TEAM_DAILY_SHOW                      = "Daily log · {n} target(s)"
+    FE_TEAM_MORE_NOTES                      = "More notes"
+    FE_TEAM_CONTENT_EMPTY_INLINE            = "Plan what goes out next week — creative, caption, date. It shows on the Content readiness tab."
+    FE_TEAM_ASSET_PRIVACY_SHORT             = "Uploads are public-ready. Use a private link for anything sensitive."
+    FE_TEAM_FILL_FIRST                      = "Fill every KPI and attach its proof first."
+    FE_TEAM_NO_TARGETS_SHORT                = "No KPIs assigned yet."
+    FE_TEAM_READY_SUBMIT_TITLE              = "All in — ready to submit."
+    FE_TEAM_PROOF_FOR                       = "Proof for {title}"
+    FE_TEAM_PROOF                           = "Proof"
+    FE_TEAM_PROOF_ATTACHED                  = "Proof attached"
+    FE_TEAM_PROOF_LINK_PLACEHOLDER          = "Paste a link"
+    FE_TEAM_PROOF_USE                       = "Use"
+    FE_TEAM_PROOF_UPLOADING                 = "Uploading…"
+    FE_TEAM_PROOF_ADD_REQUIRED              = "Add proof"
+    FE_TEAM_PROOF_ADD                       = "Add proof"
+    FE_TEAM_PROOF_PASTE                     = "Paste a proof link instead"
+    FE_TEAM_PROOF_REQUIRED_SHORT            = "Proof needed"
+    FE_TEAM_CAMPUS_HINT_SHORT               = "Team targets belong to one campus."
+    FE_TEAM_TAB_TODAY                       = "Dashboard"
+    FE_TEAM_OPEN_BLOCKERS_SHORT             = "Blockers"
+    FE_TEAM_OPEN_WEEK_HELP_SHORT            = "Open the week to copy everyone’s targets and set the deadline."
+    FE_TEAM_MARKED_READY                    = "marked ready"
+    FE_TEAM_GOAL_PERCENT                    = "Goal {n}%"
+    FE_TEAM_UNTITLED                        = "Untitled"
+    FE_TEAM_NO_LOGS_SHORT                   = "Nothing logged yet. Decisions, actions and incidents land here."
+    FE_TEAM_NO_HISTORY                      = "Changes to targets, people and deadlines appear here."
+    FE_TEAM_OPEN_TO_START                   = "Open the week to start collecting update."
+    FE_TEAM_NOT_ASSIGNED_SHORT              = "You have no team responsibility yet. An administrator assigns one from Manage the team."
+    FE_TEAM_START_UPDATING                  = "Start your update"
+    FE_TEAM_REVIEW_AND_SUBMIT               = "Review & submit"
+    FE_TEAM_CONTINUE_UPDATE                 = "Continue update"
+    FE_TEAM_WAITING_ON_YOU                  = "Waiting on you"
+    FE_TEAM_NOTHING_WAITING                 = "Nothing waiting"
+    FE_TEAM_STILL_OPEN                      = "still open"
+    FE_TEAM_WHO_IS_WHERE                    = "Who is where"
+    FE_TEAM_VIEW_ALL                        = "View all"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_WALLET_FUND_BACK                     = "Payment window closed"
+    FE_WALLET_FUND_BACK_HINT                = "If you completed the payment your balance updates in a few seconds. Use “I have paid” on your wallet if it has not."
+    FE_WALLET_FUND_SEE_BALANCE              = "Check my balance"
+    FE_WALLET_FUND_AGAIN                    = "Add money again"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_SCOREBOARD_UNAVAILABLE          = "The scoreboard could not load. The Team tab still shows everyone’s progress."
+    FE_TEAM_SCORE_DONE                      = "in"
+    FE_TEAM_SCORE_OPEN                      = "still open"
+    FE_TEAM_SCORE_QUIET                     = "nothing logged yet"
+    FE_TEAM_SCORE_HINT                      = "Sorted by weeks delivered on time."
+    FE_TEAM_STREAK_HINT                     = "{n} week(s) in a row delivered on time"
+    FE_TEAM_SCORE_IN                        = "In"
+    FE_TEAM_SCORE_NUDGED                    = "Nudged"
+    FE_TEAM_SCORE_PARTIAL                   = "In progress"
+    FE_TEAM_SCORE_VIEW                      = "View"
+    FE_TEAM_NUDGE                           = "Nudge"
+    FE_TEAM_NUDGE_LIMIT                     = "One nudge per person per day, sent in-app and by push. It never changes their numbers."
+    FE_TEAM_NUDGE_FAILED                    = "The nudge could not be sent. Try again."
+    FE_TEAM_SCOREBOARD                      = "Accountability"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_ESCALATION                      = "Remind me the week is still empty"
+    FE_TEAM_ESCALATION_HELP                 = "Sent on the day before and the day of the deadline, to anyone with no results logged. It says what a missed week affects: the team and end-of-month rewards."
+    FE_TEAM_ESCALATION_ON                   = "On"
+    FE_TEAM_ESCALATION_TIME                 = "Send at · WAT"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_SCORE_NOTHING                   = "Nothing logged"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_EVENTS_TODAY                         = "Today"
+    FE_EVENTS_TOMORROW                      = "Tomorrow"
+    FE_EVENTS_IN_DAYS                       = "In {n} days"
+    FE_EVENTS_FREE                          = "Free"
+    FE_EVENTS_FILTER_ALL                    = "All"
+    FE_EVENTS_FILTER_WEEK                   = "This week"
+    FE_EVENTS_FILTER_MONTH                  = "This month"
+    FE_EVENTS_FILTER_FREE                   = "Free"
+    FE_EVENTS_LOAD_FAILED                   = "Could not load events"
+    FE_EVENTS_EYEBROW                       = "Events"
+    FE_EVENTS_TITLE                         = "Somewhere to be."
+    FE_EVENTS_SUB                           = "Go with your people."
+    FE_EVENTS_DISCOVER                      = "Discover"
+    FE_EVENTS_MINE                          = "My events"
+    FE_EVENTS_SLIPPED                       = "Something slipped. Try again."
+    FE_EVENTS_NONE_MATCH                    = "Nothing matches that filter."
+    FE_EVENTS_NONE                          = "Nothing on yet. Check back."
+    FE_EVENTS_SHOW_ALL                      = "Show all events"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_ORG_SUB_ADMIN                        = "Every event on this campus"
+    FE_ORG_SUB_ORGANIZER                    = "Your events, guests and payout"
+    FE_ORG_COUNT                            = "{n} event(s) in this workspace"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_ORG_GUESTS_NAV                       = "Guests and check-in"
+    FE_ORG_CONTROLS_NAV                     = "Event controls"
+    FE_TEAM_DAY_DONE                        = "done"
+    FE_TEAM_DAY_TAP                         = "tap to mark this day done"
+    FE_TEAM_DAY_NUDGED                      = "Already nudged about this day"
+    FE_TEAM_DAY_CHASE                       = "Nudge {name} about this day"
+    FE_TEAM_DAY_MISSED                      = "nothing logged"
+    FE_TEAM_HABIT_TITLE                     = "Tick the days you did it"
+    FE_TEAM_HABIT_TICKED                    = "{n} day(s) ticked"
+    FE_TEAM_HABIT_NONE                      = "Nothing ticked yet"
+    FE_TEAM_SCORE_DAYS                      = "empty day(s) to chase"
+    FE_TEAM_SCORE_DAYS_TICKED               = "days ticked"
+    FE_TEAM_SCORE_TAP_EMPTY                 = "tap an empty day to chase it"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_MEMBER_BEHIND                   = "{n} day(s) behind"
+    FE_TEAM_MEMBER_CAUGHT_UP                = "caught up"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_TEAM_SCORE_BEHIND                    = "{n} behind"
 
 # Short alias
     # Rewards interaction eligibility and retries.

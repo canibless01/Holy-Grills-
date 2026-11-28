@@ -1,76 +1,623 @@
-import { useEffect,useRef,useState } from 'react';
-import { useQuery,useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight,ArrowLeft,ArrowRight,Bell,CheckCircle2,ClipboardList,Flame,Layers3,MessageSquare,Plus,RefreshCw,Settings2,Users,CalendarDays,ChevronRight,Clock3,ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Layers3,
+  MessageSquare, Plus, RefreshCw, Settings2, Users, Clock3, Trophy,
+} from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { useCampus } from '@/lib/campusContext';
 import { msg } from '@/lib/messages';
-import PanelSwitcher from '@/components/PanelSwitcher';
-import TeamDialog,{type TeamDialogState} from './TeamDialog';
-import EntryEditor,{Status} from './EntryEditor';
-import { teamApi,monday,prettyDate,shiftWeek,clock } from './api';
+import TeamHeader from './TeamHeader';
+import TeamDialog, { type TeamDialogState } from './TeamDialog';
+import EntryEditor, { Status } from './EntryEditor';
+import Scoreboard from './Scoreboard';
+import { weekDays } from './DayChecks';
+import { teamApi, monday, prettyDate, shiftWeek, clock } from './api';
 import type { Entry } from './types';
 import './team.css';
 
-export default function TeamWorkspace({embedded=false}:{embedded?:boolean}) {
- const {user,isLoading}=useHolyGrill(); const {adminCampusId}=useCampus();
- const scope=user?.role==='super_admin'?(adminCampusId||(!embedded?(user?.campus_id||user?.profile?.campus_id):null)):(user?.campus_id||user?.profile?.campus_id);
- const [week,setWeek]=useState<string|undefined>();const [tab,setTab]=useState('mine');const [selected,setSelected]=useState<string|null>(null);
- const [dialog,setDialog]=useState<TeamDialogState|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [filter,setFilter]=useState('');
- const writing=useRef(false);const intent=useRef<{key:string;id:string}|null>(null);const client=useQueryClient();
- const queryKey=['team-workspace',user?.id,scope,week];
- const query=useQuery({queryKey,queryFn:()=>teamApi.snapshot(week),enabled:!!user&&!isLoading&&(user.role!=='super_admin'||!!scope),staleTime:30000,refetchOnWindowFocus:false,retry:1});
- const data=query.data;
- useEffect(()=>{setSelected(null);setDialog(null);setError('');},[scope,week,user?.id]);
- const mutate=async(action:string,values:Record<string,unknown>)=>{
-  if(writing.current)return false;writing.current=true;setBusy(true);setError('');
-  const key=JSON.stringify({action,values,scope,actor:user?.id});if(intent.current?.key!==key)intent.current={key,id:crypto.randomUUID()};
-  try {
-   await teamApi.save(action,values,intent.current.id);
-   if(['save','submit'].includes(action)&&data){sessionStorage.removeItem('hg_team_draft:'+data.actor_id+':'+values.id);}
-   intent.current=null;await client.invalidateQueries({queryKey:['team-workspace',user?.id]});return true;
-  }catch(failure){setError(failure instanceof Error?failure.message:msg('FE_TEAM_SAVE_FAILED','Your change could not be saved. Your draft is still here; please retry.'));return false;}
-  finally{writing.current=false;setBusy(false);}
- };
- const open=(kind:string,item?:any)=>{setError('');setDialog({kind,item});};
- if(user?.role==='super_admin'&&!scope)return <section className="team-surface"><h1 className="font-bold text-xl">{msg('FE_TEAM_CHOOSE_CAMPUS','Choose a campus for the team workspace')}</h1><p className="text-sm text-muted-foreground mt-3">{msg('FE_TEAM_CAMPUS_HINT','Select a campus in the admin header. Team assignments and targets belong to one campus.')}</p>{!embedded&&<Link className="team-primary mt-4" to="/admin?section=teamworkspace">{msg('FE_TEAM_OPEN_ADMIN','Open campus selector')}</Link>}</section>;
- if(isLoading||query.isPending)return <div className="p-8 max-w-6xl mx-auto space-y-6" role="status"><div className="h-8 w-44 rounded-xl bg-secondary animate-pulse"/><div className="h-48 rounded-3xl bg-secondary animate-pulse"/><p className="text-sm text-muted-foreground">{msg('FE_TEAM_LOADING','Getting your week ready…')}</p></div>;
- if(query.isError||!data)return <div className="team-surface max-w-xl mx-auto mt-8"><h1 className="font-extrabold text-xl">{msg('FE_TEAM_UNAVAILABLE','Your team workspace could not open')}</h1><p role="alert" className="text-sm mt-3">{query.error instanceof Error?query.error.message:msg('FE_TEAM_MEMBERSHIP_HELP','An administrator can assign your team responsibility. Your student account is still available.')}</p><div className="flex gap-3 mt-5"><button className="team-secondary" onClick={()=>query.refetch()}><RefreshCw size={15}/>{msg('FE_TEAM_RETRY','Retry')}</button><Link className="team-primary" to="/">{msg('FE_TEAM_STUDENT_PAGE','Student page')}</Link></div></div>;
- const currentWeek=data.week?.week_start||week||monday();
- const ownEntry=data.entries.find(e=>e.member_id===data.member_id);
- const selectedEntry=data.entries.find(e=>e.id===selected);
- const entry=selectedEntry||(tab==='mine'?ownEntry:undefined);
- const memberFor=(e:Entry)=>data.members.find(m=>m.id===e.member_id);
- const roleFor=(id:string)=>data.responsibilities.find(r=>r.id===id)?.name||'';
- const allContent=data.entries.flatMap(e=>(e.content||[]).map(c=>({...c,owner:memberFor(e)?.name,approved:e.status==='approved'})));
- const ready=allContent.filter(c=>['ready','scheduled','published'].includes(c.status)).length;
- const approvedContent=allContent.filter(c=>c.approved).length;
- const coverage=allContent.length?Math.round(ready/allContent.length*100):0;
- const pending=data.entries.filter(e=>e.status==='submitted');
- const weekClosed=data.week&&Date.now()>=new Date(data.week.reopened_until&&new Date(data.week.reopened_until)>new Date(data.week.due_at)?data.week.reopened_until:data.week.due_at).getTime();
- const name=user?.profile?.nickname||user?.nickname||user?.full_name?.split(' ')[0]||msg('FE_TEAM_FRIEND','friend');
- const menu=[{id:'mine',label:msg('FE_TEAM_MY_WEEK','My week'),icon:ClipboardList},{id:'overview',label:msg('FE_TEAM_TEAM_OVERVIEW','Team overview'),icon:Users},{id:'content',label:msg('FE_TEAM_CONTENT_BOARD','Content readiness'),icon:Layers3},{id:'log',label:msg('FE_TEAM_TEAM_LOG','Team log'),icon:MessageSquare},...(data.reviewer?[{id:'review',label:msg('FE_TEAM_REVIEW_QUEUE','Review queue'),icon:CheckCircle2}]:[]),...(data.admin?[{id:'manage',label:msg('FE_TEAM_MANAGE','Manage the team'),icon:Settings2}]:[])];
- const staffHome:Record<string,string>={admin:'/admin',super_admin:'/admin',community_manager:'/community-manager',kitchen:'/kitchen',rider:'/rider',event_organizer:'/event-manager'};
- const main=<div className="team-shell">
- <nav className="team-nav" aria-label={msg('FE_TEAM_NAV','Team navigation')}>{menu.map(m=><button key={m.id} onClick={()=>{setTab(m.id);setSelected(null);}} aria-current={tab===m.id?'page':undefined}><m.icon size={17}/>{m.label}{m.id==='review'&&pending.length>0&&<span className="ml-auto rounded-full bg-primary text-white px-1.5 py-0.5 text-[9px]">{pending.length}</span>}</button>)}</nav>
- <main className="min-w-0 space-y-6">
- <header className="flex flex-wrap justify-between items-center gap-4"><div><p className="team-kicker">{msg('FE_TEAM_BRAND_SPACE','Holy Grills · Together, behind the scenes')}</p><h1 className="font-heading font-extrabold text-2xl sm:text-3xl mt-2">{msg('FE_TEAM_GREETING','Hey {name}. Let’s move things forward.',{name})}</h1></div><div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1"><button className="p-2 hover:bg-secondary rounded-lg" aria-label={msg('FE_TEAM_PREVIOUS_WEEK','Previous week')} onClick={()=>setWeek(shiftWeek(currentWeek,-7))}><ArrowLeft size={17}/></button><span className="px-2 text-xs font-bold tabular-nums">{currentWeek}</span><button className="p-2 hover:bg-secondary rounded-lg" aria-label={msg('FE_TEAM_NEXT_WEEK','Next week')} onClick={()=>setWeek(shiftWeek(currentWeek,7))}><ArrowRight size={17}/></button><button className="p-2 hover:bg-secondary rounded-lg" aria-label={msg('FE_TEAM_REFRESH','Refresh team progress')} disabled={query.isFetching} onClick={()=>query.refetch()}><RefreshCw size={15} className={query.isFetching?'animate-spin':''}/></button></div></header>
- {error&&!dialog&&<p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
- {data.week?<div className="relative overflow-hidden rounded-3xl bg-[#35190c] text-[#fff7ea] px-6 py-6 sm:px-8"><div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border-[22px] border-[#f7ae49]/15 pointer-events-none"/><div className="relative grid sm:grid-cols-[1fr_auto] gap-5"><div><span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[.2em] font-bold text-[#ffc875]"><Clock3 size={13}/>{weekClosed?msg('FE_TEAM_WINDOW_CLOSED','Submission window closed'):msg('FE_TEAM_THIS_WEEK_DEADLINE','This week’s finish line')}</span><p className="font-heading text-xl sm:text-2xl font-extrabold mt-3">{prettyDate(data.week.reopened_until&&new Date(data.week.reopened_until)>new Date(data.week.due_at)?data.week.reopened_until:data.week.due_at)} <span className="text-xs font-normal text-white/60">WAT</span></p><p className="text-xs text-white/70 mt-2">{msg('FE_TEAM_MEETING_LABEL','Team review: {date}',{date:prettyDate(data.week.meeting_at)})}</p></div><div className="flex items-center gap-5 sm:border-l sm:border-white/15 sm:pl-6"><div><strong className="text-3xl font-extrabold">{data.entries.filter(e=>['submitted','approved'].includes(e.status)).length}<span className="text-lg text-white/40">/{data.entries.length}</span></strong><p className="mt-1 text-[10px] text-white/65 uppercase tracking-wider">{msg('FE_TEAM_UPDATES_IN','Updates in')}</p></div><ShieldCheck size={32} className="text-[#ffc875]"/></div></div></div>:<section className="team-surface"><p className="team-kicker">{msg('FE_TEAM_WEEK_NOT_OPEN','This week has not been opened yet')}</p><h2 className="text-xl font-extrabold mt-3">{msg('FE_TEAM_RESPONSIBILITIES_READY','Your responsibilities are ready to go.')}</h2><p className="text-sm text-muted-foreground mt-2">{msg('FE_TEAM_OPEN_WEEK_HELP','Your lead can open this week to copy everyone’s assigned targets and set the deadline.')}</p>{data.admin&&<button className="team-primary mt-4" onClick={()=>open('week',{week_start:currentWeek})}><CalendarDays size={16}/>{msg('FE_TEAM_OPEN_WEEK','Open this week')}</button>}</section>}
- {entry?<><button className="text-xs font-bold text-primary flex gap-1 items-center" onClick={()=>{setSelected(null);if(tab==='mine')setTab('overview');}}><ArrowLeft size={13}/>{msg('FE_TEAM_BACK_OVERVIEW','Back to the team')}</button><EntryEditor key={entry.id+':'+entry.version} entry={entry} data={data} busy={busy} onSave={mutate} onReview={()=>open('review',entry)} onTargets={()=>open('targets',entry)}/></>:<>
- {(tab==='overview'||tab==='mine'||tab==='review')&&<section className="team-surface"><div className="flex flex-wrap justify-between items-center gap-4"><div><p className="team-kicker">{msg('FE_TEAM_SHARED_MOMENTUM','Shared momentum')}</p><h2 className="text-xl font-extrabold mt-2">{tab==='review'?msg('FE_TEAM_READY_FOR_REVIEW','Ready for your review'):msg('FE_TEAM_EVERYONE_PROGRESS','Everyone’s part in the bigger picture')}</h2></div><select aria-label={msg('FE_TEAM_FILTER_RESPONSIBILITY','Filter responsibilities')} className="team-input sm:w-52" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{msg('FE_TEAM_ALL_RESPONSIBILITIES','All team responsibilities')}</option>{data.responsibilities.map(r=><option value={r.id} key={r.id}>{r.name}</option>)}</select></div>
- <div className="mt-6 divide-y divide-border">{data.members.filter(m=>m.active&&(!filter||m.responsibility_id===filter)).filter(m=>tab!=='review'||data.entries.some(e=>e.member_id===m.id&&e.status==='submitted')).map(m=>{const e=data.entries.find(e=>e.member_id===m.id);const count=e?.targets.filter(t=>t.cadence==='daily'?Object.values(e.daily_results||{}).some(day=>day[t.id]?.actual!==undefined&&day[t.id]?.actual!==''):e.results[t.id]?.actual!==undefined&&e.results[t.id]?.actual!=='').length||0;return <button key={m.id} className="w-full py-5 text-left grid grid-cols-[40px_minmax(0,1fr)_auto] gap-3 items-center hover:bg-secondary/30 transition rounded-xl px-2" disabled={!e} onClick={()=>setSelected(e!.id)}><span className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center font-extrabold text-sm">{m.name.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><div><p className="font-bold text-sm">{m.name}{m.id===data.member_id&&<span className="ml-2 text-[10px] font-bold text-primary">{msg('FE_TEAM_YOU','YOU')}</span>}</p><p className="text-xs text-muted-foreground mt-1">{roleFor(m.responsibility_id)}</p><div className="mt-3 max-w-56 h-1 rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width:(e?.targets.length?count/e.targets.length*100:0)+'%'}}/></div></div><div className="text-right"><Status status={e?.status||'not_reported'}/><p className="text-[10px] text-muted-foreground mt-2">{count}/{e?.targets.length||0} {msg('FE_TEAM_RESULTS_LOGGED','results logged')}<ChevronRight size={12} className="inline ml-1"/></p></div></button>;})}
- {data.members.filter(m=>m.active).length===0&&<div className="py-10 text-center"><Users size={30} className="mx-auto text-primary/50"/><h3 className="font-extrabold mt-4">{msg('FE_TEAM_INVITE_FIRST','Bring your people into the workspace.')}</h3><p className="text-sm text-muted-foreground mt-2">{msg('FE_TEAM_TEMPLATES_SEEDED','The responsibility templates are ready. Assign a member to give them a personal feed and targets.')}</p>{data.admin&&<button className="team-primary mt-4" onClick={()=>open('member')}><Plus size={16}/>{msg('FE_TEAM_ASSIGN_MEMBER','Assign a team responsibility')}</button>}</div>}
- {tab==='review'&&pending.length===0&&<p className="text-sm text-muted-foreground py-8 text-center">{msg('FE_TEAM_NO_PENDING_REVIEW','You’re caught up. New submissions will appear here.')}</p>}
- </div></section>}
- {tab==='content'&&<><section className="team-surface"><div className="grid sm:grid-cols-[1fr_auto] gap-6 items-center"><div><p className="team-kicker">{msg('FE_TEAM_NEXT_WEEK_CONTENT','Next week’s content')}</p><h2 className="font-extrabold text-2xl mt-2">{allContent.length?msg('FE_TEAM_READINESS_PERCENT','{percent}% marked ready',{percent:coverage}):msg('FE_TEAM_CALENDAR_EMPTY','Build next week’s rhythm.')}</h2><p className="text-sm text-muted-foreground mt-2">{msg('FE_TEAM_READINESS_SUMMARY','{ready} of {total} planned items are marked ready. {approved} items are in approved submissions.',{ready,total:allContent.length,approved:approvedContent})}</p></div><div className="flex flex-col items-center justify-center h-24 w-24 rounded-full border-[7px] border-primary/20 text-primary"><strong className="text-2xl font-extrabold">{data.week?.coverage_target??data.settings.coverage_target}%</strong><span className="text-[9px] uppercase font-bold">{msg('FE_TEAM_GOAL','Readiness goal')}</span></div></div><div className="h-2 rounded-full bg-secondary mt-6 overflow-hidden"><div className="h-full bg-primary rounded-full" style={{width:coverage+'%'}}/></div><p className="text-[11px] text-muted-foreground mt-3">{msg('FE_TEAM_READINESS_BASIS','Readiness is self-reported; approval is counted separately. These records do not publish or schedule anything with a social provider.')}</p></section><div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{allContent.map((c,i)=><article key={c.id+':'+i} className="rounded-2xl border border-border bg-card overflow-hidden">{c.asset_url?<img src={c.asset_url} alt={c.title} loading="lazy" className="w-full h-40 object-cover"/>:<div className="h-28 bg-secondary flex items-center justify-center"><Layers3 size={28} className="text-muted-foreground/40"/></div>}<div className="p-4"><div className="flex justify-between gap-2 text-[10px] uppercase tracking-wider font-bold text-primary"><span>{c.channel}</span><span>{c.publish_date}</span></div><h3 className="font-extrabold mt-2">{c.title}</h3><p className="text-xs text-muted-foreground mt-2 line-clamp-3 whitespace-pre-wrap">{c.caption}</p><div className="flex justify-between items-center gap-2 border-t border-border mt-4 pt-3"><span className="text-xs text-muted-foreground">{c.owner}</span><Status status={c.approved?'approved':c.status}/></div></div></article>)}</div></>}
- {tab==='log'&&<section className="team-surface"><div className="flex justify-between items-start gap-4"><div><p className="team-kicker">{msg('FE_TEAM_DECISIONS_TO_ACTION','From conversation to action')}</p><h2 className="text-xl font-extrabold mt-2">{msg('FE_TEAM_TEAM_LOG','Team log')}</h2><p className="text-xs text-muted-foreground mt-2">{msg('FE_TEAM_LOG_HELP','Meeting decisions, owned actions and incidents. Keep your group conversations; log what the team needs to follow through.')}</p></div><button disabled={!data.week} title={!data.week?msg('FE_TEAM_LOG_NEEDS_WEEK','Open this week before adding a team log entry.'):undefined} className="team-secondary shrink-0" onClick={()=>open('log')}><Plus size={16}/>{msg('FE_TEAM_ADD_LOG','Add entry')}</button></div><div className="mt-6 divide-y divide-border">{data.logs.map(log=><article key={log.id} className="py-5"><div className="flex justify-between gap-3"><div><p className="team-kicker">{log.kind} · {log.private?msg('FE_TEAM_PRIVATE','Private'):msg('FE_TEAM_SHARED','Shared')}</p><h3 className="font-bold mt-2">{log.title}</h3></div><Status status={log.status}/></div><p className="mt-3 text-sm text-muted-foreground whitespace-pre-wrap">{log.body}</p><div className="flex justify-between gap-3 items-center mt-4"><p className="text-xs text-muted-foreground">{data.members.find(m=>m.profile_id===log.owner_id)?.name||msg('FE_TEAM_NO_OWNER','Unassigned')}{log.due_at?' · '+prettyDate(log.due_at):''}</p>{(data.reviewer||log.author_id===data.actor_id)&&<button className="text-xs font-bold text-primary" onClick={()=>open('log',log)}>{msg('FE_TEAM_UPDATE','Update')}</button>}</div></article>)}{!data.logs.length&&<p className="text-sm text-muted-foreground py-8">{msg('FE_TEAM_NO_LOGS','No notes yet. Turn the next decision into a clear action, owner and deadline.')}</p>}</div></section>}
- {tab==='manage'&&data.admin&&<div className="space-y-6"><section className="team-surface"><div className="flex justify-between gap-4"><div><p className="team-kicker">{msg('FE_TEAM_PEOPLE','People & responsibilities')}</p><h2 className="text-xl font-extrabold mt-2">{msg('FE_TEAM_RIGHT_SEAT','Everyone knows their part.')}</h2></div><button className="team-primary" onClick={()=>open('member')}><Plus size={16}/>{msg('FE_TEAM_ADD_MEMBER','Add member')}</button></div><div className="divide-y divide-border mt-5">{data.members.map(m=><div className="flex justify-between items-center py-4 gap-3" key={m.id}><div><p className="font-bold text-sm">{m.name}</p><p className="text-xs text-muted-foreground mt-1">{roleFor(m.responsibility_id)} · {m.active?msg('FE_TEAM_ACTIVE','Active'):msg('FE_TEAM_PAUSED','Paused')}{m.can_review?' · '+msg('FE_TEAM_REVIEWER','Reviewer'):''}</p></div><button className="team-secondary" onClick={()=>open('member',m)}>{msg('FE_TEAM_EDIT','Edit')}</button></div>)}</div></section>
- <section className="team-surface"><div className="flex justify-between gap-3 items-center"><h2 className="font-extrabold text-lg">{msg('FE_TEAM_RESPONSIBILITY_TEMPLATES','Responsibility templates')}</h2><button className="team-secondary" onClick={()=>open('responsibility')}><Plus size={16}/>{msg('FE_TEAM_NEW_RESPONSIBILITY','New responsibility')}</button></div><div className="grid sm:grid-cols-2 gap-3 mt-5">{data.responsibilities.map(r=><button key={r.id} className="border border-border rounded-2xl p-4 text-left hover:border-primary/50 transition" onClick={()=>open('responsibility',r)}><p className="font-bold text-sm">{r.name}<ArrowUpRight size={14} className="float-right text-primary"/></p><p className="text-xs text-muted-foreground mt-2">{r.targets.length} {msg('FE_TEAM_ASSIGNED_TARGETS','starting targets')} · {r.active?msg('FE_TEAM_ACTIVE','Active'):msg('FE_TEAM_PAUSED','Paused')}</p></button>)}</div></section>
- <section className="team-surface"><div className="flex flex-wrap justify-between items-center gap-3"><div><h2 className="font-extrabold text-lg">{msg('FE_TEAM_REMINDERS_RHYTHM','Reminders & weekly rhythm')}</h2><p className="text-xs text-muted-foreground mt-2">{msg('FE_TEAM_REMINDERS_HELP','Recurring reminders are role-specific, personalized and checked against membership before dispatch.')}</p></div><button className="team-secondary" onClick={()=>open('rule')}><Plus size={16}/>{msg('FE_TEAM_ADD_REMINDER','Add reminder')}</button></div><div className="divide-y divide-border mt-4">{data.rules.map(r=><button key={r.id} className="w-full flex justify-between items-center gap-3 text-left py-4" onClick={()=>open('rule',r)}><div><p className="text-sm font-bold">{r.title}</p><p className="text-xs text-muted-foreground mt-1">{r.responsibility_id?roleFor(r.responsibility_id):msg('FE_TEAM_ALL_RESPONSIBILITIES','All team responsibilities')} · {r.weekdays.map(d=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d-1]).join(', ')} · {clock(r.minute_of_day)} WAT</p></div><Status status={r.enabled?'active':'paused'}/></button>)}</div><div className="flex flex-wrap gap-3 mt-5 border-t border-border pt-5"><button className="team-secondary" onClick={()=>open('settings')}><Settings2 size={15}/>{msg('FE_TEAM_WORKSPACE_SETTINGS','Workspace rhythm')}</button><button className="team-secondary" onClick={()=>open('week',data.week||{week_start:currentWeek})}><CalendarDays size={15}/>{msg('FE_TEAM_WEEK_SETUP','Set the week’s deadline')}</button></div></section>
- {data.audit.length>0&&<details className="team-surface"><summary className="cursor-pointer text-sm font-bold">{msg('FE_TEAM_CHANGE_HISTORY','Recent change history')}</summary><div className="mt-4 space-y-2">{data.audit.map(a=><p className="text-xs text-muted-foreground" key={a.id}>{a.action} · {data.members.find(m=>m.profile_id===a.actor_id)?.name||msg('FE_TEAM_ADMINISTRATOR','Administrator')} · {prettyDate(a.created_at)}</p>)}</div></details>}
- </div>}
- </>}
- </main></div>;
- return <div className={embedded?'':'min-h-screen bg-background'}>{!embedded&&<header className="border-b border-border bg-card"><div className="max-w-7xl mx-auto px-4 sm:px-7 py-4 flex justify-between items-center gap-4"><Link to="/team" className="flex items-center gap-2"><Flame className="text-primary" size={27}/><div><strong className="font-heading text-sm block">HOLY GRILLS</strong><span className="team-kicker text-[8px]">{msg('FE_TEAM_WORKSPACE','Team workspace')}</span></div></Link><div className="flex items-center gap-3"><Link to="/notifications" aria-label={msg('FE_TEAM_NOTIFICATIONS','Notifications')} className="p-2 rounded-xl hover:bg-secondary"><Bell size={18}/></Link>{staffHome[user?.role]&&<Link className="text-xs font-bold text-primary" to={staffHome[user.role]}>{msg('FE_TEAM_STAFF_PANEL','Staff panel')}</Link>}<PanelSwitcher className="team-secondary" labelClassName="text-xs"/><Link to="/profile" aria-label={msg('FE_TEAM_PROFILE','Your profile')} className="rounded-full bg-primary/10 h-9 w-9 flex justify-center items-center text-xs font-bold text-primary">{name[0]?.toUpperCase()}</Link></div></div></header>}<div className={embedded?'':'max-w-7xl mx-auto px-4 sm:px-7 py-6 sm:py-8'}>{main}</div>{dialog&&<TeamDialog key={dialog.kind+':'+(dialog.item?.id||'new')} dialog={dialog} data={data} busy={busy} error={error} onClose={()=>setDialog(null)} onSave={mutate}/>}</div>;
+const shortDate = (raw: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' }).format(new Date(raw));
+/** Time left, phrased the way someone would say it out loud. */
+const timeLeft = (due: string) => {
+  const ms = new Date(due).getTime() - Date.now();
+  if (ms <= 0) return msg('FE_TEAM_TIME_CLOSED', 'Closed');
+  const hours = Math.floor(ms / 3600000);
+  if (hours < 1) return msg('FE_TEAM_TIME_MIN', '{n} min left', { n: Math.max(1, Math.floor(ms / 60000)) });
+  if (hours < 48) return msg('FE_TEAM_TIME_HOURS', '{n}h left', { n: hours });
+  return msg('FE_TEAM_TIME_DAYS', '{n} days left', { n: Math.floor(hours / 24) });
+};
+
+export default function TeamWorkspace({ embedded = false }: { embedded?: boolean }) {
+  const { user, isLoading } = useHolyGrill();
+  const { adminCampusId } = useCampus();
+  const scope = user?.role === 'super_admin' ? (adminCampusId || (!embedded ? (user?.campus_id || user?.profile?.campus_id) : null)) : (user?.campus_id || user?.profile?.campus_id);
+  const [week, setWeek] = useState<string | undefined>();
+  const [tab, setTab] = useState('dash');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<TeamDialogState | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState('');
+  const writing = useRef(false);
+  const pendingNudge = useRef<Record<string, string>>({});
+  const intent = useRef<{ key: string; id: string } | null>(null);
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ['team-workspace', user?.id, scope, week],
+    queryFn: () => teamApi.snapshot(week),
+    enabled: !!user && !isLoading && (user.role !== 'super_admin' || !!scope),
+    staleTime: 30000, refetchOnWindowFocus: false, retry: 1,
+  });
+  const data = query.data;
+
+  useEffect(() => { setSelected(null); setDialog(null); setError(''); }, [scope, week, user?.id]);
+
+  const mutate = async (action: string, values: Record<string, unknown>) => {
+    if (writing.current) return false;
+    writing.current = true; setBusy(true); setError('');
+    const key = JSON.stringify({ action, values, scope, actor: user?.id });
+    if (intent.current?.key !== key) intent.current = { key, id: crypto.randomUUID() };
+    try {
+      await teamApi.save(action, values, intent.current.id);
+      if (['save', 'submit'].includes(action) && data) sessionStorage.removeItem('hg_team_draft:' + data.actor_id + ':' + values.id);
+      intent.current = null;
+      await client.invalidateQueries({ queryKey: ['team-workspace', user?.id] });
+      return true;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : msg('FE_TEAM_SAVE_FAILED', 'Your change could not be saved. Your draft is still here; please retry.'));
+      return false;
+    } finally { writing.current = false; setBusy(false); }
+  };
+  const open = (kind: string, item?: any) => { setError(''); setDialog({ kind, item }); };
+
+  /** Remind one person, at most once a day (the server holds the limit). */
+  const nudge = async (memberId: string) => {
+    const key = 'hg_team_nudge:' + memberId;
+    setError('');
+    try {
+      const result: any = await teamApi.nudge(memberId, pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
+      delete pendingNudge.current[key];
+      await client.invalidateQueries({ queryKey: ['team-scoreboard'] });
+      return !!result;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : msg('FE_TEAM_NUDGE_FAILED', 'The nudge could not be sent. Try again.'));
+      return false;
+    }
+  };
+
+  /** Chase one empty day. Separate key and separate daily limit from `nudge`. */
+  const nudgeDay = async (memberId: string, day: string) => {
+    const key = 'hg_team_nudge_day:' + memberId + ':' + day;
+    setError('');
+    try {
+      const result: any = await teamApi.nudgeDay(memberId, day, pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
+      delete pendingNudge.current[key];
+      await client.invalidateQueries({ queryKey: ['team-scoreboard'] });
+      return !!result;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : msg('FE_TEAM_NUDGE_FAILED', 'The nudge could not be sent. Try again.'));
+      return false;
+    }
+  };
+
+  /** One tap, one day, one habit target — the member's own record. */
+  const checkin = async (targetId: string, day: string, done: boolean) => {
+    if (!ownEntry) return false;
+    const key = 'hg_team_checkin:' + targetId + ':' + day + ':' + done;
+    setError(''); setBusy(true);
+    try {
+      await teamApi.checkin({ target_id: targetId, day, done, version: ownEntry.version },
+        pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
+      delete pendingNudge.current[key];
+      await client.invalidateQueries({ queryKey: ['team-workspace', user?.id] });
+      return true;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : msg('FE_TEAM_SAVE_FAILED', 'Your change could not be saved. Your draft is still here; please retry.'));
+      return false;
+    } finally { setBusy(false); }
+  };
+
+  if (user?.role === 'super_admin' && !scope) {
+    return <section className="mx-auto max-w-sm rounded-2xl border border-border bg-card p-5">
+      <h1 className="font-heading text-base font-extrabold">{msg('FE_TEAM_CHOOSE_CAMPUS', 'Choose a campus for the team workspace')}</h1>
+      <p className="mt-1.5 text-xs text-muted-foreground">{msg('FE_TEAM_CAMPUS_HINT_SHORT', 'Team targets belong to one campus.')}</p>
+      {!embedded && <Link className="mt-3 inline-flex rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white" to="/admin?section=teamworkspace">{msg('FE_TEAM_OPEN_ADMIN', 'Open campus selector')}</Link>}
+    </section>;
+  }
+  if (isLoading || query.isPending) {
+    return <div className="mx-auto max-w-6xl space-y-3 p-4" role="status" aria-label={msg('FE_TEAM_LOADING', 'Getting your week ready…')}>
+      <div className="h-14 animate-pulse rounded-2xl bg-secondary" />
+      <div className="h-24 animate-pulse rounded-2xl bg-secondary" />
+      <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-secondary" />)}</div>
+    </div>;
+  }
+  if (query.isError || !data) {
+    return <section className="mx-auto mt-6 max-w-sm rounded-2xl border border-border bg-card p-5">
+      <h1 className="font-heading text-base font-extrabold">{msg('FE_TEAM_UNAVAILABLE', 'Your team workspace could not open')}</h1>
+      <p role="alert" className="mt-1.5 text-xs text-muted-foreground">{query.error instanceof Error ? query.error.message : msg('FE_TEAM_MEMBERSHIP_HELP', 'An administrator can assign your team responsibility. Your student account is still available.')}</p>
+      <div className="mt-3 flex gap-2">
+        <button className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-bold" onClick={() => query.refetch()}><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />{msg('FE_TEAM_RETRY', 'Retry')}</button>
+        <Link className="inline-flex rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white" to="/">{msg('FE_TEAM_STUDENT_PAGE', 'Student page')}</Link>
+      </div>
+    </section>;
+  }
+
+  const currentWeek = data.week?.week_start || week || monday();
+  const ownEntry = data.entries.find((e) => e.member_id === data.member_id);
+  const selectedEntry = data.entries.find((e) => e.id === selected);
+  const entry = selectedEntry || (tab === 'mine' ? ownEntry : undefined);
+  const roleFor = (id: string) => data.responsibilities.find((r) => r.id === id)?.name || '';
+  const allContent = data.entries.flatMap((e) => (e.content || []).map((c) => ({ ...c, owner: data.members.find((m) => m.id === e.member_id)?.name, approved: e.status === 'approved' })));
+  const ready = allContent.filter((c) => ['ready', 'scheduled', 'published'].includes(c.status)).length;
+  const coverage = allContent.length ? Math.round((ready / allContent.length) * 100) : 0;
+  const pending = data.entries.filter((e) => e.status === 'submitted');
+  const dueRaw = data.week && (data.week.reopened_until && new Date(data.week.reopened_until) > new Date(data.week.due_at) ? data.week.reopened_until : data.week.due_at);
+  const weekClosed = !!dueRaw && Date.now() >= new Date(dueRaw).getTime();
+  const inCount = data.entries.filter((e) => ['submitted', 'approved'].includes(e.status)).length;
+  const name = user?.profile?.nickname || user?.nickname || user?.full_name?.split(' ')[0] || msg('FE_TEAM_FRIEND', 'friend');
+
+  const ownTargets = ownEntry?.targets.filter((t) => t.cadence !== 'daily') || [];
+  const ownFilled = ownTargets.filter((t) => {
+    const r = ownEntry?.results[t.id];
+    return r && r.actual !== '' && r.actual !== undefined && !!(!t.evidence_required || r.evidence);
+  }).length;
+  const ownMissingProof = ownTargets.filter((t) => {
+    const r = ownEntry?.results[t.id];
+    return t.evidence_required && r && r.actual !== '' && !r.evidence;
+  }).length;
+  const blockers = (data.logs || []).filter((l) => l.kind === 'incident' && l.status !== 'resolved').length;
+  const contentGoal = data.week?.coverage_target ?? data.settings.coverage_target;
+
+  const menu = [
+    { id: 'dash', label: msg('FE_TEAM_TAB_TODAY', 'Dashboard'), icon: ClipboardList },
+    ...(data.member_id ? [{ id: 'mine', label: msg('FE_TEAM_MY_WEEK', 'My week'), icon: Trophy }] : []),
+    { id: 'team', label: msg('FE_TEAM_TEAM_LABEL', 'Team'), icon: Users },
+    { id: 'content', label: msg('FE_TEAM_CONTENT_BOARD', 'Content readiness'), icon: Layers3 },
+    { id: 'log', label: msg('FE_TEAM_TEAM_LOG', 'Team log'), icon: MessageSquare },
+    ...(data.reviewer ? [{ id: 'review', label: msg('FE_TEAM_REVIEW_QUEUE', 'Review queue'), icon: CheckCircle2 }] : []),
+    ...(data.reviewer ? [{ id: 'score', label: msg('FE_TEAM_SCOREBOARD', 'Accountability'), icon: Trophy }] : []),
+    ...(data.admin ? [{ id: 'manage', label: msg('FE_TEAM_MANAGE', 'Manage the team'), icon: Settings2 }] : []),
+  ];
+  const badgeFor = (id: string) => (id === 'review' && pending.length > 0 ? pending.length : 0);
+
+  const main = (
+    <div className={embedded ? 'space-y-3' : 'mx-auto max-w-6xl space-y-3 px-3 py-3 sm:px-4'}>
+      {/* Week strip: deadline, time left, and the four numbers that matter. */}
+      <section className="rounded-2xl bg-gradient-dark text-white">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${weekClosed ? 'bg-white/10 text-white/60' : 'bg-accent/20 text-accent'}`}>
+              <Clock3 className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-white/55">
+                {weekClosed ? msg('FE_TEAM_WINDOW_CLOSED', 'Submission window closed') : msg('FE_TEAM_THIS_WEEK_DEADLINE', 'This week’s finish line')}
+              </p>
+              <p className="truncate font-heading text-[13px] font-extrabold sm:text-sm">
+                {dueRaw ? prettyDate(dueRaw) : msg('FE_TEAM_WEEK_NOT_OPEN', 'This week has not been opened yet')}
+                {dueRaw && <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 align-middle text-[9px] font-bold text-accent">{timeLeft(dueRaw)}</span>}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 sm:gap-4">
+            {[
+              { value: `${inCount}/${data.entries.length}`, label: msg('FE_TEAM_UPDATES_IN', 'Updates in') },
+              ...(data.reviewer ? [{ value: String(pending.length), label: msg('FE_TEAM_TO_REVIEW', 'To review') }] : []),
+              { value: `${coverage}%`, label: msg('FE_TEAM_CONTENT_READY', 'Content ready') },
+              ...(blockers > 0 ? [{ value: String(blockers), label: msg('FE_TEAM_OPEN_BLOCKERS_SHORT', 'Blockers') }] : []),
+            ].map((stat) => (
+              <div key={stat.label} className="text-center">
+                <p className="font-heading text-[15px] font-extrabold leading-none tabular-nums">{stat.value}</p>
+                <p className="mt-1 text-[9px] uppercase tracking-wide text-white/55">{stat.label}</p>
+              </div>
+            ))}
+            <div className="flex items-center">
+              <button aria-label={msg('FE_TEAM_PREVIOUS_WEEK', 'Previous week')} onClick={() => setWeek(shiftWeek(currentWeek, -7))} className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/10"><ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <span className="px-0.5 text-[10px] font-bold tabular-nums text-white/70">{shortDate(currentWeek)}</span>
+              <button aria-label={msg('FE_TEAM_NEXT_WEEK', 'Next week')} onClick={() => setWeek(shiftWeek(currentWeek, 7))} className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/10"><ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <button aria-label={msg('FE_TEAM_REFRESH', 'Refresh team progress')} disabled={query.isFetching} onClick={() => query.refetch()} className="grid h-7 w-7 place-items-center rounded-md hover:bg-white/10 disabled:opacity-50"><RefreshCw className={`h-3 w-3 ${query.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /></button>
+            </div>
+          </div>
+        </div>
+        {!data.week && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-3.5 py-2 text-[11px] text-white/70">
+            {msg('FE_TEAM_OPEN_WEEK_HELP_SHORT', 'Open the week to copy everyone’s targets and set the deadline.')}
+            {data.admin && <button className="rounded-md bg-accent px-2 py-1 text-[10px] font-extrabold text-[#35190c]" onClick={() => open('week', { week_start: currentWeek })}>{msg('FE_TEAM_OPEN_WEEK', 'Open this week')}</button>}
+          </div>
+        )}
+      </section>
+
+      {/* One row of tabs. No sidebar pushing the work off screen. */}
+      <nav aria-label={msg('FE_TEAM_NAV', 'Team navigation')} className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+        <div className="flex w-max items-center gap-1 sm:w-full">
+          {menu.map((m) => (
+            <button key={m.id} onClick={() => { setTab(m.id); setSelected(null); }} aria-current={tab === m.id ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${tab === m.id ? 'bg-primary text-white' : 'border border-border bg-card text-muted-foreground hover:text-foreground'}`}>
+              <m.icon className="h-3.5 w-3.5" aria-hidden="true" />{m.label}
+              {badgeFor(m.id) > 0 && <span className={`rounded-full px-1.5 text-[9px] ${tab === m.id ? 'bg-white/25' : 'bg-primary text-white'}`}>{badgeFor(m.id)}</span>}
+            </button>
+          ))}
+          {(tab === 'team' || tab === 'review') && (
+            <select aria-label={msg('FE_TEAM_FILTER_RESPONSIBILITY', 'Filter responsibilities')} value={filter} onChange={(e) => setFilter(e.target.value)}
+              className="ml-auto hidden max-w-[160px] rounded-lg border border-border bg-card px-2 py-1.5 text-[10px] font-bold md:block">
+              <option value="">{msg('FE_TEAM_ALL_RESPONSIBILITIES', 'All team responsibilities')}</option>
+              {data.responsibilities.map((r) => <option value={r.id} key={r.id}>{r.name}</option>)}
+            </select>
+          )}
+        </div>
+      </nav>
+
+      {error && !dialog && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] text-destructive">{error}</p>}
+
+      {tab === 'dash' && (
+        <Dashboard
+          name={name} ownEntry={ownEntry} ownFilled={ownFilled} ownTotal={ownTargets.length} ownMissingProof={ownMissingProof}
+          weekClosed={weekClosed} weekOpen={!!data.week} pending={pending.length} reviewer={data.reviewer} admin={data.admin}
+          coverage={coverage} contentGoal={contentGoal}
+          members={data.members} entries={data.entries} memberId={data.member_id} roleFor={roleFor}
+          onMine={() => { setSelected(ownEntry?.id || null); setTab('mine'); }}
+          onSelect={(id) => { setSelected(id); setTab('mine'); }}
+          onReview={() => setTab('review')} onTeam={() => setTab('team')} onContent={() => setTab('content')}
+          onOpenWeek={() => open('week', { week_start: currentWeek })}
+        />
+      )}
+
+      {tab === 'mine' && entry && (
+        <EntryEditor key={entry.id + ':' + entry.version} entry={entry} data={data} busy={busy}
+          onSave={mutate} onReview={() => open('review', entry)} onTargets={() => open('targets', entry)}
+          onCheckin={entry.member_id === data.member_id ? checkin : undefined}
+          onBack={() => { setSelected(null); setTab('dash'); }} />
+      )}
+      {tab === 'mine' && !entry && (
+        <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+          {msg('FE_TEAM_NOT_ASSIGNED', 'You are not assigned a team responsibility yet. An administrator can assign one from Manage the team.')}
+        </p>
+      )}
+
+      {(tab === 'team' || tab === 'review') && (
+        <MembersGrid members={data.members} entries={data.entries} memberId={data.member_id} filter={filter} roleFor={roleFor}
+          habitsFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
+          days={weekDays(data)}
+          reviewOnly={tab === 'review'} onSelect={(id) => { setSelected(id); setTab('mine'); }} />
+      )}
+
+      {tab === 'content' && (
+        <div className="space-y-3">
+          <section className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-muted-foreground">{msg('FE_TEAM_NEXT_WEEK_CONTENT', 'Next week’s content')}</p>
+              <p className="mt-0.5 font-heading text-lg font-extrabold leading-none">
+                {ready}<span className="text-sm text-muted-foreground">/{allContent.length}</span>
+                <span className="ml-2 align-middle text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{msg('FE_TEAM_MARKED_READY', 'marked ready')}</span>
+              </p>
+              <div className="mt-1.5 h-1 w-40 max-w-full overflow-hidden rounded-full bg-secondary">
+                <span className={`block h-full rounded-full ${coverage >= contentGoal ? 'bg-success' : 'bg-primary'}`} style={{ width: `${Math.min(100, coverage)}%` }} />
+              </div>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="font-heading text-sm font-extrabold tabular-nums">{msg('FE_TEAM_GOAL_PERCENT', 'Goal {n}%', { n: contentGoal })}</p>
+              {ownEntry && <button className="mt-1 rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => { setSelected(ownEntry.id); setTab('mine'); }}>{msg('FE_TEAM_ADD_CONTENT', 'Add content')}</button>}
+            </div>
+          </section>
+          {allContent.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted-foreground">
+              {msg('FE_TEAM_CONTENT_EMPTY_INLINE', 'Plan what goes out next week — creative, caption, date. It shows on the Content readiness tab.')}
+            </p>
+          ) : (
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {allContent.map((c, i) => (
+                <article key={c.id + ':' + i} className="overflow-hidden rounded-xl border border-border bg-card">
+                  {c.asset_url
+                    ? <img src={c.asset_url} alt={c.title} loading="lazy" className="h-28 w-full object-cover" />
+                    : <div className="flex h-14 items-center justify-center bg-secondary"><Layers3 className="h-5 w-5 text-muted-foreground/40" aria-hidden="true" /></div>}
+                  <div className="p-2.5">
+                    <div className="flex items-center justify-between gap-2 text-[9px] font-extrabold uppercase tracking-wide text-primary"><span className="truncate">{c.channel}</span><span className="shrink-0 text-muted-foreground">{c.publish_date}</span></div>
+                    <h3 className="mt-0.5 line-clamp-2 text-[12px] font-extrabold leading-snug">{c.title || msg('FE_TEAM_UNTITLED', 'Untitled')}</h3>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border pt-1.5">
+                      <span className="truncate text-[10px] text-muted-foreground">{c.owner}</span>
+                      <Status status={c.approved ? 'approved' : c.status} />
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'log' && (
+        <section className="rounded-2xl border border-border bg-card p-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="font-heading text-sm font-extrabold">{msg('FE_TEAM_TEAM_LOG', 'Team log')}</h2>
+            <button disabled={!data.week} title={!data.week ? msg('FE_TEAM_LOG_NEEDS_WEEK', 'Open this week before adding a team log entry.') : undefined}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[10px] font-bold transition hover:bg-secondary disabled:opacity-50" onClick={() => open('log')}>
+              <Plus className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_ADD_LOG', 'Add entry')}
+            </button>
+          </div>
+          {data.logs.length === 0
+            ? <p className="mt-2 text-[11px] text-muted-foreground">{msg('FE_TEAM_NO_LOGS_SHORT', 'Nothing logged yet. Decisions, actions and incidents land here.')}</p>
+            : <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {data.logs.map((log) => (
+                <article key={log.id} className="rounded-xl border border-border p-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[9px] font-extrabold uppercase tracking-wide text-muted-foreground">{log.kind} · {log.private ? msg('FE_TEAM_PRIVATE', 'Private') : msg('FE_TEAM_SHARED', 'Shared')}</p>
+                    <Status status={log.status} />
+                  </div>
+                  <h3 className="mt-0.5 text-[12px] font-extrabold leading-snug">{log.title}</h3>
+                  {log.body && <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap text-[10px] text-muted-foreground">{log.body}</p>}
+                  <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border pt-1.5">
+                    <p className="truncate text-[10px] text-muted-foreground">{data.members.find((m) => m.profile_id === log.owner_id)?.name || msg('FE_TEAM_NO_OWNER', 'Unassigned')}{log.due_at ? ' · ' + prettyDate(log.due_at) : ''}</p>
+                    {(data.reviewer || log.author_id === data.actor_id) && <button className="shrink-0 text-[10px] font-extrabold text-primary" onClick={() => open('log', log)}>{msg('FE_TEAM_UPDATE', 'Update')}</button>}
+                  </div>
+                </article>
+              ))}
+            </div>}
+        </section>
+      )}
+
+      {tab === 'score' && data.reviewer && (
+        <Scoreboard week={currentWeek} memberId={data.member_id} busy={busy}
+          onNudge={nudge} onNudgeDay={nudgeDay}
+          onOpen={(memberId) => {
+            const target = data.entries.find((e) => e.member_id === memberId);
+            if (target) { setSelected(target.id); setTab('mine'); }
+          }} />
+      )}
+
+      {tab === 'manage' && data.admin && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <section className="rounded-2xl border border-border bg-card p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="min-w-0 truncate font-heading text-sm font-extrabold">{msg('FE_TEAM_PEOPLE', 'People & responsibilities')}</h2>
+              <button className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-[10px] font-extrabold text-white" onClick={() => open('member')}><Plus className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_ADD_MEMBER', 'Add member')}</button>
+            </div>
+            <div className="mt-2 divide-y divide-border">
+              {data.members.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-2 py-1.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-bold">{m.name}</p>
+                    <p className="truncate text-[10px] text-muted-foreground">{roleFor(m.responsibility_id)} · {m.active ? msg('FE_TEAM_ACTIVE', 'Active') : msg('FE_TEAM_PAUSED', 'Paused')}{m.can_review ? ' · ' + msg('FE_TEAM_REVIEWER', 'Reviewer') : ''}</p>
+                  </div>
+                  <button className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('member', m)}>{msg('FE_TEAM_EDIT', 'Edit')}</button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-border bg-card p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="min-w-0 truncate font-heading text-sm font-extrabold">{msg('FE_TEAM_RESPONSIBILITY_TEMPLATES', 'Responsibility templates')}</h2>
+              <button className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('responsibility')}>{msg('FE_TEAM_NEW_RESPONSIBILITY', 'New responsibility')}</button>
+            </div>
+            <div className="mt-1 divide-y divide-border">
+              {data.responsibilities.map((r) => (
+                <button key={r.id} className="flex w-full items-center justify-between gap-2 py-1.5 text-left" onClick={() => open('responsibility', r)}>
+                  <span className="min-w-0"><span className="block truncate text-[12px] font-bold">{r.name}</span><span className="text-[10px] text-muted-foreground">{r.targets.length} {msg('FE_TEAM_ASSIGNED_TARGETS', 'starting targets')} · {r.active ? msg('FE_TEAM_ACTIVE', 'Active') : msg('FE_TEAM_PAUSED', 'Paused')}</span></span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-border bg-card p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="min-w-0 truncate font-heading text-sm font-extrabold">{msg('FE_TEAM_REMINDERS_RHYTHM', 'Reminders & weekly rhythm')}</h2>
+              <button className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('rule')}>{msg('FE_TEAM_ADD_REMINDER', 'Add reminder')}</button>
+            </div>
+            <div className="mt-1 divide-y divide-border">
+              {data.rules.map((r) => (
+                <button key={r.id} className="flex w-full items-center justify-between gap-2 py-1.5 text-left" onClick={() => open('rule', r)}>
+                  <span className="min-w-0"><span className="block truncate text-[12px] font-bold">{r.title}</span><span className="text-[10px] text-muted-foreground">{r.responsibility_id ? roleFor(r.responsibility_id) : msg('FE_TEAM_ALL_RESPONSIBILITIES', 'All team responsibilities')} · {r.weekdays.map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d - 1]).join(' ')} · {clock(r.minute_of_day)}</span></span>
+                  <Status status={r.enabled ? 'active' : 'paused'} />
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
+              <button className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('settings')}><Settings2 className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_WORKSPACE_SETTINGS', 'Workspace rhythm')}</button>
+              <button className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('week', data.week || { week_start: currentWeek })}><CalendarDays className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_WEEK_SETUP', 'Set the week’s deadline')}</button>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-border bg-card p-3.5">
+            <h2 className="font-heading text-sm font-extrabold">{msg('FE_TEAM_CHANGE_HISTORY', 'Recent change history')}</h2>
+            {data.audit.length === 0
+              ? <p className="mt-1 text-[10px] text-muted-foreground">{msg('FE_TEAM_NO_HISTORY', 'Changes to targets, people and deadlines appear here.')}</p>
+              : <div className="mt-1 max-h-48 space-y-1 overflow-y-auto pr-1">{data.audit.slice(0, 20).map((a) => <p className="text-[10px] leading-snug text-muted-foreground" key={a.id}><span className="font-bold text-foreground">{a.action}</span> · {data.members.find((m) => m.profile_id === a.actor_id)?.name || msg('FE_TEAM_ADMINISTRATOR', 'Administrator')} · {prettyDate(a.created_at)}</p>)}</div>}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+
+  const shell = embedded ? main : <div className="min-h-screen bg-background"><TeamHeader subtitle={data.week ? msg('FE_TEAM_WEEK_LABEL', 'Week of {date}', { date: shortDate(currentWeek) }) : undefined} />{main}</div>;
+  return <>
+    {shell}
+    {dialog && <TeamDialog key={dialog.kind + ':' + (dialog.item?.id || 'new')} dialog={dialog} data={data} busy={busy} error={error} onClose={() => setDialog(null)} onSave={mutate} />}
+  </>;
+}
+
+/**
+ * Dashboard — the page a person lands on. It answers two questions in order:
+ * "what do I still owe?" and "who do I need to chase?". Nothing else.
+ *
+ * Previous landing page: greeting paragraph, three stacked cells of explanation,
+ * a person's whole feed below, and the actual task buried two navigations deep.
+ */
+function Dashboard({ name, ownEntry, ownFilled, ownTotal, ownMissingProof, weekClosed, weekOpen, pending, reviewer, admin,
+  coverage, contentGoal, members, entries, memberId, roleFor, onMine, onSelect, onReview, onTeam, onContent, onOpenWeek }: {
+  name: string; ownEntry?: Entry; ownFilled: number; ownTotal: number; ownMissingProof: number;
+  weekClosed: boolean; weekOpen: boolean; pending: number; reviewer: boolean; admin: boolean;
+  coverage: number; contentGoal: number; members: any[]; entries: Entry[]; memberId: string | null;
+  roleFor: (id: string) => string;
+  onMine: () => void; onSelect: (entryId: string) => void;
+  onReview: () => void; onTeam: () => void; onContent: () => void; onOpenWeek: () => void;
+}) {
+  const outstanding = entries.filter((e) => e.status !== 'approved' && e.status !== 'submitted');
+  return (
+    <div className="grid gap-2.5 lg:grid-cols-3">
+      {/* Your own line: the only thing most members ever need. */}
+      <section className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-3.5 lg:col-span-2">
+        {!weekOpen ? (
+          <>
+            <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-primary">{msg('FE_TEAM_WEEK_NOT_OPEN', 'This week has not been opened yet')}</p>
+            <h2 className="mt-1 font-heading text-base font-extrabold">{msg('FE_TEAM_OPEN_TO_START', 'Open the week to start collecting update.')}</h2>
+            {admin && <button onClick={onOpenWeek} className="mt-2.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-extrabold text-white">{msg('FE_TEAM_OPEN_WEEK', 'Open this week')}</button>}
+          </>
+        ) : !ownEntry ? (
+          <>
+            <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-primary">{msg('FE_TEAM_BRAND_SPACE', 'Holy Grills · Together, behind the scenes')}</p>
+            <h2 className="mt-1 font-heading text-base font-extrabold">{msg('FE_TEAM_GREETING', 'Hey {name}. Let’s move things forward.', { name })}</h2>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{msg('FE_TEAM_NOT_ASSIGNED_SHORT', 'You have no team responsibility yet. An administrator assigns one from Manage the team.')}</p>
+            {reviewer && <button onClick={onReview} className="mt-2.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-extrabold text-white">{msg('FE_TEAM_REVIEW_CTA', '{n} update(s) waiting for your review', { n: pending })}</button>}
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-primary">{msg('FE_TEAM_YOUR_KPIS', 'Your KPIs this week')}</p>
+              <p className="mt-1 font-heading text-xl font-extrabold leading-none tabular-nums">
+                {ownFilled}<span className="text-sm text-muted-foreground">/{ownTotal}</span>
+                <span className="ml-2 align-middle text-[11px] font-bold text-muted-foreground">{weekClosed
+                  ? msg('FE_TEAM_CLOSED_SHORT', 'Closed for submissions.')
+                  : ownMissingProof > 0
+                    ? msg('FE_TEAM_MISSING_PROOF', '{n} target(s) still need proof.', { n: ownMissingProof })
+                    : ownFilled === ownTotal
+                      ? msg('FE_TEAM_READY_SUBMIT_TITLE', 'All in — ready to submit.')
+                      : msg('FE_TEAM_FILL_TARGETS', 'Add your result for {n} more target(s).', { n: ownTotal - ownFilled })}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <Status status={ownEntry.status} />
+                <span className="text-[10px] text-muted-foreground">{roleFor(members.find((m) => m.id === ownEntry.member_id)?.responsibility_id)}</span>
+              </div>
+            </div>
+            <button onClick={onMine} disabled={weekClosed}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-extrabold text-white disabled:opacity-50">
+              {ownFilled === 0 ? msg('FE_TEAM_START_UPDATING', 'Start your update')
+                : ownFilled === ownTotal ? msg('FE_TEAM_REVIEW_AND_SUBMIT', 'Review & submit') : msg('FE_TEAM_CONTINUE_UPDATE', 'Continue update')}
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Numbers that fit in one glance. */}
+      <section className="grid grid-cols-2 gap-2.5">
+        <button onClick={onContent} className="rounded-2xl border border-border bg-card p-3 text-left transition hover:border-primary/40">
+          <p className="text-[9px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_TEAM_CONTENT_READY', 'Content ready')}</p>
+          <p className="mt-1 font-heading text-xl font-extrabold leading-none tabular-nums">{coverage}%</p>
+          <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-secondary"><span className={`block h-full rounded-full ${coverage >= contentGoal ? 'bg-success' : 'bg-primary'}`} style={{ width: `${Math.min(100, coverage)}%` }} /></span>
+          <p className="mt-1 text-[9px] text-muted-foreground">{msg('FE_TEAM_GOAL_PERCENT', 'Goal {n}%', { n: contentGoal })}</p>
+        </button>
+        {reviewer ? (
+          <button onClick={onReview} className="rounded-2xl border border-border bg-card p-3 text-left transition hover:border-primary/40">
+            <p className="text-[9px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_TEAM_TO_REVIEW', 'To review')}</p>
+            <p className="mt-1 font-heading text-xl font-extrabold leading-none tabular-nums">{pending}</p>
+            <p className="mt-1 text-[9px] text-muted-foreground">{pending > 0 ? msg('FE_TEAM_WAITING_ON_YOU', 'Waiting on you') : msg('FE_TEAM_NOTHING_WAITING', 'Nothing waiting')}</p>
+          </button>
+        ) : (
+          <button onClick={onTeam} className="rounded-2xl border border-border bg-card p-3 text-left transition hover:border-primary/40">
+            <p className="text-[9px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_TEAM_UPDATES_IN', 'Updates in')}</p>
+            <p className="mt-1 font-heading text-xl font-extrabold leading-none tabular-nums">{entries.filter((e) => ['submitted', 'approved'].includes(e.status)).length}<span className="text-sm text-muted-foreground">/{entries.length}</span></p>
+            <p className="mt-1 text-[9px] text-muted-foreground">{outstanding.length} {msg('FE_TEAM_STILL_OPEN', 'still open')}</p>
+          </button>
+        )}
+      </section>
+
+      {/* The team as a strip — scannable, not a wall of cards. */}
+      <section className="rounded-2xl border border-border bg-card p-3.5 lg:col-span-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-heading text-sm font-extrabold">{msg('FE_TEAM_WHO_IS_WHERE', 'Who is where')}</h2>
+          <button onClick={onTeam} className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-primary">
+            {msg('FE_TEAM_VIEW_ALL', 'View all')}<ChevronRight className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="mt-2 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+          {members.filter((m) => m.active).slice(0, 6).map((m) => {
+            const e = entries.find((x) => x.member_id === m.id);
+            const weekly = e?.targets.filter((t) => t.cadence !== 'daily') || [];
+            const logged = weekly.filter((t) => { const r = e?.results[t.id]; return r && r.actual !== '' && r.actual !== undefined; }).length;
+            const pct = weekly.length ? Math.round((logged / weekly.length) * 100) : 0;
+            return (
+              <button key={m.id} disabled={!e} onClick={() => e && onSelect(e.id)}
+                className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-2 py-1.5 text-left transition hover:border-primary/40 disabled:opacity-60">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-secondary text-[10px] font-extrabold">{m.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1">
+                    <span className="truncate text-[11px] font-extrabold">{m.name}</span>
+                    {m.id === memberId && <span className="shrink-0 rounded bg-primary/10 px-1 text-[8px] font-extrabold text-primary">{msg('FE_TEAM_YOU', 'YOU')}</span>}
+                  </span>
+                  <span className="truncate text-[9px] text-muted-foreground">{roleFor(m.responsibility_id)}</span>
+                </span>
+                <span className="shrink-0 text-[9px] font-bold tabular-nums text-muted-foreground">{logged}/{weekly.length}</span>
+                <span className="h-1 w-8 shrink-0 overflow-hidden rounded-full bg-secondary"><span className={`block h-full rounded-full ${pct >= 100 ? 'bg-success' : 'bg-primary'}`} style={{ width: pct + '%' }} /></span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Team page as a compact grid of people — one row of facts each. */
+function MembersGrid({ members, entries, memberId, filter, roleFor, reviewOnly, onSelect, habitsFor, days }: {
+  members: any[]; entries: Entry[]; memberId: string | null; filter: string; roleFor: (id: string) => string;
+  reviewOnly: boolean; onSelect: (entryId: string) => void;
+  habitsFor: (responsibilityId: string) => Record<string, string>;
+  days: string[];
+}) {
+  const rows = members
+    .filter((m) => m.active && (!filter || m.responsibility_id === filter))
+    .filter((m) => !reviewOnly || entries.some((e) => e.member_id === m.id && e.status === 'submitted'));
+  if (rows.length === 0) {
+    return <p className="rounded-2xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
+      {reviewOnly ? msg('FE_TEAM_NO_PENDING_REVIEW', 'You’re caught up. New submissions will appear here.') : msg('FE_TEAM_INVITE_FIRST', 'Bring your people into the workspace.')}
+    </p>;
+  }
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {rows.map((m) => {
+        const e = entries.find((x) => x.member_id === m.id);
+        const weekly = e?.targets.filter((t) => t.cadence !== 'daily') || [];
+        const logged = weekly.filter((t) => { const r = e?.results[t.id]; return r && r.actual !== '' && r.actual !== undefined; }).length;
+        const pct = weekly.length ? Math.round((logged / weekly.length) * 100) : 0;
+        // A habit role is judged on days, not percentages: how many of the days so
+        // far have no tick at all. That is the one number a lead acts on.
+        const habitIds = Object.keys(habitsFor(m.responsibility_id));
+        const behind = habitIds.length && days.length
+          ? days.filter((d) => !habitIds.some((id) => ((e as any)?.daily_results?.[d]?.[id]?.actual ?? '') !== '')).length
+          : 0;
+        return (
+          <button key={m.id} disabled={!e} onClick={() => e && onSelect(e.id)}
+            className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-2 text-left transition hover:border-primary/40 disabled:opacity-60">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-secondary text-[10px] font-extrabold">{m.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5">
+                <span className="truncate text-[12px] font-extrabold">{m.name}</span>
+                {m.id === memberId && <span className="shrink-0 rounded bg-primary/10 px-1 text-[8px] font-extrabold text-primary">{msg('FE_TEAM_YOU', 'YOU')}</span>}
+              </span>
+              <span className="block truncate text-[9px] text-muted-foreground">{roleFor(m.responsibility_id)}</span>
+              <span className="mt-1 flex items-center gap-1.5">
+                {habitIds.length ? (
+                  <>
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-secondary"><span className="block h-full rounded-full bg-primary" style={{ width: `${days.length ? ((days.length - behind) / days.length) * 100 : 0}%` }} /></span>
+                    <span className={`shrink-0 text-[9px] font-bold tabular-nums ${behind > 1 ? 'text-amber-700' : behind ? 'text-foreground' : 'text-success'}`}>
+                      {behind ? msg('FE_TEAM_MEMBER_BEHIND', '{n} day(s) behind', { n: behind }) : msg('FE_TEAM_MEMBER_CAUGHT_UP', 'caught up')}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-secondary"><span className={`block h-full rounded-full ${pct >= 100 ? 'bg-success' : 'bg-primary'}`} style={{ width: pct + '%' }} /></span>
+                    <span className="shrink-0 text-[9px] font-bold tabular-nums text-muted-foreground">{logged}/{weekly.length}</span>
+                  </>
+                )}
+              </span>
+            </span>
+            <span className="shrink-0"><Status status={e?.status || 'not_reported'} /></span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
