@@ -13,3 +13,9 @@ GitHub-Actions-secrets.json
 # Local backend virtualenv (installed for test runs, never committed)
 .venv/
 __pycache__/
+
+# Dev-only UI screener for the team workspace (mock API + login shim). Local
+# review tooling, never shipped and never part of the build.
+holy-grills-frontend/public/team-preview.html
+holy-grills-frontend/scripts/team-preview-api.mjs
+holy-grills-frontend/scripts/team-preview-html.mjs

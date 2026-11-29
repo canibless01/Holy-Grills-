@@ -2339,6 +2339,13 @@ def create_campus():
         return db_error_response(exc, "create_campus")
     campus = saved[0] if isinstance(saved, list) else saved
     _audit(g.user_id, "campuses", request_id, "create_campus", row, target_campus_id=request_id)
+    # Team workspace tables/settings are seeded per campus. Without this the new
+    # campus's /team page answers 400 until something else fills the gap. It is a
+    # one-shot seed: the campus never existed before, so nothing can be lost.
+    try:
+        db.rpc("hg_team_seed_campus", {"p_campus": request_id})
+    except Exception as exc:                                   # noqa: BLE001
+        logger.warning("create_campus: team workspace seed deferred for %s: %s", request_id, exc)
     return jsonify(campus), 201
 
 

@@ -86,4 +86,36 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The daily alarm: one reminder a day at a time the member chooses.
+         POST_NOTIFICATIONS is asked for in the app when the member turns the
+         alarm on; SCHEDULE_EXACT_ALARM cannot be a dialog, so the app explains
+         and opens the system screen instead. Without exactness the alarm still
+         fires, just not to the minute. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <receiver
+        android:name="com.holygrills.app.DailyAlarmPlugin$DailyAlarmReceiver"
+        android:enabled="true"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="com.holygrills.app.DAILY_ALARM" />
+        </intent-filter>
+    </receiver>
+
+    <!-- Android forgets every alarm on restart. This puts the member's chosen
+         days back, so a reboot does not silently kill the reminder. -->
+    <receiver
+        android:name="com.holygrills.app.DailyAlarmPlugin$BootReceiver"
+        android:enabled="true"
+        android:exported="true"
+        android:directBootAware="false">
+        <intent-filter>
+            <action android:name="android.intent.action.BOOT_COMPLETED" />
+            <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+        </intent-filter>
+    </receiver>
 </manifest>

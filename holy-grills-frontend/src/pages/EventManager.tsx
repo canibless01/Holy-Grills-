@@ -1,4 +1,4 @@
-import { CalendarDays, MapPin, Ticket, Users, Clock, CircleCheck, ArrowUpRight, LayoutDashboard } from 'lucide-react';
+import { CalendarDays, MapPin, Ticket, LogOut, Plus, RefreshCw } from 'lucide-react';
 import EventAdmissionWindow from '@/components/events/EventAdmissionWindow';
 import TicketResendButton from '@/components/events/TicketResendButton';
 import { useEffect, useRef, useState } from 'react';
@@ -48,28 +48,51 @@ function Workspace({admin}) {
   const selected=params.get('event') || events[0]?.id;const version=useRef(0);
   useEffect(()=>{const current=++version.current;setLoading(true);setError('');api.list({limit:25,offset,...(admin && adminCampusId ? {campus_id:adminCampusId}:{})}).then(result=>{if(current===version.current){setEvents(result.events||[]);setHasMore(!!result.has_more);}}).catch(e=>{if(current===version.current)setError(e.message);}).finally(()=>{if(current===version.current)setLoading(false);});return()=>{version.current++;};},[offset,revision,admin,adminCampusId]);
   const refresh=()=>setRevision(value=>value+1);
-  return <main className="min-h-screen bg-background text-foreground pb-12">
+  return <main className="min-h-screen bg-background pb-12 text-foreground">
     <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto max-w-7xl space-y-3 p-3 sm:px-5">
-        <div className="flex items-center gap-3"><BrandLogo size="admin" /><h1 className="min-w-0 flex-1 font-heading text-sm font-extrabold sm:text-lg">{msg('FE_ORG_TITLE','Event workspace')}</h1><button className={`${secondary} shrink-0`} onClick={()=>void logout()}>{msg('FE_ORG_SIGN_OUT','Sign out')}</button></div>
-        <nav aria-label={msg('FE_ORG_WORKSPACE_NAV','Workspace navigation')} className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          {admin && <><AdminCampusSelector /><Link className={secondary} to="/admin?section=events">{msg('FE_ORG_ADMIN','Event administration')}</Link></>}
-          <PanelSwitcher className={secondary} labelClassName="text-xs" /><InlineNotificationBell />
-        </nav>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-5">
+        <BrandLogo size="admin" className="hidden shrink-0 sm:block" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-heading text-sm font-extrabold sm:text-base">{msg('FE_ORG_TITLE','Event workspace')}</h1>
+          <p className="truncate text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+            {admin ? msg('FE_ORG_SUB_ADMIN','Every event on this campus') : msg('FE_ORG_SUB_ORGANIZER','Your events, guests and payout')}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {admin && <AdminCampusSelector />}
+          <InlineNotificationBell />
+          {admin && <Link className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+            to="/admin?section=events" aria-label={msg('FE_ORG_ADMIN','Event administration')} title={msg('FE_ORG_ADMIN','Event administration')}><CalendarDays className="h-4 w-4" aria-hidden="true" /></Link>}
+          <PanelSwitcher className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary" />
+          <button onClick={()=>void logout()} aria-label={msg('FE_ORG_SIGN_OUT','Sign out')} title={msg('FE_ORG_SIGN_OUT','Sign out')}
+            className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"><LogOut className="h-4 w-4" aria-hidden="true" /></button>
+        </div>
       </div>
     </header>
-    <div className="max-w-7xl mx-auto px-4 pt-5 sm:px-5">
-      <div className="rounded-3xl bg-gradient-dark text-white p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 overflow-hidden">
-        <div className="space-y-2 max-w-2xl"><p className="text-accent text-xs font-bold uppercase tracking-[.18em]">{msg('FE_ORG_CONTROL_ROOM','Your event control room')}</p><h2 className="font-heading text-2xl sm:text-3xl font-extrabold">{msg('FE_ORG_WORKSPACE_INTRO','Bring people together. Keep every detail in view.')}</h2><p className="text-sm text-white/75">{msg('FE_ORG_WORKSPACE_HELP','Plan your event, welcome your guests and follow your organizer earnings in one workspace.')}</p></div>
-        <button className={`${button} shrink-0 bg-gradient-cta shadow-lg`} onClick={()=>setEditor({...blank})}><Ticket className="h-4 w-4"/>{msg('FE_ORG_CREATE','Create event draft')}</button>
-      </div>
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-5">
+      <p className="min-w-0 text-[11px] text-muted-foreground">
+        {events.length === 0 ? msg('FE_ORG_EMPTY','No events in this workspace yet.') : msg('FE_ORG_COUNT','{n} event(s) in this workspace',{n:events.length})}
+      </p>
+      <button className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[11px] font-extrabold text-white transition active:scale-[0.98]"
+        onClick={()=>setEditor({...blank})}><Plus className="h-3.5 w-3.5" aria-hidden="true"/>{msg('FE_ORG_CREATE','Create event draft')}</button>
     </div>
     <div className="max-w-7xl mx-auto p-4 sm:p-5 grid lg:grid-cols-[264px_minmax(0,1fr)] gap-5 items-start">
       <aside className="space-y-3 min-w-0 lg:sticky lg:top-36">
-        <h2 className="font-heading font-bold flex gap-2 items-center"><CalendarDays className="h-4 w-4 text-primary"/>{msg('FE_ORG_EVENT_LIBRARY','Your events')}</h2>
+        <h2 className="flex items-center gap-1.5 font-heading text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground"><CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true"/>{msg('FE_ORG_EVENT_LIBRARY','Your events')}</h2>
         {error && <div role="alert" className={card}><p>{error}</p><button className={`${button} w-full`} onClick={refresh}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}
-        {loading ? <p role="status">{msg('FE_ORG_LOADING','Loading event workspace…')}</p> : !error && events.length===0 ? <p>{msg('FE_ORG_EMPTY','No events in this workspace yet.')}</p> : <div className="flex lg:flex-col gap-3 overflow-x-auto pb-2 lg:pb-0 snap-x">{events.map(event=><button key={event.id} aria-pressed={selected===event.id} onClick={()=>setParams({event:event.id})} className={`${card} text-left min-w-56 max-w-72 lg:min-w-0 lg:max-w-none lg:w-full shrink-0 snap-start transition ${selected===event.id?'border-primary bg-primary/5 ring-1 ring-primary':'hover:border-primary/40'}`}><span className="block text-[10px] uppercase tracking-wider text-primary font-bold">{event.is_published?msg('FE_ORG_LIVE','Published'):statusLabel(event.review_status)}</span><strong className="block font-heading leading-snug break-words">{event.title}</strong><span className="text-xs text-muted-foreground flex gap-2 items-center"><CalendarDays className="h-3 w-3 shrink-0"/>{eventDate(event.starts_at)}</span></button>)}</div>}
-        <div className="flex gap-3 justify-between"><button className={secondary} disabled={offset===0 || loading} onClick={()=>setOffset(value=>Math.max(0,value-25))}>{msg('FE_ORG_PREVIOUS','Previous')}</button><button className={secondary} disabled={!hasMore || loading} onClick={()=>setOffset(value=>value+25)}>{msg('FE_ORG_NEXT','Next')}</button></div>
+        {loading ? <p role="status" className="text-[11px] text-muted-foreground">{msg('FE_ORG_LOADING','Loading event workspace…')}</p>
+          : !error && events.length===0 ? <p className="text-[11px] text-muted-foreground">{msg('FE_ORG_EMPTY','No events in this workspace yet.')}</p>
+          : <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+            {events.map(event=><button key={event.id} aria-pressed={selected===event.id} onClick={()=>setParams({event:event.id})}
+              className={`flex min-w-[13rem] shrink-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition lg:min-w-0 lg:w-full ${selected===event.id?'border-primary bg-primary/5 ring-1 ring-primary':'border-border bg-card hover:border-primary/40'}`}>
+              <span className={`h-6 w-1 shrink-0 rounded-full ${event.is_published?'bg-success':'bg-border'}`} aria-hidden="true"/>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12px] font-extrabold leading-tight">{event.title}</span>
+                <span className="block truncate text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{event.is_published?msg('FE_ORG_LIVE','Published'):statusLabel(event.review_status)} · {eventDate(event.starts_at)}</span>
+              </span>
+            </button>)}
+          </div>}
+        <div className="flex gap-2"><button className={`${secondary} !min-h-8 flex-1 !py-1 !text-[10px]`} disabled={offset===0 || loading} onClick={()=>setOffset(value=>Math.max(0,value-25))}>{msg('FE_ORG_PREVIOUS','Previous')}</button><button className={`${secondary} !min-h-8 flex-1 !py-1 !text-[10px]`} disabled={!hasMore || loading} onClick={()=>setOffset(value=>value+25)}>{msg('FE_ORG_NEXT','Next')}</button></div>
       </aside>
       <section className="min-w-0">{!selected && !loading && !error && <div className={`${card} text-center py-12`}><Ticket className="h-10 w-10 text-primary mx-auto"/><h2 className="font-heading text-xl font-bold">{msg('FE_ORG_START_HERE','Your next event starts here')}</h2><p className="text-sm text-muted-foreground">{msg('FE_ORG_START_HELP','Create a draft to begin, or select an event to manage its tickets and guests.')}</p></div>}{selected && <EventAccount key={selected} id={selected} admin={admin} externalRevision={revision} onEdit={event=>setEditor({...event,starts_at:wat(event.starts_at),ends_at:wat(event.ends_at)})} onChange={refresh} />}</section>
     </div>
@@ -106,20 +129,35 @@ function EventAccount({id,admin,externalRevision,onEdit,onChange}) {
   if(!account)return <div role="alert" className={card}><p>{error}</p><button className={`${button} mt-3`} onClick={reload}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>;
   const event=account.event;const canEdit=['draft','changes_requested'].includes(event.review_status) && event.metadata?.lifecycle_status !== 'cancelled';
   const admit=token=>run(()=>api.checkin(id,token),result=>result.replayed?msg('FE_EVENT_ALREADY_ADMITTED','This ticket was already checked in. No additional HP was awarded.'):msg('FE_EVENT_ADMITTED','Check-in recorded. Attendee HP: {hp}.',{hp:result.hp_added_to_active||0}));
-  return <div className="space-y-4">
-    <div id="event-overview" className={`${card} scroll-mt-40 !p-0 overflow-hidden`}>
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_140px] bg-secondary/50">
-        <div className="p-5 space-y-3"><span className="inline-flex rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-bold">{event.is_published?msg('FE_ORG_LIVE','Published'):statusLabel(event.review_status)}</span><h2 className="font-heading text-2xl sm:text-3xl font-extrabold leading-tight break-words">{event.title}</h2><div className="space-y-2 text-xs text-muted-foreground"><p className="flex gap-2 items-center"><CalendarDays className="h-4 w-4 text-primary shrink-0"/>{eventDate(event.starts_at)} · WAT</p>{event.location && <p className="flex gap-2 items-start"><MapPin className="h-4 w-4 text-primary shrink-0"/>{event.location}</p>}</div></div>
-        {event.image_url && <img src={event.image_url} alt={event.title} className="hidden sm:block w-full h-44 object-contain p-3"/>}
+  return <div className="space-y-3">
+    <div id="event-overview" className={`${card} !space-y-0 !p-0 overflow-hidden`}>
+      <div className="flex flex-wrap items-center gap-2.5 p-3">
+        {event.image_url && <img src={event.image_url} alt="" className="hidden h-12 w-12 shrink-0 rounded-xl object-cover sm:block"/>}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide ${event.is_published?'bg-success/10 text-success':'bg-primary/10 text-primary'}`}>{event.is_published?msg('FE_ORG_LIVE','Published'):statusLabel(event.review_status)}</span>
+            <span className="text-[10px] text-muted-foreground">{eventDate(event.starts_at)}</span>
+            {event.location && <span className="inline-flex min-w-0 items-center gap-0.5 text-[10px] text-muted-foreground"><MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden="true"/><span className="truncate">{event.location}</span></span>}
+          </div>
+          <h2 className="mt-0.5 truncate font-heading text-base font-extrabold leading-tight">{event.title}</h2>
+        </div>
+        <button className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground transition hover:bg-secondary" onClick={reload} disabled={busy} aria-label={msg('FE_ORG_REFRESH','Refresh')} title={msg('FE_ORG_REFRESH','Refresh')}><RefreshCw className={`h-3.5 w-3.5 ${loading?'animate-spin':''}`} aria-hidden="true"/></button>
       </div>
-      <div className="p-4 sm:p-5 space-y-3"><div className="flex justify-between items-start gap-3 flex-wrap"><div><h2 className="sr-only">{msg('FE_ORG_EVENT_ACTIONS','Event actions')}</h2><p className="text-sm text-muted-foreground">{event.metadata?.lifecycle_status === 'cancelled' ? msg('FE_EVENT_CANCELLED', 'Event cancelled') : event.metadata?.lifecycle_status === 'rescheduled' ? msg('FE_EVENT_RESCHEDULED', 'Event rescheduled') : statusLabel(event.review_status)}</p>{event.metadata?.change_reason && <p className="mt-2 text-sm text-muted-foreground">{event.metadata.change_reason}</p>}</div><button className={secondary} onClick={reload} disabled={busy}>{msg('FE_ORG_REFRESH','Refresh')}</button></div>
-      {event.review_notes && <p className="rounded-xl bg-secondary p-3 text-sm">{event.review_notes}</p>}
-      {error && <div role="alert" className="text-destructive"><p>{error}</p><button className={`${button} mt-3`} onClick={reload}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}{message && <p role="status">{message}</p>}
-      <div className="flex gap-2 flex-wrap">{canEdit && <><button className={secondary} disabled={busy} onClick={()=>onEdit(event)}>{msg('FE_ORG_EDIT_DRAFT','Edit draft')}</button><button className={button} disabled={busy} onClick={()=>void run(()=>api.submit(id))}>{msg('FE_ORG_SUBMIT','Submit for approval')}</button></>}{event.review_status==='approved' && event.metadata?.lifecycle_status !== 'cancelled' && <button className={secondary} disabled={busy || loading} onClick={async()=>{if(await confirmAction({title:msg('FE_EVENT_QR_ROTATE','Generate a new venue QR? Previous venue codes will stop working.'),confirmLabel:msg('FE_EVENT_GENERATE_QR','Generate QR')}))void run(async()=>{const result=await api.doorQr(id);setDoorQr(result);return result;});}}>{msg('FE_ORG_VENUE_QR','Venue QR')}</button>}{event.is_published && <><Link className={secondary} to={`/events/${event.slug || id}`}>{msg('FE_ORG_PUBLIC_PAGE','View event page')}</Link><button className={secondary} onClick={async()=>{try{await navigator.clipboard.writeText(`${CANONICAL_ORIGIN}/events/${event.slug||id}`);setMessage(msg('FE_EVENT_LINK_COPIED','Event link copied.'));}catch{setError(msg('FE_EVENT_LINK_COPY_FAILED','Open the event page and copy its address to share it.'));}}}>{msg('FE_EVENT_COPY_LINK','Copy event link')}</button></>}</div>
-      </div>
+      {(canEdit || event.is_published || event.review_status==='approved') && <div className="flex flex-wrap gap-1.5 border-t border-border px-3 py-2">
+        {canEdit && <><button className={`${secondary} !min-h-8 !py-1 !text-[10px]`} disabled={busy} onClick={()=>onEdit(event)}>{msg('FE_ORG_EDIT_DRAFT','Edit draft')}</button><button className={`${button} !min-h-8 !py-1 !text-[10px]`} disabled={busy} onClick={()=>void run(()=>api.submit(id))}>{msg('FE_ORG_SUBMIT','Submit for approval')}</button></>}
+        {event.is_published && <><Link className={`${secondary} !min-h-8 !py-1 !text-[10px]`} to={`/events/${event.slug || id}`}>{msg('FE_ORG_PUBLIC_PAGE','View event page')}</Link><button className={`${secondary} !min-h-8 !py-1 !text-[10px]`} onClick={async()=>{try{await navigator.clipboard.writeText(`${CANONICAL_ORIGIN}/events/${event.slug||id}`);setMessage(msg('FE_EVENT_LINK_COPIED','Event link copied.'));}catch{setError(msg('FE_EVENT_LINK_COPY_FAILED','Open the event page and copy its address to share it.'));}}}>{msg('FE_EVENT_COPY_LINK','Copy event link')}</button></>}
+      </div>}
+      {event.review_notes && <p className="border-t border-border bg-secondary/50 px-3 py-2 text-[11px]">{event.review_notes}</p>}
+      {error && <div role="alert" className="border-t border-border px-3 py-2 text-[11px] text-destructive">{error}</div>}
+      {message && <p role="status" className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">{message}</p>}
     </div>
-    <nav aria-label={msg('FE_ORG_EVENT_SECTIONS','Event sections')} className="flex flex-wrap gap-2"><a href="#event-overview" className={secondary}><LayoutDashboard className="h-4 w-4"/>{msg('FE_ORG_OVERVIEW','Overview')}</a><a href="#event-attendees" className={secondary}><Users className="h-4 w-4"/>{msg('FE_ORG_ATTENDEE_NAV','Guest list')}</a><a href="#event-earnings" className={secondary}><ArrowUpRight className="h-4 w-4"/>{msg('FE_ORG_SETTLEMENT_NAV','Settlement')}</a></nav>
-    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">{[[msg('FE_ORG_CONFIRMED','Confirmed tickets'),account.counts?.confirmed||0],[msg('FE_ORG_CHECKED_IN','Checked in'),account.counts?.checked_in||0],[msg('FE_ORG_PENDING_TICKETS','Awaiting payment'),account.counts?.pending||0],[msg('FE_ORG_CANCELLED_TICKETS','Cancelled / refunded'),account.counts?.cancelled||0]].map(([label,value],index)=>{const Icon=[Ticket,CircleCheck,Clock,Users][index];return <div key={label} className={`${card} relative overflow-hidden`}><Icon className={`h-8 w-8 p-1.5 rounded-xl ${index===1?'bg-success/10 text-success':'bg-primary/10 text-primary'}`}/><strong className="block text-3xl font-heading font-extrabold tabular-nums">{value}</strong><p className="text-[11px] sm:text-xs font-semibold text-muted-foreground leading-snug">{label}</p></div>;})}</div>
+
+    <nav aria-label={msg('FE_ORG_EVENT_SECTIONS','Event sections')} className="flex flex-wrap gap-1.5">
+      {[['#event-attendees', msg('FE_ORG_GUESTS_NAV','Guests and check-in')],
+        ['#event-earnings', msg('FE_ORG_SETTLEMENT_NAV','Settlement')],
+        ['#event-controls', msg('FE_ORG_CONTROLS_NAV','Event controls')]].map(([href,label])=>
+        <a key={href} href={href} className="rounded-lg border border-border bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground transition hover:border-primary/40 hover:text-foreground">{label}</a>)}
+    </nav>
     <div id="event-earnings" className={`${card} scroll-mt-40 border-t-4 border-t-primary`}><h3 className="font-heading font-extrabold">{msg('FE_ORG_EARNINGS','Organizer settlement')}</h3><p className="text-sm text-muted-foreground">{msg('FE_ORG_EARNINGS_HELP','Your agreed organizer amount is recorded per ticket. Unpaid and refunded tickets do not add to this balance. This is separate from your shopping wallet.')}</p>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">{[[msg('FE_ORG_EARNED','Earned'),account.earned],[msg('FE_ORG_PAID_OUT','Paid out'),account.paid],[msg('FE_ORG_RESERVED','Requested / approved'),account.reserved],[msg('FE_ORG_AVAILABLE','Available to request'),account.available]].map(([label,value])=><div key={label} className="rounded-xl bg-secondary p-3"><p className="text-xs text-muted-foreground">{label}</p><strong>{money(value)}</strong></div>)}</div>
       {admin && <p className="text-sm">{msg('FE_ORG_CASH_COMPARISON', 'Cash on confirmed tickets: {cash}. Cash less organizer earnings, before provider fees: {difference}.', {cash:money(account.counts?.confirmed_cash),difference:money(Number(account.counts?.confirmed_cash||0)-Number(account.earned||0))})}</p>}
@@ -128,9 +166,11 @@ function EventAccount({id,admin,externalRevision,onEdit,onChange}) {
       {!admin && <PayoutForm event={event} available={account.available} busy={busy || loading} run={run} />}
       <div className="space-y-3">{(account.requests||[]).map(row=><PayoutCard key={row.id} row={row} admin={admin} busy={busy || loading} run={run} eventId={id}/>)}</div>
     </div>
+    <div id="event-controls" className="scroll-mt-40 space-y-3">
     {admin && <EventAdmissionWindow event={event} disabled={busy || loading} onSaved={()=>{reload();onChange();}} />}
     {admin && <EventOperationControls key={id} event={event} disabled={busy || loading} onSaved={()=>{reload();onChange();}} />}
     {admin && event.metadata?.lifecycle_status !== 'cancelled' && <ReviewControls account={account} busy={busy || loading} run={run} />}
+    </div>
     <Attendees id={id} admin={admin} fields={event.registration_fields||[]} revision={revision} busy={busy || loading || event.metadata?.lifecycle_status === 'cancelled'} onScan={()=>setScanner(true)} onAdmit={ticket=>void admit(`hg-event:${id}:${ticket}`)} />
     {doorQr && <Modal open onClose={()=>setDoorQr(null)} title={msg('FE_ORG_VENUE_QR','Venue QR')}><div className="text-center space-y-3"><img alt={msg('FE_EVENT_VENUE_QR','Venue check-in QR code')} src={doorQr.qr_image} className="w-64 h-64 mx-auto object-contain"/><a href={doorQr.qr_image} download={`event-${id}-venue-qr.png`} className={secondary}>{msg('FE_EVENT_DOWNLOAD_QR','Download venue QR')}</a><p className="text-xs break-all">{doorQr.qr_payload}</p></div></Modal>}
     {scanner && <EventCheckInScanner mode="ticket" eventId={id} onClose={()=>setScanner(false)} onScan={token=>{setScanner(false);void admit(token);}} />}

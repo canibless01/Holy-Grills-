@@ -84,6 +84,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       'The Holy Grills campus marketplace: vouchers, tickets, goodies and services listed by students and campus businesses.',
     path: '/marketplace',
   },
+  '/vendor': {
+    title: 'Selling on Holy Grills',
+    description:
+      'A seller’s own page: what you have on sale in the campus marketplace, and the orders waiting for you.',
+    path: '/vendor',
+  },
   '/terms': {
     title: 'Terms & Privacy',
     description:
@@ -132,6 +138,7 @@ export const PRERENDER_ROUTES = [
   '/menu',
   '/events',
   '/marketplace',
+  '/vendor',
   '/faq',
   '/our-story',
   '/terms',

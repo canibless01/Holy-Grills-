@@ -36,12 +36,29 @@ try {
   process.exit(0);
 }
 
-/** key → text for every single-line FE_ constant in the Python registry. */
+/**
+ * key → text for every FE_ constant in the Python registry.
+ *
+ * A long message is routinely written as an implicitly-concatenated string
+ * across several lines:
+ *
+ *     FE_THING = ("first part "
+ *         "second part")
+ *
+ * Those are ordinary Python and read better than one very long line, so the
+ * registry has to be parsed rather than line-matched — otherwise a correct
+ * message is reported as missing and the branch cannot build.
+ */
 const registryKeys = new Map();
 const duplicateRegistryKeys = new Set();
-for (const match of registry.matchAll(/^\s{4}(FE_[A-Z0-9_]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$/gm)) {
+for (const match of registry.matchAll(
+  /^\s{4}(FE_[A-Z0-9_]+)\s*=\s*\(?\s*((?:"(?:[^"\\]|\\.)*"\s*)+)\)?\s*$/gm,
+)) {
+  const text = [...match[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+    .map((part) => unescapePython(part[1]))
+    .join('');
   if (registryKeys.has(match[1])) duplicateRegistryKeys.add(match[1]);
-  registryKeys.set(match[1], unescapePython(match[2]));
+  registryKeys.set(match[1], text);
 }
 
 /** Every `msg('FE_…', '…')` call in the frontend source. */

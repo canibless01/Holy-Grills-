@@ -23,7 +23,11 @@ const ACCEPTED = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
  *      without it: the API rejects the row with "image_url is required" and
  *      there was no way to supply one.
  */
-export default function ImageUploader({ value, onChange, folder = 'general', label = 'Image' }) {
+export default function ImageUploader({ value, onChange, folder = 'general', label = 'Image', compact = false, capture = false, trigger = undefined }: {
+  value: string; onChange: (url: string) => void; folder?: string; label?: string; compact?: boolean; capture?: boolean;
+  /** Optional: draw your own control instead of the default drop zone. */
+  trigger?: (open: () => void, state: { uploading: boolean }) => React.ReactNode;
+}) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<{ text: string; hint?: string } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -157,12 +161,48 @@ export default function ImageUploader({ value, onChange, folder = 'general', lab
     if (inputRef.current) inputRef.current.value = '';
   };
 
+  // Caller-supplied control (e.g. one compact "Add proof" tile in a dense list).
+  // The upload path, signature handling, size/type errors and the
+  // uploads-disabled notice are all identical — only the visual is theirs.
+  if (trigger) {
+    return (
+      <div className="w-full">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          {...(capture ? { capture: 'environment' } : {})}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFile(file);
+          }}
+        />
+        {trigger(() => inputRef.current?.click(), { uploading })}
+        {status && status.configured === false && (
+          <p className="mt-1 text-[10px] leading-snug text-warn">
+            {msg('FE_IMAGE_UPLOADER_FILE_UPLOAD_OFF', 'File upload is off')} —{' '}
+            {msg('FE_IMAGE_UPLOADER_MISSING_SERVER_SETTING', 'missing server setting')}{' '}
+            <span className="font-mono break-all">{(status.missing || []).join(', ')}</span>
+          </p>
+        )}
+        {error && (
+          <p className="mt-1 break-words text-[10px] leading-snug text-destructive">
+            {error.text}
+            {error.hint && <span className="block font-normal">{error.hint}</span>}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="w-full">
       <input
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp"
+        {...(capture ? { capture: 'environment' } : {})}
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -172,7 +212,7 @@ export default function ImageUploader({ value, onChange, folder = 'general', lab
 
       {value ? (
         <div className="relative rounded-xl overflow-hidden border border-border group">
-          <img src={value} alt={label} loading="lazy" decoding="async" className="w-full h-40 object-contain p-2 bg-muted/30" />
+          <img src={value} alt={label} loading="lazy" decoding="async" className={`w-full object-contain p-2 bg-muted/30 ${compact ? 'h-28' : 'h-40'}`} />
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center gap-3">
             <button
               type="button"
@@ -206,7 +246,7 @@ export default function ImageUploader({ value, onChange, folder = 'general', lab
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`flex flex-col items-center justify-center gap-2 h-40 rounded-xl border-2 border-dashed cursor-pointer transition-colors ${
+          className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed cursor-pointer transition-colors ${compact ? 'h-24' : 'h-40'} ${
             dragging ? 'border-primary/60 bg-primary/10' : 'border-border bg-muted hover:border-primary/40 hover:bg-primary/10/40'
           } ${uploading ? 'pointer-events-none' : ''}`}
         >

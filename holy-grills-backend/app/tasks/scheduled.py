@@ -926,9 +926,13 @@ def send_scheduled_blasts(self, campus_id=None):
     try:
         # Team reminders share this existing tick and durable provider outbox.
         try:
-            from app.services.team_workspace import capture_due as capture_team_due
+            from app.services.team_workspace import capture_due as capture_team_due, capture_ticks
             team_notices = capture_team_due(db)
-            if team_notices.get('queued'):
+            # Today's tick reminders are counted separately: they fire three times a
+            # day while today is empty, and stop the moment it is ticked. Each one
+            # is idempotent through the receipt table, so a frequent tick is safe.
+            tick_notices = capture_ticks(db)
+            if team_notices.get('queued') or tick_notices.get('queued'):
                 recover_due_notifications(limit=100)
         except Exception as exc:
             logger.warning('Team notice capture deferred: %s', type(exc).__name__)

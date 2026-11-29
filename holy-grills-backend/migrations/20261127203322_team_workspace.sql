@@ -1,5 +1,5 @@
 -- Additive team workspace. Existing commerce roles and all financial ledgers are preserved.
-CREATE TABLE public.team_responsibilities (
+CREATE TABLE IF NOT EXISTS public.team_responsibilities (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL REFERENCES public.campuses(id),
  name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 100), description text NOT NULL DEFAULT '',
  reviewer_by_default boolean NOT NULL DEFAULT false,
@@ -7,33 +7,33 @@ CREATE TABLE public.team_responsibilities (
  active boolean NOT NULL DEFAULT true, version integer NOT NULL DEFAULT 1,
  UNIQUE(campus_id,name), UNIQUE(id,campus_id)
 );
-CREATE TABLE public.team_settings (
+CREATE TABLE IF NOT EXISTS public.team_settings (
  campus_id uuid PRIMARY KEY REFERENCES public.campuses(id), due_weekday integer NOT NULL DEFAULT 4 CHECK(due_weekday BETWEEN 1 AND 7),
  due_minute integer NOT NULL DEFAULT 1260 CHECK(due_minute BETWEEN 0 AND 1439),
  digest_enabled boolean NOT NULL DEFAULT true, digest_minute integer NOT NULL DEFAULT 1260 CHECK(digest_minute BETWEEN 0 AND 1439),
  coverage_target numeric NOT NULL DEFAULT 75 CHECK(coverage_target BETWEEN 0 AND 100), version integer NOT NULL DEFAULT 1
 );
-CREATE TABLE public.team_memberships (
+CREATE TABLE IF NOT EXISTS public.team_memberships (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL REFERENCES public.campuses(id), profile_id uuid NOT NULL REFERENCES public.profiles(id),
  responsibility_id uuid NOT NULL, can_review boolean NOT NULL DEFAULT false, active boolean NOT NULL DEFAULT true, version integer NOT NULL DEFAULT 1,
  FOREIGN KEY(responsibility_id,campus_id) REFERENCES public.team_responsibilities(id,campus_id),
  UNIQUE(profile_id,campus_id), UNIQUE(id,campus_id)
 );
-CREATE TABLE public.team_weeks (
+CREATE TABLE IF NOT EXISTS public.team_weeks (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL REFERENCES public.campuses(id), week_start date NOT NULL CHECK(extract(isodow FROM week_start)=1),
  due_at timestamptz NOT NULL, meeting_at timestamptz NOT NULL, reopened_until timestamptz,
  period_start date NOT NULL, period_end date NOT NULL CHECK(period_end>=period_start AND period_end-period_start<=13),
  coverage_target numeric NOT NULL DEFAULT 75 CHECK(coverage_target BETWEEN 0 AND 100), version integer NOT NULL DEFAULT 1,
  UNIQUE(campus_id,week_start), UNIQUE(id,campus_id)
 );
-CREATE TABLE public.team_entries (
+CREATE TABLE IF NOT EXISTS public.team_entries (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL, week_id uuid NOT NULL, member_id uuid NOT NULL,
  targets jsonb NOT NULL DEFAULT '[]', results jsonb NOT NULL DEFAULT '{}', daily_results jsonb NOT NULL DEFAULT '{}', narrative jsonb NOT NULL DEFAULT '{}', content jsonb NOT NULL DEFAULT '[]',
  status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','submitted','changes_requested','approved')),
  feedback text NOT NULL DEFAULT '', submitted_at timestamptz, reviewed_at timestamptz, reviewed_by uuid REFERENCES public.profiles(id), version integer NOT NULL DEFAULT 1,
  FOREIGN KEY(week_id,campus_id) REFERENCES public.team_weeks(id,campus_id), FOREIGN KEY(member_id,campus_id) REFERENCES public.team_memberships(id,campus_id), UNIQUE(week_id,member_id)
 );
-CREATE TABLE public.team_logs (
+CREATE TABLE IF NOT EXISTS public.team_logs (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL REFERENCES public.campuses(id), week_id uuid NOT NULL,
  author_id uuid NOT NULL REFERENCES public.profiles(id), kind text NOT NULL CHECK(kind IN ('meeting','action','incident','change')),
  title text NOT NULL CHECK(length(btrim(title)) BETWEEN 1 AND 200), body text NOT NULL DEFAULT '' CHECK(length(body)<=8000),
@@ -41,7 +41,7 @@ CREATE TABLE public.team_logs (
  private boolean NOT NULL DEFAULT false, version integer NOT NULL DEFAULT 1,
  FOREIGN KEY(week_id,campus_id) REFERENCES public.team_weeks(id,campus_id)
 );
-CREATE TABLE public.team_reminder_rules (
+CREATE TABLE IF NOT EXISTS public.team_reminder_rules (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campus_id uuid NOT NULL REFERENCES public.campuses(id), responsibility_id uuid,
  title text NOT NULL CHECK(length(btrim(title)) BETWEEN 1 AND 150), body text NOT NULL DEFAULT '' CHECK(length(body)<=2000),
  weekdays integer[] NOT NULL DEFAULT ARRAY[1,3,4] CHECK(cardinality(weekdays) BETWEEN 1 AND 7 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]),
@@ -49,20 +49,20 @@ CREATE TABLE public.team_reminder_rules (
  enabled boolean NOT NULL DEFAULT true, version integer NOT NULL DEFAULT 1,
  FOREIGN KEY(responsibility_id,campus_id) REFERENCES public.team_responsibilities(id,campus_id)
 );
-CREATE TABLE public.team_audit (
+CREATE TABLE IF NOT EXISTS public.team_audit (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, campus_id uuid NOT NULL, actor_id uuid NOT NULL REFERENCES public.profiles(id),
  request_id uuid NOT NULL, action text NOT NULL, payload jsonb NOT NULL, result jsonb NOT NULL, before_state jsonb NOT NULL DEFAULT '{}',
  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(actor_id,request_id)
 );
-CREATE TABLE public.team_notice_receipts (
+CREATE TABLE IF NOT EXISTS public.team_notice_receipts (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), member_id uuid NOT NULL REFERENCES public.team_memberships(id),
  notice_key text NOT NULL, notification_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(member_id,notice_key)
 );
-CREATE INDEX team_members_active_scope ON public.team_memberships(campus_id,profile_id) WHERE active;
-CREATE INDEX team_entries_scope_week ON public.team_entries(campus_id,week_id);
-CREATE INDEX team_logs_scope_week ON public.team_logs(campus_id,week_id);
-CREATE INDEX team_reminders_enabled ON public.team_reminder_rules(campus_id) WHERE enabled;
-CREATE INDEX team_audit_scope_date ON public.team_audit(campus_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS team_members_active_scope ON public.team_memberships(campus_id,profile_id) WHERE active;
+CREATE INDEX IF NOT EXISTS team_entries_scope_week ON public.team_entries(campus_id,week_id);
+CREATE INDEX IF NOT EXISTS team_logs_scope_week ON public.team_logs(campus_id,week_id);
+CREATE INDEX IF NOT EXISTS team_reminders_enabled ON public.team_reminder_rules(campus_id) WHERE enabled;
+CREATE INDEX IF NOT EXISTS team_audit_scope_date ON public.team_audit(campus_id,created_at DESC);
 DO $$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['team_responsibilities','team_settings','team_memberships','team_weeks','team_entries','team_logs','team_reminder_rules','team_audit','team_notice_receipts'] LOOP
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
@@ -71,21 +71,23 @@ DO $$ DECLARE t text; BEGIN
  END LOOP;
 END $$;
 GRANT USAGE,SELECT ON SEQUENCE public.team_audit_id_seq TO service_role;
-ALTER TABLE public.profiles ADD COLUMN team_workspace boolean NOT NULL DEFAULT false;
-CREATE FUNCTION public.hg_team_member_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS team_workspace boolean NOT NULL DEFAULT false;
+CREATE OR REPLACE FUNCTION public.hg_team_member_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 BEGIN
  UPDATE profiles SET team_workspace=EXISTS(SELECT 1 FROM team_memberships m WHERE m.profile_id=NEW.profile_id AND m.active AND m.campus_id=profiles.campus_id AND profiles.is_active) WHERE id=NEW.profile_id;
  RETURN NEW;
 END $$;
+DROP TRIGGER IF EXISTS team_member_flag ON public.team_memberships;
 CREATE TRIGGER team_member_flag AFTER INSERT OR UPDATE ON public.team_memberships FOR EACH ROW EXECUTE FUNCTION public.hg_team_member_flag();
-CREATE FUNCTION public.hg_team_protect_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_protect_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 BEGIN
  IF NEW.team_workspace IS DISTINCT FROM OLD.team_workspace AND current_user NOT IN ('postgres','service_role','supabase_admin') THEN RAISE EXCEPTION 'Team membership is managed by administrators'; END IF;
  RETURN NEW;
 END $$;
+DROP TRIGGER IF EXISTS team_protect_flag ON public.profiles;
 CREATE TRIGGER team_protect_flag BEFORE UPDATE OF team_workspace ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.hg_team_protect_flag();
 
-CREATE FUNCTION public.hg_team_targets_valid(v jsonb) RETURNS boolean LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_targets_valid(v jsonb) RETURNS boolean LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=public AS $$
 DECLARE t jsonb; seen text[]:=ARRAY[]::text[];
 BEGIN
  IF v IS NULL OR jsonb_typeof(v)<>'array' OR jsonb_array_length(v)>30 THEN RETURN false; END IF;
@@ -102,14 +104,27 @@ BEGIN
  RETURN true;
 EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range THEN RETURN false;
 END $$;
-CREATE FUNCTION public.hg_team_ensure_week(p_campus uuid,p_start date) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_ensure_week(p_campus uuid,p_start date) RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 DECLARE wid uuid; cfg team_settings%ROWTYPE;
 BEGIN
  SELECT * INTO cfg FROM team_settings WHERE campus_id=p_campus;
  IF NOT FOUND OR extract(isodow FROM p_start)<>1 THEN RETURN NULL; END IF;
+ -- The week runs Monday to Sunday, and the due date is INSIDE that week: it is
+ -- the weekly review call, not the end of logging. Two earlier mistakes here:
+ --
+ --   period_start was p_start+due_weekday-7, which put the window on Fri→Thu so
+ --   a Monday check-in fell outside its own week and was refused as invalid.
+ --
+ --   period_end was the due day, so with a Thursday review the week closed on
+ --   Thursday and Friday and Saturday were outside their own week — the member
+ --   could not tick them at all.
+ --
+ -- Sunday being in the window does not make it a working day: which days are
+ -- expected comes from each target's own day list, and that defaults to
+ -- Monday to Saturday.
  INSERT INTO team_weeks(campus_id,week_start,due_at,meeting_at,coverage_target,period_start,period_end)
  VALUES(p_campus,p_start,((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',
- ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start+cfg.due_weekday-7,p_start+cfg.due_weekday-1)
+ ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start,p_start+6)
  ON CONFLICT(campus_id,week_start) DO NOTHING;
  SELECT id INTO wid FROM team_weeks WHERE campus_id=p_campus AND week_start=p_start;
  INSERT INTO team_entries(campus_id,week_id,member_id,targets)
@@ -118,7 +133,7 @@ BEGIN
  RETURN wid;
 END $$;
 
-CREATE FUNCTION public.hg_team_workspace(p_actor uuid,p_scope uuid,p_action text,p_data jsonb DEFAULT '{}',p_request uuid DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.hg_team_workspace(p_actor uuid,p_scope uuid,p_action text,p_data jsonb DEFAULT '{}',p_request uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 DECLARE actor profiles%ROWTYPE; membership team_memberships%ROWTYPE; adm boolean; reviewer boolean; scope uuid; start_day date;
  w team_weeks%ROWTYPE; e team_entries%ROWTYPE; r team_responsibilities%ROWTYPE; rec record; obj jsonb; item jsonb; vals jsonb;
@@ -313,13 +328,13 @@ GRANT EXECUTE ON FUNCTION public.hg_team_targets_valid(jsonb),public.hg_team_ens
 
 -- Editable starting templates only; no accounts are enrolled by this migration.
 INSERT INTO public.team_settings(campus_id) SELECT id FROM public.campuses WHERE is_active ON CONFLICT DO NOTHING;
-INSERT INTO public.team_responsibilities(campus_id,name,description,targets) SELECT c.id,r->>'name',r->>'description',r->'targets' FROM public.campuses c CROSS JOIN jsonb_array_elements($templates$[{"name": "Operations Lead", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "5673331e-adb3-4361-a5d5-c7b13b4a90e4", "title": "Order fulfillment on-time rate", "direction": "higher", "unit": "percent", "target": 95.0, "tolerance": 1, "evidence_required": true}, {"id": "788bdd27-11d9-4d95-96e3-db68b808d47a", "title": "Incident resolution time (hrs)", "direction": "lower", "unit": "hours", "target": 48.0, "tolerance": 1, "evidence_required": true}, {"id": "a44f8a2f-434b-443d-937a-848600fa3132", "title": "Team weekly submission compliance", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "05fe430b-01b4-41d8-9ba5-6908e826a933", "title": "Customer complaint resolution time (hrs)", "direction": "lower", "unit": "hours", "target": 48.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Kitchen / Fulfilment", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "c4e81ac1-41af-4aee-9342-f30b3022ccd5", "title": "Prep readiness on time", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "2a5481d1-b230-457f-9d07-191fb536dd81", "title": "Order accuracy", "direction": "higher", "unit": "percent", "target": 98.0, "tolerance": 1, "evidence_required": true}, {"id": "2d9d0b8d-fa95-4020-85e0-47f1104e7ef8", "title": "Quality pass rate", "direction": "higher", "unit": "percent", "target": 95.0, "tolerance": 1, "evidence_required": true}, {"id": "de8424da-b21e-4374-825e-876327d4a007", "title": "Waste/spoilage rate", "direction": "lower", "unit": "percent", "target": 5.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Designer", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "0b18956a-9393-46e4-be47-79a74fa4f682", "title": "Weekly design output (count, excl. templates)", "direction": "higher", "unit": "count", "target": 3.0, "tolerance": 1, "evidence_required": true}, {"id": "f84c1971-5230-47d8-b687-75a23b8e72ad", "title": "Turnaround compliance (%)", "direction": "higher", "unit": "percent", "target": 90.0, "tolerance": 1, "evidence_required": true}, {"id": "a323f8dd-17f0-4264-b28b-fd23181a7172", "title": "Revision rounds per design (avg)", "direction": "lower", "unit": "count", "target": 2.0, "tolerance": 1, "evidence_required": true}, {"id": "5e3bbbcc-8c03-486f-9e94-e1ab564e3221", "title": "Off-brand corrections needed (count)", "direction": "lower", "unit": "count", "target": 0.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Instagram / TikTok Manager", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "b9ced99c-5f27-4658-a673-8ccc173376fb", "title": "Comment/DM response rate", "direction": "higher", "unit": "percent", "target": 90.0, "tolerance": 1, "evidence_required": true}, {"id": "55de84d0-6605-4096-978d-1fa6af7cc300", "title": "Engagement/growth (month-over-month)", "direction": "higher", "unit": "percent", "target": 5.0, "tolerance": 1, "evidence_required": true}, {"id": "3b9da643-eed7-40ae-a30d-da2d7bc4f2c0", "title": "Ideas generated per week", "direction": "higher", "unit": "count", "target": 4.0, "tolerance": 1, "evidence_required": true}, {"id": "bc80bd56-dbfd-4db6-8f81-3cb2da02bc21", "title": "Content calendar adherence (weeks ahead)", "direction": "higher", "unit": "weeks", "target": 1.0, "tolerance": 1, "evidence_required": true}]}, {"name": "WhatsApp Manager", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "c109b548-bd70-49aa-a6e8-bc80b67aa849", "title": "Response rate (within 2hrs)", "direction": "higher", "unit": "hours", "target": 0.95, "tolerance": 1, "evidence_required": true}, {"id": "6c58b390-1de2-4f3f-a868-5eabcfcac6eb", "title": "Daily Status posting", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "26cf0a03-d9dc-4e3e-aa3a-72a0014c7497", "title": "Community engagement (month-over-month)", "direction": "higher", "unit": "count", "target": 0.05, "tolerance": 1, "evidence_required": true}, {"id": "5cc08327-86be-4514-b026-26713779c21d", "title": "Escalation speed (minutes)", "direction": "lower", "unit": "minutes", "target": 15.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Brand Manager", "description": "Editable starting template for online brand/community coordination.", "targets": [{"id": "ab9729ec-25f0-460b-a32b-d5dab837993b", "title": "Next-week content ready for review", "target": 75, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "fc96a58b-01a6-4122-a588-754d372ed16e", "title": "Team submissions reviewed", "target": 100, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "bb1a11d1-584c-4a84-b279-74e73f7430dc", "title": "Unowned blockers", "target": 0, "unit": "count", "direction": "lower", "tolerance": 1, "evidence_required": true}]}, {"name": "Community Manager", "description": "Editable starting template for online brand/community coordination.", "targets": [{"id": "735c842c-c90a-419b-908b-5b23773e1648", "title": "Ambassador progress reviewed", "target": 100, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "f497c07a-1ea4-4db5-81c1-c55dbb7a97a1", "title": "Community replies within two hours", "target": 95, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "62d04fd0-182d-4f6e-9433-3d1432d86154", "title": "Next-week community content ready", "target": 75, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}]}]$templates$::jsonb) r WHERE c.is_active ON CONFLICT(campus_id,name) DO NOTHING;
+INSERT INTO public.team_responsibilities(campus_id,name,description,targets) SELECT c.id,r->>'name',r->>'description',r->'targets' FROM public.campuses c CROSS JOIN jsonb_array_elements($templates$[{"name": "Operations Lead", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "5673331e-adb3-4361-a5d5-c7b13b4a90e4", "title": "Order fulfillment on-time rate", "direction": "higher", "unit": "percent", "target": 95.0, "tolerance": 1, "evidence_required": true}, {"id": "788bdd27-11d9-4d95-96e3-db68b808d47a", "title": "Incident resolution time (hrs)", "direction": "lower", "unit": "hours", "target": 48.0, "tolerance": 1, "evidence_required": true}, {"id": "a44f8a2f-434b-443d-937a-848600fa3132", "title": "Team weekly submission compliance", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "05fe430b-01b4-41d8-9ba5-6908e826a933", "title": "Customer complaint resolution time (hrs)", "direction": "lower", "unit": "hours", "target": 48.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Kitchen / Fulfilment", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "c4e81ac1-41af-4aee-9342-f30b3022ccd5", "title": "Prep readiness on time", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "2a5481d1-b230-457f-9d07-191fb536dd81", "title": "Order accuracy", "direction": "higher", "unit": "percent", "target": 98.0, "tolerance": 1, "evidence_required": true}, {"id": "2d9d0b8d-fa95-4020-85e0-47f1104e7ef8", "title": "Quality pass rate", "direction": "higher", "unit": "percent", "target": 95.0, "tolerance": 1, "evidence_required": true}, {"id": "de8424da-b21e-4374-825e-876327d4a007", "title": "Waste/spoilage rate", "direction": "lower", "unit": "percent", "target": 5.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Designer", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "0b18956a-9393-46e4-be47-79a74fa4f682", "title": "Weekly design output (count, excl. templates)", "direction": "higher", "unit": "count", "target": 3.0, "tolerance": 1, "evidence_required": true}, {"id": "f84c1971-5230-47d8-b687-75a23b8e72ad", "title": "Turnaround compliance (%)", "direction": "higher", "unit": "percent", "target": 90.0, "tolerance": 1, "evidence_required": true}, {"id": "a323f8dd-17f0-4264-b28b-fd23181a7172", "title": "Revision rounds per design (avg)", "direction": "lower", "unit": "count", "target": 2.0, "tolerance": 1, "evidence_required": true}, {"id": "5e3bbbcc-8c03-486f-9e94-e1ab564e3221", "title": "Off-brand corrections needed (count)", "direction": "lower", "unit": "count", "target": 0.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Instagram / TikTok Manager", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "b9ced99c-5f27-4658-a673-8ccc173376fb", "title": "Comment/DM response rate", "direction": "higher", "unit": "percent", "target": 90.0, "tolerance": 1, "evidence_required": true}, {"id": "55de84d0-6605-4096-978d-1fa6af7cc300", "title": "Engagement/growth (month-over-month)", "direction": "higher", "unit": "percent", "target": 5.0, "tolerance": 1, "evidence_required": true}, {"id": "3b9da643-eed7-40ae-a30d-da2d7bc4f2c0", "title": "Ideas generated per week", "direction": "higher", "unit": "count", "target": 4.0, "tolerance": 1, "evidence_required": true}, {"id": "bc80bd56-dbfd-4db6-8f81-3cb2da02bc21", "title": "Content calendar adherence (weeks ahead)", "direction": "higher", "unit": "weeks", "target": 1.0, "tolerance": 1, "evidence_required": true}]}, {"name": "WhatsApp Manager", "description": "Editable operations-workbook template. Targets apply when a new week is opened.", "targets": [{"id": "c109b548-bd70-49aa-a6e8-bc80b67aa849", "title": "Response rate (within 2hrs)", "direction": "higher", "unit": "percent", "target": 95.0, "tolerance": 1, "evidence_required": true}, {"id": "6c58b390-1de2-4f3f-a868-5eabcfcac6eb", "title": "Daily Status posting", "direction": "higher", "unit": "percent", "target": 100.0, "tolerance": 1, "evidence_required": true}, {"id": "26cf0a03-d9dc-4e3e-aa3a-72a0014c7497", "title": "Community engagement (month-over-month)", "direction": "higher", "unit": "percent", "target": 5.0, "tolerance": 1, "evidence_required": true}, {"id": "5cc08327-86be-4514-b026-26713779c21d", "title": "Escalation speed (minutes)", "direction": "lower", "unit": "minutes", "target": 15.0, "tolerance": 1, "evidence_required": true}]}, {"name": "Brand Manager", "description": "Editable starting template for online brand/community coordination.", "targets": [{"id": "ab9729ec-25f0-460b-a32b-d5dab837993b", "title": "Next-week content ready for review", "target": 75, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "fc96a58b-01a6-4122-a588-754d372ed16e", "title": "Team submissions reviewed", "target": 100, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "bb1a11d1-584c-4a84-b279-74e73f7430dc", "title": "Unowned blockers", "target": 0, "unit": "count", "direction": "lower", "tolerance": 1, "evidence_required": true}]}, {"name": "Community Manager", "description": "Editable starting template for online brand/community coordination.", "targets": [{"id": "735c842c-c90a-419b-908b-5b23773e1648", "title": "Ambassador progress reviewed", "target": 100, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "f497c07a-1ea4-4db5-81c1-c55dbb7a97a1", "title": "Community replies within two hours", "target": 95, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}, {"id": "62d04fd0-182d-4f6e-9433-3d1432d86154", "title": "Next-week community content ready", "target": 75, "unit": "percent", "direction": "higher", "tolerance": 1, "evidence_required": true}]}]$templates$::jsonb) r WHERE c.is_active ON CONFLICT(campus_id,name) DO NOTHING;
 UPDATE public.team_responsibilities SET reviewer_by_default=true WHERE name IN ('Brand Manager','Operations Lead');
 INSERT INTO public.team_reminder_rules(campus_id,title,weekdays,minute_of_day) SELECT id,'This week: your next step',ARRAY[1],540 FROM public.campuses WHERE is_active;
 INSERT INTO public.team_reminder_rules(campus_id,title,weekdays,minute_of_day) SELECT id,'Your team update is due today',ARRAY[4],900 FROM public.campuses WHERE is_active;
 INSERT INTO public.team_reminder_rules(campus_id,responsibility_id,title,weekdays,minute_of_day,outstanding_only) SELECT campus_id,id,'Your community is waiting for today’s update',ARRAY[1,2,3,4,5,6],540,false FROM public.team_responsibilities WHERE name='WhatsApp Manager';
 
-CREATE FUNCTION public.hg_team_due_candidates() RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_due_candidates() RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 DECLARE c record; day_wat date:=(now() AT TIME ZONE 'Africa/Lagos')::date; minutes integer; output jsonb;
 BEGIN
  minutes:=extract(hour FROM now() AT TIME ZONE 'Africa/Lagos')::int*60+extract(minute FROM now() AT TIME ZONE 'Africa/Lagos')::int;
@@ -355,7 +370,7 @@ BEGIN
  RETURN output;
 END $$;
 
-CREATE FUNCTION public.hg_team_notice_valid(p_user uuid,p_metadata jsonb) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_notice_valid(p_user uuid,p_metadata jsonb) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=public AS $$
 DECLARE m team_memberships%ROWTYPE; w team_weeks%ROWTYPE; rule team_reminder_rules%ROWTYPE;
 BEGIN
  SELECT tm.* INTO m FROM team_memberships tm JOIN profiles p ON p.id=tm.profile_id JOIN campuses c ON c.id=tm.campus_id
@@ -370,7 +385,7 @@ BEGIN
 EXCEPTION WHEN invalid_text_representation THEN RETURN false;
 END $$;
 
-CREATE FUNCTION public.hg_team_queue_notice(p_user uuid,p_metadata jsonb,p_key text,p_title text,p_body text) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_queue_notice(p_user uuid,p_metadata jsonb,p_key text,p_title text,p_body text) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 DECLARE nid uuid:=gen_random_uuid(); added integer; mid uuid; campus uuid; channel_name text; first_notice boolean:=true;
 BEGIN
  IF (p_metadata->>'expires_at')::timestamptz>now()+interval '121 minutes' THEN RETURN '{"error":"invalid"}'; END IF;
@@ -392,12 +407,13 @@ END $$;
 REVOKE ALL ON FUNCTION public.hg_team_due_candidates(),public.hg_team_notice_valid(uuid,jsonb),public.hg_team_queue_notice(uuid,jsonb,text,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.hg_team_due_candidates(),public.hg_team_notice_valid(uuid,jsonb),public.hg_team_queue_notice(uuid,jsonb,text,text,text) TO service_role;
 
-CREATE FUNCTION public.hg_team_profile_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+CREATE OR REPLACE FUNCTION public.hg_team_profile_flag() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 BEGIN
  NEW.team_workspace:=NEW.is_active AND EXISTS(SELECT 1 FROM team_memberships WHERE profile_id=NEW.id AND campus_id=NEW.campus_id AND active);
  RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION public.hg_team_profile_flag() FROM PUBLIC,anon,authenticated;
+DROP TRIGGER IF EXISTS team_profile_flag ON public.profiles;
 CREATE TRIGGER team_profile_flag BEFORE UPDATE OF campus_id,is_active ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.hg_team_profile_flag();
 
 UPDATE public.team_responsibilities SET targets=(SELECT jsonb_agg(t||jsonb_build_object('cadence',CASE WHEN name='WhatsApp Manager' THEN 'daily' ELSE 'weekly' END)) FROM jsonb_array_elements(targets) t);

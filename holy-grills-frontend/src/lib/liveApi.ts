@@ -396,6 +396,10 @@ const marketplace = {
   // Report a delivered access code that doesn't work — POST /marketplace/purchases/<id>/report { reason }.
   // Returns { message, report }. Reason must be 5–500 chars (validated server-side).
   async reportPurchaseProblem(purchaseId, body) { return apiClient.post(`/marketplace/purchases/${purchaseId}/report`, body); },
+  // A seller's own shelf and orders — GET /marketplace/vendor/orders. The vendor
+  // is identified server-side by the email the admin approved, so there is no
+  // vendor id here for a caller to change.
+  async vendorOrders() { return apiClient.get('/marketplace/vendor/orders'); },
 };
 
 // ========== WALLET ==========
