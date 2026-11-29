@@ -30,6 +30,7 @@ const Rider = lazy(() => import('@/pages/Rider'));
 const AndroidDownload = lazy(() => import('@/pages/AndroidDownload'));
 const Admin = lazy(() => import('@/pages/Admin'));
 const TeamWorkspace = lazy(() => import('@/team/TeamWorkspace'));
+const VendorDashboard = lazy(() => import('@/pages/VendorDashboard'));
 const EventManager = lazy(() => import('@/pages/EventManager'));
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -104,6 +105,7 @@ const AppRoutes = () => {
           </Route>
           <Route path="/catering/:requestId" element={<CateringStatus />} />
           <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/vendor" element={<VendorDashboard />} />
           <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
         </Route>
         <Route path="/order-confirmation/:id" element={<OrderConfirmation />} />

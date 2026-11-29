@@ -10,6 +10,7 @@ from app.services.feature_flags import is_feature_enabled
 from app.utils.upload_urls import is_trusted_upload_url
 from app.utils.validators import validate_choice
 from datetime import datetime, timezone
+import re
 import uuid
 
 LISTING_STATUSES = ("pending", "active", "paused", "rejected", "archived", "draft")
@@ -206,6 +207,16 @@ def _apply_campus_availability(db, listings, campus_id, hide_sold_out=True):
 
 
 marketplace_bp = Blueprint("marketplace", __name__)
+
+
+# A vendor request's category becomes the listing_type buyers filter on. A vendor
+# never picks a database enum, so anything unrecognised falls back to a plain
+# manual item rather than failing an otherwise good approval.
+_VENDOR_REQUEST_TYPES = {
+    "product": "manual", "food": "manual", "manual": "manual", "item": "manual",
+    "service": "subscription", "subscription": "subscription", "experience": "subscription",
+    "code": "code", "digital_code": "digital_code", "voucher": "voucher",
+}
 
 
 @marketplace_bp.route("", methods=["GET"])
@@ -913,7 +924,6 @@ def admin_create_listing():
     safe.setdefault("status", "active")
     safe.setdefault("is_out_of_stock", False)
     safe.setdefault("vendor_name", current_app.config.get("MARKETPLACE_DEFAULT_VENDOR_NAME", "Holy Grills"))
-    import re
     base_slug = re.sub(r"[^a-z0-9]+", "-", safe["title"].lower()).strip("-")[:54]
     safe["slug"] = f"{base_slug}-{uuid.uuid4().hex[:5]}"
     try:
@@ -1269,7 +1279,9 @@ def admin_respond_to_request(request_id):
         description: Not found
     """
     db = get_user_client()
-    row = db.table("marketplace_requests").select("id,status,requested_by").eq("id", request_id).single().execute()
+    row = db.table("marketplace_requests").select(
+        "id,status,requested_by,vendor_name,vendor_email,vendor_phone,service_title,"
+        "category,description,proposed_price,campus_id").eq("id", request_id).single().execute()
     if not row:
         return jsonify({"error": MSG.MARKETPLACE_REQUEST_NOT_FOUND}), 404
     if row.get("status") != "pending":
@@ -1289,6 +1301,54 @@ def admin_respond_to_request(request_id):
     result = db.table("marketplace_requests").eq("id", request_id).update(update).execute()
     if not result:
         return jsonify({"error": MSG.MARKETPLACE_REQUEST_NOT_FOUND}), 404
+
+    # Approving has to put something on the shelf.
+    #
+    # It used to stop at status=approved: the vendor was told their listing was
+    # live, and no listing existed. Nothing could be bought from them, so the
+    # marketplace stayed single-vendor however many vendors were approved.
+    #
+    # The listing is written with the same fields the admin create-listing route
+    # uses, and its vendor_contact_email is the vendor's own, so the purchase
+    # notification can reach them and the order shows who it belongs to. It is
+    # skipped if one already exists for this request, so a repeated approval
+    # cannot publish the same service twice.
+    created_listing = None
+    if status == "approved":
+        try:
+            already = db.table("marketplace_listings").select("id").eq(
+                "vendor_request_id", request_id).limit(1).execute() or []
+            if not already:
+                title = (row.get("service_title") or "").strip()[:120] or "Untitled listing"
+                base_slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:54] or "listing"
+                listing_type = _VENDOR_REQUEST_TYPES.get((row.get("category") or "").strip().lower(), "manual")
+                listing = {
+                    "title": title,
+                    "description": row.get("description") or "",
+                    "listing_type": listing_type,
+                    "price": row.get("proposed_price") or 0,
+                    "status": "active",
+                    "is_out_of_stock": False,
+                    "image_url": None,
+                    "vendor_name": row.get("vendor_name"),
+                    "vendor_contact_email": row.get("vendor_email"),
+                    "campus_id": row.get("campus_id") or getattr(g, "campus_id", None),
+                    "vendor_request_id": request_id,
+                    "slug": f"{base_slug}-{uuid.uuid4().hex[:5]}",
+                }
+                saved = db.table("marketplace_listings").insert(listing).execute()
+                created_listing = saved[0] if isinstance(saved, list) and saved else saved
+        except Exception as exc:                                  # noqa: BLE001
+            # The request stays approved only if the listing really exists. A
+            # half-done approval is worse than a clear failure: the vendor would
+            # be told yes and still have nothing on sale.
+            current_app.logger.exception("vendor approval could not publish listing request=%s", request_id)
+            db.table("marketplace_requests").eq("id", request_id).update({
+                "status": "pending", "reviewed_by": None, "reviewed_at": None,
+                "admin_notes": (data.get("admin_notes") or "") + " [listing publish failed]",
+            }).execute()
+            return jsonify({"error": MSG.LISTING_VENDOR_UNAVAILABLE}), 503
+
     if row.get("requested_by"):
         from app.services.notification_service import send_notification
         send_notification(
@@ -1299,9 +1359,40 @@ def admin_respond_to_request(request_id):
             reference_type="marketplace_request",
         )
     _log_marketplace_admin_action(
-        "marketplace_request", request_id, status, before={"status": "pending"}, after={"status": status},
+        "marketplace_request", request_id, status, before={"status": "pending"},
+        after={"status": status, "listing_id": (created_listing or {}).get("id")},
     )
-    return jsonify(result[0]), 200
+    body = dict(result[0]) if isinstance(result[0], dict) else {}
+    body["listing"] = created_listing
+    return jsonify(body), 200
+
+
+@marketplace_bp.route("/vendor/orders", methods=["GET"])
+@require_auth
+def vendor_orders():
+    """What a seller has on sale, and what has been bought from them.
+
+    A vendor is identified by the email the admin approved, copied onto each
+    listing as vendor_contact_email. The database matches on it, so this cannot
+    be widened by anything the caller sends — there is no vendor id to spoof.
+    ---
+    tags: [Marketplace]
+    responses:
+      200:
+        description: This vendor's listings and orders
+    """
+    result = get_db().rpc("hg_marketplace_vendor_orders", {"p_actor": g.user_id, "p_kind": "listings"})
+    if not isinstance(result, dict) or result.get("error"):
+        return jsonify({"error": MSG.LISTING_VENDOR_UNAVAILABLE}), 503
+    listings = result.get("listings") or []
+    orders = get_db().rpc("hg_marketplace_vendor_orders", {"p_actor": g.user_id, "p_kind": "orders"})
+    orders = orders.get("orders") if isinstance(orders, dict) else []
+    return jsonify({
+        "vendor_email": result.get("vendor_email") or "",
+        "is_vendor": bool(listings),
+        "listings": listings,
+        "orders": orders or [],
+    }), 200
 
 
 @marketplace_bp.route("/admin/codes/<listing_id>", methods=["POST"])

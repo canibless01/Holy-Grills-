@@ -42,6 +42,24 @@ class MSG:
     FE_TEAM_HELP_MANAGE_T = "Manage the team — the rules behind the screens"
     FE_TEAM_HELP_MANAGE_W = "People and their responsibilities, the targets that come with each role, the reminder rhythm, and how far back a missed day can still be recorded."
     FE_TEAM_HELP_MANAGE_F = "Set a target to “Daily log” to turn it into a tap for the member. Change the review day and time under Workspace rhythm."
+    FE_MARKET_MY_SHOP = "My shop"
+    FE_VENDOR_BACK = "Back to the marketplace"
+    FE_VENDOR_LOADING = "Getting your shelf ready…"
+    FE_VENDOR_LOAD_FAILED = "Your seller page could not open. Try again in a moment."
+    FE_VENDOR_RETRY = "Try again"
+    FE_VENDOR_NOT_YET_TITLE = "You are not selling yet"
+    FE_VENDOR_NOT_YET_BODY = ("Send your details from the marketplace and an admin reviews them. "
+        "Once approved, your item goes on sale here and orders will show up on this page.")
+    FE_VENDOR_START = "Offer something on the marketplace"
+    FE_VENDOR_ON_SALE = "On sale"
+    FE_VENDOR_ORDERS = "Orders"
+    FE_VENDOR_TO_FULFIL = "Still to hand over"
+    FE_VENDOR_SHELF = "Your shelf"
+    FE_VENDOR_EMPTY_SHELF = "Nothing on sale yet."
+    FE_VENDOR_ORDERS_TITLE = "Orders for you"
+    FE_VENDOR_HANDED = "Handed over"
+    FE_VENDOR_PENDING = "To hand over"
+    FE_VENDOR_NO_ORDERS = "No orders yet. When somebody buys from you, it appears here with their name."
     FE_TEAM_ALARM_TITLE = "Your daily alarm"
     FE_TEAM_ALARM_HELP = ("One a day, at the time you choose — before you start or before you sleep, "
         "so you remember to do the day’s work. Only the time is yours to change; the rest runs itself.")
@@ -52,6 +70,14 @@ class MSG:
     FE_TEAM_ALARM_SAVED = "Saved"
     FE_TEAM_ALARM_APART = "This is separate from the team’s three check-up notifications."
     FE_TEAM_ALARM_SAVE_FAILED = "That did not save. Check your connection and try again."
+    FE_TEAM_ALARM_WEB_ONLY = ("Your time is saved. The alarm itself rings in the Holy Grills app — "
+        "a browser cannot wake your phone. Install the app to have it sound.")
+    FE_TEAM_ALARM_NEED_NOTIFICATIONS = ("Android needs permission to show the reminder. Without it the "
+        "alarm is set and then dropped before you see it.")
+    FE_TEAM_ALARM_NEED_EXACT = ("To sound at the exact minute, Android wants “Alarms & reminders” allowed. "
+        "Without it the alarm still comes, just not to the minute.")
+    FE_TEAM_ALARM_ALLOW = "Allow notifications"
+    FE_TEAM_ALARM_OPEN_SETTINGS = "Allow exact time"
     FE_TEAM_ADMIN_SECTION = "Targets, reviews & team reminders"
     FE_TEAM_REQUEST_CHANGES = "Request changes"
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlarmClock, Bell, Check } from 'lucide-react';
 import { teamApi } from './api';
+import { alarmCapability, askForAlarmPermission, openExactAlarmSettings, scheduleDailyAlarm, type AlarmCapability } from '@/native/dailyAlarm';
 import { msg } from '@/lib/messages';
 
 /**
@@ -30,6 +31,9 @@ export default function AlarmCard() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  // What this device can actually do. Read once, then again after the member
+  // grants something, so the card never claims to ring when it cannot.
+  const [capability, setCapability] = useState<AlarmCapability | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -52,12 +56,33 @@ export default function AlarmCard() {
     return () => { live = false; };
   }, []);
 
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const cap = await alarmCapability();
+      if (live) setCapability(cap);
+      // Re-register on load: Android drops pending alarms on reboot, and a
+      // member who set theirs last month should still be reminded today.
+      if (cap.available && cap.ready && state?.enabled) {
+        await scheduleDailyAlarm({ minuteOfDay: state.minute_of_day, days: state.days, enabled: true });
+      }
+    })();
+    return () => { live = false; };
+  }, [state?.enabled, state?.minute_of_day, state?.days?.join(',')]);
+
+  /** Give the new time to the phone as well as the database. */
+  const register = async (next: { minute_of_day: number; days: number[]; enabled: boolean }) => {
+    if (!capability?.available || !capability.ready) return;
+    await scheduleDailyAlarm({ minuteOfDay: next.minute_of_day, days: next.days, enabled: next.enabled });
+  };
+
   const save = async (next: { minute_of_day: number; days: number[]; enabled: boolean }) => {
     setState((s) => (s ? { ...s, ...next } : s));
     setSaving(true); setError(''); setSaved(false);
     try {
       const raw: any = await teamApi.saveAlarm({ ...next, version: state?.version });
       if (raw?.version !== undefined) setState((s) => (s ? { ...s, ...next, version: raw.version } : s));
+      await register(next);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2500);
     } catch {
@@ -109,6 +134,33 @@ export default function AlarmCard() {
           </button>
         ))}
       </div>
+
+      {/* What the phone still needs before this can ring. Said plainly, with the
+          one action that fixes it, because a switch that silently cannot fire is
+          worse than no switch. On the website it says so and points at the app. */}
+      {capability && !capability.available && (
+        <p className="mt-2 rounded-lg bg-secondary px-2.5 py-1.5 text-[10px] leading-snug">
+          {msg('FE_TEAM_ALARM_WEB_ONLY', 'Your time is saved. The alarm itself rings in the Holy Grills app — a browser cannot wake your phone. Install the app to have it sound.')}
+        </p>
+      )}
+      {capability?.available && !capability.notificationsGranted && (
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5">
+          <p className="text-[10px] leading-snug">{msg('FE_TEAM_ALARM_NEED_NOTIFICATIONS', 'Android needs permission to show the reminder. Without it the alarm is set and then dropped before you see it.')}</p>
+          <button type="button" className="mt-1 rounded-md bg-primary px-2 py-1 text-[10px] font-extrabold text-white"
+            onClick={async () => { if (await askForAlarmPermission()) setCapability(await alarmCapability()); }}>
+            {msg('FE_TEAM_ALARM_ALLOW', 'Allow notifications')}
+          </button>
+        </div>
+      )}
+      {capability?.available && capability.notificationsGranted && !capability.exactAlarmAllowed && (
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5">
+          <p className="text-[10px] leading-snug">{msg('FE_TEAM_ALARM_NEED_EXACT', 'To sound at the exact minute, Android wants “Alarms & reminders” allowed. Without it the alarm still comes, just not to the minute.')}</p>
+          <button type="button" className="mt-1 rounded-md border border-border px-2 py-1 text-[10px] font-extrabold"
+            onClick={async () => { await openExactAlarmSettings(); setCapability(await alarmCapability()); }}>
+            {msg('FE_TEAM_ALARM_OPEN_SETTINGS', 'Allow exact time')}
+          </button>
+        </div>
+      )}
 
       <p className="mt-2 flex items-center gap-1.5 text-[10px] text-muted-foreground">
         {saved ? <><Check className="h-3 w-3 text-success" aria-hidden="true" />{msg('FE_TEAM_ALARM_SAVED', 'Saved')}</> : null}

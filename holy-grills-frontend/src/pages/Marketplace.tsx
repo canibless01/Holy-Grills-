@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, X, Plus, Ticket } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, X, Plus, Ticket, Store } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { toast } from '@/components/ui/use-toast';
@@ -103,6 +103,9 @@ export default function Marketplace() {
           <button onClick={loadPurchases} className="flex items-center gap-1 px-3 py-2 rounded-full bg-card border border-border text-foreground text-xs font-bold transition-all active:scale-95">
             <Ticket className="w-3.5 h-3.5" /> My Purchases
           </button>
+          <Link to="/vendor" className="flex items-center gap-1 px-3 py-2 rounded-full bg-card border border-border text-foreground text-xs font-bold transition-all active:scale-95">
+            <Store className="w-3.5 h-3.5" /> {msg('FE_MARKET_MY_SHOP', 'My shop')}
+          </Link>
           <button onClick={() => setShowSell(true)} className="flex items-center gap-1 px-3 py-2 rounded-full bg-gradient-cta text-white text-xs font-bold transition-all active:scale-95">
             <Plus className="w-3.5 h-3.5" /> Sell
           </button>
