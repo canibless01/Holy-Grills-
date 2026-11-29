@@ -9,6 +9,8 @@ import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { useCampus } from '@/lib/campusContext';
 import { msg } from '@/lib/messages';
 import TeamHeader from './TeamHeader';
+import AlarmCard from './AlarmCard';
+import PageHelp from './PageHelp';
 import TeamDialog, { type TeamDialogState } from './TeamDialog';
 import EntryEditor, { Status } from './EntryEditor';
 import Scoreboard from './Scoreboard';
@@ -22,7 +24,7 @@ const shortDate = (raw: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 
 /** Time left, phrased the way someone would say it out loud. */
 const timeLeft = (due: string) => {
   const ms = new Date(due).getTime() - Date.now();
-  if (ms <= 0) return msg('FE_TEAM_TIME_CLOSED', 'Closed');
+  if (ms <= 0) return msg('FE_TEAM_TIME_REVIEWED', 'reviewed');
   const hours = Math.floor(ms / 3600000);
   if (hours < 1) return msg('FE_TEAM_TIME_MIN', '{n} min left', { n: Math.max(1, Math.floor(ms / 60000)) });
   if (hours < 48) return msg('FE_TEAM_TIME_HOURS', '{n}h left', { n: hours });
@@ -220,7 +222,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
             </span>
             <div className="min-w-0">
               <p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-white/55">
-                {weekClosed ? msg('FE_TEAM_WINDOW_CLOSED', 'Submission window closed') : msg('FE_TEAM_THIS_WEEK_DEADLINE', 'This week’s finish line')}
+                {weekClosed ? msg('FE_TEAM_REVIEW_DUE', 'Review call — logging stays open') : msg('FE_TEAM_THIS_WEEK_DEADLINE', 'This week’s finish line')}
               </p>
               <p className="truncate font-heading text-[13px] font-extrabold sm:text-sm">
                 {dueRaw ? prettyDate(dueRaw) : msg('FE_TEAM_WEEK_NOT_OPEN', 'This week has not been opened yet')}
@@ -283,6 +285,9 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" />
       </nav>
 
+      {/* Every page says what it is for and what to do first, folded away. */}
+      <PageHelp tab={tab} />
+
       {error && !dialog && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] text-destructive">{error}</p>}
 
       {tab === 'dash' && (
@@ -297,6 +302,11 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
           onOpenWeek={() => open('week', { week_start: currentWeek })}
         />
       )}
+
+      {/* The member's own alarm, once a day at their own time. Its own request,
+          so a slow alarm never holds up the screen. Only for people who are on
+          the team: an alarm for a job you do not have is noise. */}
+      {tab === 'dash' && data.member_id && <AlarmCard />}
 
       {tab === 'mine' && entry && (
         <EntryEditor key={entry.id + ':' + entry.version} entry={entry} data={data} busy={busy}
@@ -557,7 +567,7 @@ function Dashboard({ name, ownEntry, ownFilled, ownTotal, ownMissingProof, weekC
               <p className="mt-1 font-heading text-xl font-extrabold leading-none tabular-nums">
                 {ownFilled}<span className="text-sm text-muted-foreground">/{ownTotal}</span>
                 <span className="ml-2 align-middle text-[11px] font-bold text-muted-foreground">{weekClosed
-                  ? msg('FE_TEAM_CLOSED_SHORT', 'Closed for submissions.')
+                  ? msg('FE_TEAM_REVIEW_PASSED_SHORT', 'Review has passed — you can still log the rest of the week.')
                   : ownMissingProof > 0
                     ? msg('FE_TEAM_MISSING_PROOF', '{n} target(s) still need proof.', { n: ownMissingProof })
                     : ownFilled === ownTotal
@@ -569,7 +579,7 @@ function Dashboard({ name, ownEntry, ownFilled, ownTotal, ownMissingProof, weekC
                 <span className="text-[10px] text-muted-foreground">{roleFor(members.find((m) => m.id === ownEntry.member_id)?.responsibility_id)}</span>
               </div>
             </div>
-            <button onClick={onMine} disabled={weekClosed}
+            <button onClick={onMine} disabled={!weekOpen}
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-extrabold text-white disabled:opacity-50">
               {ownFilled === 0 ? msg('FE_TEAM_START_UPDATING', 'Start your update')
                 : ownFilled === ownTotal ? msg('FE_TEAM_REVIEW_AND_SUBMIT', 'Review & submit') : msg('FE_TEAM_CONTINUE_UPDATE', 'Continue update')}

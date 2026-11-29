@@ -109,13 +109,22 @@ DECLARE wid uuid; cfg team_settings%ROWTYPE;
 BEGIN
  SELECT * INTO cfg FROM team_settings WHERE campus_id=p_campus;
  IF NOT FOUND OR extract(isodow FROM p_start)<>1 THEN RETURN NULL; END IF;
- -- The week runs from the Monday it is named for (p_start) to its due day, which
- -- is due_weekday counted inside that week. It used to start a week early
- -- (p_start+due_weekday-7), which put the window on Fri→Thu: a Monday check-in
- -- then fell outside its own week and was refused as invalid.
+ -- The week runs Monday to Sunday, and the due date is INSIDE that week: it is
+ -- the weekly review call, not the end of logging. Two earlier mistakes here:
+ --
+ --   period_start was p_start+due_weekday-7, which put the window on Fri→Thu so
+ --   a Monday check-in fell outside its own week and was refused as invalid.
+ --
+ --   period_end was the due day, so with a Thursday review the week closed on
+ --   Thursday and Friday and Saturday were outside their own week — the member
+ --   could not tick them at all.
+ --
+ -- Sunday being in the window does not make it a working day: which days are
+ -- expected comes from each target's own day list, and that defaults to
+ -- Monday to Saturday.
  INSERT INTO team_weeks(campus_id,week_start,due_at,meeting_at,coverage_target,period_start,period_end)
  VALUES(p_campus,p_start,((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',
- ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start,p_start+cfg.due_weekday-1)
+ ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start,p_start+6)
  ON CONFLICT(campus_id,week_start) DO NOTHING;
  SELECT id INTO wid FROM team_weeks WHERE campus_id=p_campus AND week_start=p_start;
  INSERT INTO team_entries(campus_id,week_id,member_id,targets)

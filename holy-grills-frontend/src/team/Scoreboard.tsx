@@ -128,6 +128,10 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                   <p className="truncate text-[10px] text-muted-foreground">{row.responsibility}</p>
                 </div>
 
+                {/* The status and the action are one cluster, hard against each
+                    other. Spread across a full-width row they read as unrelated
+                    and the gap between them looked like a missing element. */}
+                <div className="ml-auto flex shrink-0 items-center gap-2">
                 {tickRow ? (
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
                     behind > 1 ? 'bg-amber-500/10 text-amber-700'
@@ -177,6 +181,7 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                       {msg('FE_TEAM_NUDGE', 'Nudge')}
                     </button>
                   )}
+                </div>
                 </div>
               </div>
 

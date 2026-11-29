@@ -15,18 +15,19 @@
 --
 -- Verified on PostgreSQL 16, run twice from empty, with no errors on either run.
 --
--- What it creates, in four parts:
+-- What it creates, in five parts:
 --   1. the workspace itself      — people, roles, weeks, entries, settings
 --   2. a settings row per campus — so a fresh campus is not read-only
 --   3. reminders and nudges      — the "who has not logged" half
 --   4. daily ticks               — a tap a day, late reasons, the day scoreboard
+--   5. the daily alarm           — one a day, at a time each member picks
 --
 -- Everything is granted to service_role only; nothing is exposed to anon or
 -- authenticated, so the API is the only door.
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 1 of 4  —  The core workspace                                      ║
+-- ║  PART 1 of 5  —  The core workspace                                      ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Responsibilities, members, weeks, entries, settings, audit, notices, and the
 -- hg_team_workspace function. Nothing here depends on the parts below.
@@ -143,13 +144,22 @@ DECLARE wid uuid; cfg team_settings%ROWTYPE;
 BEGIN
  SELECT * INTO cfg FROM team_settings WHERE campus_id=p_campus;
  IF NOT FOUND OR extract(isodow FROM p_start)<>1 THEN RETURN NULL; END IF;
- -- The week runs from the Monday it is named for (p_start) to its due day, which
- -- is due_weekday counted inside that week. It used to start a week early
- -- (p_start+due_weekday-7), which put the window on Fri→Thu: a Monday check-in
- -- then fell outside its own week and was refused as invalid.
+ -- The week runs Monday to Sunday, and the due date is INSIDE that week: it is
+ -- the weekly review call, not the end of logging. Two earlier mistakes here:
+ --
+ --   period_start was p_start+due_weekday-7, which put the window on Fri→Thu so
+ --   a Monday check-in fell outside its own week and was refused as invalid.
+ --
+ --   period_end was the due day, so with a Thursday review the week closed on
+ --   Thursday and Friday and Saturday were outside their own week — the member
+ --   could not tick them at all.
+ --
+ -- Sunday being in the window does not make it a working day: which days are
+ -- expected comes from each target's own day list, and that defaults to
+ -- Monday to Saturday.
  INSERT INTO team_weeks(campus_id,week_start,due_at,meeting_at,coverage_target,period_start,period_end)
  VALUES(p_campus,p_start,((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',
- ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start,p_start+cfg.due_weekday-1)
+ ((p_start+cfg.due_weekday-1)::timestamp+make_interval(mins=>cfg.due_minute)) AT TIME ZONE 'Africa/Lagos',cfg.coverage_target,p_start,p_start+6)
  ON CONFLICT(campus_id,week_start) DO NOTHING;
  SELECT id INTO wid FROM team_weeks WHERE campus_id=p_campus AND week_start=p_start;
  INSERT INTO team_entries(campus_id,week_id,member_id,targets)
@@ -445,7 +455,7 @@ UPDATE public.team_responsibilities SET targets=(SELECT jsonb_agg(t||jsonb_build
 UPDATE public.team_responsibilities SET targets=targets||jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'title','Views on today’s status','direction','higher','unit','count','target',0,'tolerance',0,'evidence_required',false,'cadence','daily','tracking_only',true)) WHERE name='WhatsApp Manager';
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 2 of 4  —  A settings row for every campus                         ║
+-- ║  PART 2 of 5  —  A settings row for every campus                         ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Without this a campus with no settings row reads as read-only. Safe to re-run.
 -- Source: migrations/team-workspace/02_team_campus_seed_backfill.sql
@@ -515,7 +525,7 @@ BEGIN
 END $$;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 3 of 4  —  Reminders, escalation, nudges                           ║
+-- ║  PART 3 of 5  —  Reminders, escalation, nudges                           ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- The "who has not logged" half: due candidates, the notice queue, and escalation.
 -- Source: migrations/team-workspace/03_team_accountability.sql
@@ -723,7 +733,7 @@ REVOKE ALL ON FUNCTION public.hg_team_escalation(uuid,integer,boolean,integer) F
 GRANT EXECUTE ON FUNCTION public.hg_team_escalation(uuid,integer,boolean,integer) TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 4 of 4  —  Daily ticks                                             ║
+-- ║  PART 4 of 5  —  Daily ticks                                             ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- A tap per day, the reason drawer answers, the day-by-day scoreboard, three
 -- reminders a day, and the catch-up window. Replaces some functions from part 3.
@@ -797,7 +807,7 @@ COMMENT ON COLUMN public.team_responsibilities.daily_targets IS
 -- the same wording appears under more than one responsibility, so each rule
 -- matches the responsibility's own name AND the full title together.
 --
--- Working week is Mon–Sat: the kitchen is closed on Sunday, so expecting ticks
+-- Working days default to Mon–Sat: the kitchen is closed on Sunday, so expecting ticks
 -- that day would record a miss nobody could have avoided.
 -- A correlated subquery, not `FROM jsonb_array_elements(r.targets)`: PostgreSQL
 -- does not allow the UPDATE target to be referenced from the FROM clause.
@@ -894,7 +904,12 @@ BEGIN
    AND p_day BETWEEN period_start AND period_end ORDER BY week_start DESC LIMIT 1;
  IF NOT FOUND THEN RETURN '{"error":"invalid"}'; END IF;
  IF p_day > day_wat THEN RETURN '{"error":"invalid"}'; END IF;
- IF now() >= greatest(w.due_at, coalesce(w.reopened_until, w.due_at)) THEN RETURN '{"error":"closed"}'; END IF;
+ -- No deadline gate here. The week's due date is the REVIEW DAY (the Thursday
+ -- call), not the end of logging: the work cycle runs to Sunday and somebody
+ -- must be able to tick Friday and Saturday. What limits logging is the rule
+ -- below and nothing else: the day itself, then a reason within the catch-up
+ -- window, then never. Gating on due_at made every day after Thursday show as
+ -- expected-but-impossible.
 
  SELECT daily_targets INTO habits FROM team_responsibilities WHERE id = membership.responsibility_id;
  habit := habits -> p_target::text;
@@ -1007,8 +1022,11 @@ BEGIN
  RETURN jsonb_build_object('campus_id',scope,'week_id',wk_id,'week_start',wk_start,
   'due_at',wk_due,'reviewer',adm OR coalesce(membership.can_review,false),'member_id',membership.id,
   'today',day_wat,
-  -- The days a reviewer can read: from Monday up to today, never the future.
-  'days',(SELECT coalesce(jsonb_agg(to_char(d::date,'YYYY-MM-DD')),'[]') FROM generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d),
+  -- The days a reviewer can read: Monday up to today, never the future. It runs
+  -- to the end of the week (Sunday), not to the due date: the review call is a
+  -- meeting, not the end of the work cycle, and Friday and Saturday are real
+  -- working days that have to be tickable and visible.
+  'days',(SELECT coalesce(jsonb_agg(to_char(d::date,'YYYY-MM-DD')),'[]') FROM generate_series(wk_start,wk_start+6,interval '1 day') d WHERE d::date<=day_wat),
   'rows',(
    SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.on_time_weeks DESC,t.done_this_week DESC,t.name),'[]'::jsonb)
    FROM (
@@ -1017,7 +1035,7 @@ BEGIN
      -- Days this week that were actually settled, for the month-level reading:
      -- who turns up daily, and who does not, without reading every square.
      (SELECT count(*) FROM jsonb_each(coalesce(r.daily_targets,'{}'::jsonb)) h(key,value)
-       CROSS JOIN generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
+       CROSS JOIN generate_series(wk_start,wk_start+6,interval '1 day') d(day)
       WHERE jsonb_typeof(h.value)='object'
         AND extract(isodow FROM d.day)::int = ANY(ARRAY(SELECT jsonb_array_elements_text(coalesce(h.value->'days','[1,2,3,4,5,6]'::jsonb)))::int[])
         AND public.hg_team_tick_count(e.daily_results, d.day::date, h.key::uuid) >= greatest(1,coalesce((h.value->>'per_day')::int,1))) checkins,
@@ -1176,7 +1194,6 @@ BEGIN
    ORDER BY week_start DESC LIMIT 1;
  IF NOT FOUND THEN RETURN '{"error":"invalid"}'; END IF;
  IF p_day > day_wat OR p_day < w.week_start THEN RETURN '{"error":"invalid"}'; END IF;
- IF now()>=greatest(w.due_at,coalesce(w.reopened_until,w.due_at)) THEN RETURN '{"error":"closed"}'; END IF;
  SELECT * INTO e FROM team_entries WHERE week_id=w.id AND member_id=target.id;
  IF NOT FOUND THEN RETURN '{"error":"forbidden"}'; END IF;
  IF e.status IN ('submitted','approved') THEN RETURN '{"error":"submitted"}'; END IF;
@@ -1242,4 +1259,150 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.hg_team_notice_valid(uuid,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.hg_team_notice_valid(uuid,jsonb) TO service_role;
+
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║  PART 5 of 5  —  The daily alarm                                         ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
+-- One reminder a day at a time the member picks, separate from the three team
+-- notifications that ask whether the work got done.
+-- Source: migrations/team-workspace/05_team_alarms.sql
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- PART 5 — THE DAILY ALARM
+--
+-- Two different things, and they must not be confused:
+--
+--   The alarm     one a day, at a time the member chooses. It is theirs: it
+--                 fires before they start, or before they sleep, so that when
+--                 it sounds they know to go and do the day's work. Only the
+--                 time changes; the system does the rest.
+--
+--   Notifications three a day, at fixed hours the workspace sets (morning,
+--                 afternoon, evening), asking whether the work actually got
+--                 done. Those belong to the team rhythm, not to the member.
+--
+-- This part stores the member's own alarm choice. The phone does the firing:
+-- a closed app can only be woken by the operating system's own scheduler, so
+-- the app registers this time with Android and re-registers it when the
+-- member changes it. Nothing here sends anything by itself.
+-- ════════════════════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS public.team_alarms (
+  profile_id   uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  campus_id    uuid NOT NULL,
+  enabled      boolean NOT NULL DEFAULT true,
+  -- Minutes after midnight, Lagos time. The whole of a day is allowed: this is
+  -- the member's own reminder, not a deadline anybody else chose for them.
+  minute_of_day integer NOT NULL DEFAULT 1200 CHECK (minute_of_day BETWEEN 0 AND 1439),
+  -- Which days it should sound. Monday to Saturday by default, matching the
+  -- working week; a member who works Sunday can say so.
+  days         jsonb NOT NULL DEFAULT '[1,2,3,4,5,6]'::jsonb
+                 CHECK (jsonb_typeof(days) = 'array'),
+  label        text NOT NULL DEFAULT '',
+  version      integer NOT NULL DEFAULT 1,
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE public.team_alarms IS
+  'One reminder a day, at a time the member picks. Fired by the phone, not by a server job.';
+
+ALTER TABLE public.team_alarms ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.team_alarms FROM PUBLIC, anon, authenticated;
+
+-- ── The member's alarm, and its one write ───────────────────────────────────
+-- Read and write live together so the member's own screen can save in one tap
+-- and read back exactly what the phone should schedule.
+CREATE OR REPLACE FUNCTION public.hg_team_alarm(p_actor uuid, p_data jsonb DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+DECLARE me profiles%ROWTYPE; a team_alarms%ROWTYPE; found_alarm boolean := false;
+ in_days jsonb; out_days jsonb; d text;
+BEGIN
+ IF p_actor IS NULL THEN RETURN '{"error":"invalid"}'; END IF;
+ SELECT * INTO me FROM profiles WHERE id = p_actor AND is_active;
+ IF NOT FOUND THEN RETURN '{"error":"forbidden"}'; END IF;
+
+ SELECT * INTO a FROM team_alarms WHERE profile_id = p_actor;
+ found_alarm := FOUND;
+
+ -- No payload: read. A member who has never chosen gets the default, not an
+ -- error, so the screen always has something to show.
+ IF p_data IS NULL THEN
+  RETURN jsonb_build_object('enabled', coalesce(a.enabled, true),
+   'minute_of_day', coalesce(a.minute_of_day, 1200),
+   'days', coalesce(a.days, '[1,2,3,4,5,6]'::jsonb),
+   'label', coalesce(a.label, ''),
+   'version', coalesce(a.version, 0),
+   'saved', found_alarm);
+ END IF;
+
+ -- Write. This is the member's own row, so no review and no admin is needed.
+ -- Read the incoming days into their own variable: rebuilding in place emptied
+ -- the list before it had been read, so a bad day was silently accepted and
+ -- every saved alarm came back with no days at all.
+ in_days := coalesce(nullif(p_data->'days', 'null'::jsonb), coalesce(a.days, '[1,2,3,4,5,6]'::jsonb));
+ IF jsonb_typeof(in_days) <> 'array' THEN
+  RETURN '{"error":"invalid"}';
+ END IF;
+ IF jsonb_array_length(in_days) > 7 THEN
+  RETURN '{"error":"invalid"}';
+ END IF;
+ -- Rebuild from the numbers themselves: anything that is not 1..7 is refused
+ -- rather than quietly stored, because a bad day would silently never fire.
+ out_days := '[]'::jsonb;
+ FOR d IN SELECT DISTINCT jsonb_array_elements_text(in_days) LOOP
+  IF d !~ '^[1-7]$' THEN RETURN '{"error":"invalid"}'; END IF;
+  out_days := out_days || to_jsonb(d::int);
+ END LOOP;
+ SELECT coalesce(jsonb_agg(x::int ORDER BY x::int), '[]'::jsonb) INTO out_days FROM jsonb_array_elements_text(out_days) v(x);
+
+ -- Optimistic version, same as every other write in this workspace: two phones
+ -- editing at once must not silently overwrite each other.
+ IF found_alarm AND (p_data->>'version') IS NOT NULL
+    AND a.version IS DISTINCT FROM (p_data->>'version')::int THEN
+  RETURN '{"error":"stale"}';
+ END IF;
+
+ INSERT INTO team_alarms(profile_id, campus_id, enabled, minute_of_day, days, label, updated_at)
+ VALUES(p_actor, me.campus_id,
+   coalesce((p_data->>'enabled')::boolean, true),
+   coalesce((p_data->>'minute_of_day')::int, 1200),
+   out_days,
+   left(coalesce(p_data->>'label',''), 120),
+   now())
+ ON CONFLICT(profile_id) DO UPDATE SET
+   enabled = excluded.enabled, minute_of_day = excluded.minute_of_day,
+   days = excluded.days, label = excluded.label,
+   updated_at = now(), version = team_alarms.version + 1;
+
+ SELECT * INTO a FROM team_alarms WHERE profile_id = p_actor;
+ RETURN jsonb_build_object('enabled', a.enabled, 'minute_of_day', a.minute_of_day,
+   'days', a.days, 'label', a.label, 'version', a.version, 'saved', true);
+EXCEPTION WHEN invalid_text_representation OR numeric_value_out_of_range OR check_violation THEN
+ RETURN '{"error":"invalid"}';
+END $$;
+
+REVOKE ALL ON FUNCTION public.hg_team_alarm(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_team_alarm(uuid, jsonb) TO service_role;
+
+-- ── The alarm for a whole campus, for the nightly reminder job ──────────────
+-- Only for members who are still active and still on the team. An alarm for
+-- somebody who left is a buzz at midnight for no reason.
+CREATE OR REPLACE FUNCTION public.hg_team_alarms_due(p_minute integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+DECLARE today_isodow integer := extract(isodow FROM (now() AT TIME ZONE 'Africa/Lagos'))::int;
+BEGIN
+ IF p_minute IS NULL OR p_minute < 0 OR p_minute > 1439 THEN RETURN '[]'::jsonb; END IF;
+ RETURN coalesce((
+  SELECT jsonb_agg(jsonb_build_object('profile_id', a.profile_id, 'campus_id', a.campus_id))
+  FROM team_alarms a
+  JOIN profiles p ON p.id = a.profile_id AND p.is_active
+  JOIN team_memberships m ON m.profile_id = a.profile_id AND m.campus_id = a.campus_id AND m.active
+  WHERE a.enabled
+    AND a.minute_of_day = p_minute
+    -- A day list of numbers, not text, so this reads the same either way.
+    AND today_isodow IN (SELECT (jsonb_array_elements_text(a.days))::int)), '[]'::jsonb);
+END $$;
+
+REVOKE ALL ON FUNCTION public.hg_team_alarms_due(integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_team_alarms_due(integer) TO service_role;
 

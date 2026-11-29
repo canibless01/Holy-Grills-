@@ -66,7 +66,7 @@ COMMENT ON COLUMN public.team_responsibilities.daily_targets IS
 -- the same wording appears under more than one responsibility, so each rule
 -- matches the responsibility's own name AND the full title together.
 --
--- Working week is Mon–Sat: the kitchen is closed on Sunday, so expecting ticks
+-- Working days default to Mon–Sat: the kitchen is closed on Sunday, so expecting ticks
 -- that day would record a miss nobody could have avoided.
 -- A correlated subquery, not `FROM jsonb_array_elements(r.targets)`: PostgreSQL
 -- does not allow the UPDATE target to be referenced from the FROM clause.
@@ -163,7 +163,12 @@ BEGIN
    AND p_day BETWEEN period_start AND period_end ORDER BY week_start DESC LIMIT 1;
  IF NOT FOUND THEN RETURN '{"error":"invalid"}'; END IF;
  IF p_day > day_wat THEN RETURN '{"error":"invalid"}'; END IF;
- IF now() >= greatest(w.due_at, coalesce(w.reopened_until, w.due_at)) THEN RETURN '{"error":"closed"}'; END IF;
+ -- No deadline gate here. The week's due date is the REVIEW DAY (the Thursday
+ -- call), not the end of logging: the work cycle runs to Sunday and somebody
+ -- must be able to tick Friday and Saturday. What limits logging is the rule
+ -- below and nothing else: the day itself, then a reason within the catch-up
+ -- window, then never. Gating on due_at made every day after Thursday show as
+ -- expected-but-impossible.
 
  SELECT daily_targets INTO habits FROM team_responsibilities WHERE id = membership.responsibility_id;
  habit := habits -> p_target::text;
@@ -276,8 +281,11 @@ BEGIN
  RETURN jsonb_build_object('campus_id',scope,'week_id',wk_id,'week_start',wk_start,
   'due_at',wk_due,'reviewer',adm OR coalesce(membership.can_review,false),'member_id',membership.id,
   'today',day_wat,
-  -- The days a reviewer can read: from Monday up to today, never the future.
-  'days',(SELECT coalesce(jsonb_agg(to_char(d::date,'YYYY-MM-DD')),'[]') FROM generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d),
+  -- The days a reviewer can read: Monday up to today, never the future. It runs
+  -- to the end of the week (Sunday), not to the due date: the review call is a
+  -- meeting, not the end of the work cycle, and Friday and Saturday are real
+  -- working days that have to be tickable and visible.
+  'days',(SELECT coalesce(jsonb_agg(to_char(d::date,'YYYY-MM-DD')),'[]') FROM generate_series(wk_start,wk_start+6,interval '1 day') d WHERE d::date<=day_wat),
   'rows',(
    SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.on_time_weeks DESC,t.done_this_week DESC,t.name),'[]'::jsonb)
    FROM (
@@ -286,7 +294,7 @@ BEGIN
      -- Days this week that were actually settled, for the month-level reading:
      -- who turns up daily, and who does not, without reading every square.
      (SELECT count(*) FROM jsonb_each(coalesce(r.daily_targets,'{}'::jsonb)) h(key,value)
-       CROSS JOIN generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
+       CROSS JOIN generate_series(wk_start,wk_start+6,interval '1 day') d(day)
       WHERE jsonb_typeof(h.value)='object'
         AND extract(isodow FROM d.day)::int = ANY(ARRAY(SELECT jsonb_array_elements_text(coalesce(h.value->'days','[1,2,3,4,5,6]'::jsonb)))::int[])
         AND public.hg_team_tick_count(e.daily_results, d.day::date, h.key::uuid) >= greatest(1,coalesce((h.value->>'per_day')::int,1))) checkins,
@@ -445,7 +453,6 @@ BEGIN
    ORDER BY week_start DESC LIMIT 1;
  IF NOT FOUND THEN RETURN '{"error":"invalid"}'; END IF;
  IF p_day > day_wat OR p_day < w.week_start THEN RETURN '{"error":"invalid"}'; END IF;
- IF now()>=greatest(w.due_at,coalesce(w.reopened_until,w.due_at)) THEN RETURN '{"error":"closed"}'; END IF;
  SELECT * INTO e FROM team_entries WHERE week_id=w.id AND member_id=target.id;
  IF NOT FOUND THEN RETURN '{"error":"forbidden"}'; END IF;
  IF e.status IN ('submitted','approved') THEN RETURN '{"error":"submitted"}'; END IF;

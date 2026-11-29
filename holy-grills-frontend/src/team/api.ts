@@ -13,6 +13,10 @@ export const teamApi = {
   checkin: (values:{target_id:string;day:string;done:boolean;version:number;note?:string;
     told_teammate?:boolean|null;told_lead?:boolean|null;evidence?:string}, requestId:string):Promise<unknown> =>
     apiClient.post('/team/checkin',{...values,request_id:requestId}),
+  /** The member's own daily alarm — one a day, at a time they choose. */
+  alarm: () => apiClient.get('/team/alarm'),
+  saveAlarm: (values:{minute_of_day:number;days:number[];enabled:boolean;label?:string;version?:number}) =>
+    apiClient.post('/team/alarm', values),
   /** How far back a missed day can still be recorded. A team setting, not a constant. */
   setCatchUp: (days:number, version:number, requestId:string):Promise<unknown> =>
     apiClient.post('/team/catch_up',{catch_up_days:days,version,request_id:requestId}),

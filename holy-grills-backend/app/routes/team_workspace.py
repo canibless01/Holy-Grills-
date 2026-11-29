@@ -112,6 +112,34 @@ def scoreboard():
     return response(result)
 
 
+@team_workspace_bp.route('/alarm', methods=['GET'])
+@require_auth
+def read_alarm():
+    """The member's own daily alarm: one a day, at a time they choose.
+
+    Separate from the three team notifications. Those ask whether the work got
+    done; this one is the member's own nudge before they start or before they
+    sleep. It is their row, so no review is involved.
+    """
+    return response(get_db().rpc('hg_team_alarm', {'p_actor': g.user_id, 'p_data': None}))
+
+
+@team_workspace_bp.route('/alarm', methods=['POST'])
+@require_auth
+def save_alarm():
+    """Save the alarm time and days. Only this member can set their own."""
+    payload = request.get_json(silent=True) or {}
+    minute = payload.get('minute_of_day')
+    days = payload.get('days', [1, 2, 3, 4, 5, 6])
+    if isinstance(minute, bool) or not isinstance(minute, int) or not 0 <= minute <= 1439:
+        return jsonify({'error': MSG.TEAM_INVALID, 'code': 'invalid'}), 400
+    if not isinstance(days, list) or len(days) > 7 or any(
+            isinstance(d, bool) or not isinstance(d, int) or not 1 <= d <= 7 for d in days):
+        return jsonify({'error': MSG.TEAM_INVALID, 'code': 'invalid'}), 400
+    data = {k: payload[k] for k in ('minute_of_day', 'days', 'enabled', 'label', 'version') if k in payload}
+    return response(get_db().rpc('hg_team_alarm', {'p_actor': g.user_id, 'p_data': data}))
+
+
 @team_workspace_bp.route('/access', methods=['GET'])
 @require_auth
 def access():

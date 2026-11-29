@@ -138,9 +138,16 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
 
   const update = (patch: Partial<Entry>) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true); setSaved(''); };
   const dueRaw = data.week && (data.week.reopened_until && new Date(data.week.reopened_until) > new Date(data.week.due_at) ? data.week.reopened_until : data.week.due_at);
+  // Two different windows, and conflating them locked the week on Thursday.
+  // `closed` is the REVIEW deadline: once it passes the update cannot be sent
+  // for review until an administrator records a reopening. `editable` is
+  // whether work can still be logged at all, and it does not stop at that
+  // deadline — the work cycle runs to Sunday, so Friday and Saturday still get
+  // their ticks and their numbers. What ends the day is the catch-up rule in
+  // the database, not the Thursday call.
   const closed = !!dueRaw && Date.now() >= new Date(dueRaw).getTime();
   const conflict = draft.version !== entry.version;
-  const editable = own && !closed && !conflict;
+  const editable = own && !conflict;
 
   const save = async (action: string) => {
     if (await onSave(action, { id: entry.id, version: draft.version, results: draft.results, daily_results: draft.daily_results || {}, narrative: draft.narrative, content: draft.content })) {
@@ -196,8 +203,11 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
     }
   };
 
+  // Say what is actually true: the numbers can no longer be sent for review,
+  // but the day can still be ticked. "Closed" for the whole screen was the lie
+  // that made Friday look broken.
   const statusLine = closed
-    ? msg('FE_TEAM_CLOSED_SHORT', 'Closed for submissions.')
+    ? msg('FE_TEAM_REVIEW_CLOSED_LOGGING_OPEN', 'Review deadline passed — the update can still be logged, and an administrator can reopen it for review.')
     : saved || (dirty
       ? msg('FE_TEAM_DRAFT_LOCAL', 'Draft kept on this device. Save it to share your progress.')
       : pendingLine(unfilled, missingProof, weekly.length));
@@ -250,7 +260,7 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
               instead of squeezing the name of the screen off the row. */}
           <div className="flex shrink-0 items-center gap-2">
             <Status status={entry.status} />
-            {data.admin && !closed && (
+            {data.admin && (
               <button className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-bold transition hover:bg-secondary" onClick={onTargets}>
                 {msg('FE_TEAM_EDIT_TARGETS_SHORT', 'Edit targets')}
               </button>
