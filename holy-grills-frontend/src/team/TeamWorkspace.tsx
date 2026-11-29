@@ -8,6 +8,7 @@ import {
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { useCampus } from '@/lib/campusContext';
 import { msg } from '@/lib/messages';
+import { nudgeOutcome, NUDGE_COPY } from './nudge';
 import TeamHeader from './TeamHeader';
 import AlarmCard from './AlarmCard';
 import PageHelp from './PageHelp';
@@ -78,7 +79,15 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
   };
   const open = (kind: string, item?: any) => { setError(''); setDialog({ kind, item }); };
 
-  /** Remind one person, at most once a day (the server holds the limit). */
+  /**
+   * Remind one person, at most once a day (the server holds the limit).
+   *
+   * The server answers `{status}` and refuses silently in three cases that must
+   * not look like success: the week is closed, the member already submitted, or
+   * they were already nudged today. Reading only "did I get a reply" turned all
+   * three into "nudged" in the UI, so a reviewer walked away believing a
+   * reminder had been sent when nothing was. `nudgeOutcome` decides which.
+   */
   const nudge = async (memberId: string) => {
     const key = 'hg_team_nudge:' + memberId;
     setError('');
@@ -86,7 +95,10 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
       const result: any = await teamApi.nudge(memberId, pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
       delete pendingNudge.current[key];
       await client.invalidateQueries({ queryKey: ['team-scoreboard'] });
-      return !!result;
+      const outcome = nudgeOutcome(result);
+      // Say why nothing was sent: silence here reads as "it worked".
+      if (outcome !== 'sent') setError(msg(NUDGE_COPY[outcome].key, NUDGE_COPY[outcome].fallback));
+      return outcome === 'sent';
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : msg('FE_TEAM_NUDGE_FAILED', 'The nudge could not be sent. Try again.'));
       return false;
@@ -101,7 +113,9 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
       const result: any = await teamApi.nudgeDay(memberId, day, pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
       delete pendingNudge.current[key];
       await client.invalidateQueries({ queryKey: ['team-scoreboard'] });
-      return !!result;
+      const outcome = nudgeOutcome(result);
+      if (outcome !== 'sent') setError(msg(NUDGE_COPY[outcome].key, NUDGE_COPY[outcome].fallback));
+      return outcome === 'sent';
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : msg('FE_TEAM_NUDGE_FAILED', 'The nudge could not be sent. Try again.'));
       return false;

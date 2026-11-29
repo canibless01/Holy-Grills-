@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run routes:check && npm run test:registration-options && npm run test:paid-cart && npm run test:google-review-link && npm run test:sunday-closure && npm run test:streak-hp-recovery && npm run test:request-sharing && npm run test:student-performance && npm run test:catalog-cache && npm run test:public-hall && npm run test:worker-cache && npm run test:worker-lifecycle && npm run test:pwa-assets && npm run messages:check && npm run test:canonical-origin && npm run test:push-registration && npm run test:guest-push-consent && npm run test:banner-spec && npm run test:hero-title && npm run test:value-text && npm run test:event-qr && npm run test:csv-cell && npm run test:ambassador-share && npm run test:settings-merge && npm run test:setting-editor && npm run build:client && npm run build:ssr && npm run test:storefront-ssr && npm run prerender && npm run test:brand-publication && npm run test:team-render && npm run test:team-workspace",
+    "build": "npm run routes:check && npm run test:registration-options && npm run test:paid-cart && npm run test:google-review-link && npm run test:sunday-closure && npm run test:streak-hp-recovery && npm run test:request-sharing && npm run test:student-performance && npm run test:catalog-cache && npm run test:public-hall && npm run test:worker-cache && npm run test:worker-lifecycle && npm run test:pwa-assets && npm run messages:check && npm run test:canonical-origin && npm run test:push-registration && npm run test:guest-push-consent && npm run test:banner-spec && npm run test:hero-title && npm run test:value-text && npm run test:event-qr && npm run test:csv-cell && npm run test:ambassador-share && npm run test:settings-merge && npm run test:setting-editor && npm run build:client && npm run build:ssr && npm run test:storefront-ssr && npm run prerender && npm run test:brand-publication && npm run test:team-render && npm run test:nudge && npm run test:team-workspace",
     "routes:check": "node scripts/sync-routes.mjs --check",
     "routes:sync": "node scripts/sync-routes.mjs --write",
     "messages:check": "node scripts/messages-check.mjs",
@@ -54,7 +54,8 @@
     "build:android:debug": "node scripts/build-android.mjs --debug",
     "android:assets": "node scripts/android-assets.mjs",
     "test:native": "node scripts/test-native-adapters.mjs && node scripts/test-android-recovery.mjs && node scripts/test-android-manifest.mjs",
-    "test:android-manifest": "node scripts/test-android-manifest.mjs"
+    "test:android-manifest": "node scripts/test-android-manifest.mjs",
+    "test:nudge": "node scripts/test-nudge-outcome.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

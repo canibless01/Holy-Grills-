@@ -4633,6 +4633,8 @@ class MSG:
     FE_TEAM_NUDGE                           = "Nudge"
     FE_TEAM_NUDGE_LIMIT                     = "One nudge per person per day, sent in-app and by push. It never changes their numbers."
     FE_TEAM_NUDGE_FAILED                    = "The nudge could not be sent. Try again."
+    FE_TEAM_NUDGE_ALREADY                   = "A reminder already went to them today. That is the once-a-day limit."
+    FE_TEAM_NUDGE_NOTHING                   = "Nothing to chase: the week is closed, or they have already submitted."
     FE_TEAM_SCOREBOARD                      = "Accountability"
 
 
