@@ -624,3 +624,82 @@ class TeamLateDayCopyTests(unittest.TestCase):
 
     def test_the_three_slots_are_the_whole_day_and_nothing_more(self):
         self.assertEqual(sorted(TICK_SLOT_KEYS), ['afternoon', 'evening', 'morning'])
+
+
+class TeamLateDayEtiquetteTests(_RouteHarness):
+    """A late day asks two questions, and neither is compulsory.
+
+    The point is not to interrogate anyone: it is that "I told nobody" is an
+    answer the team can see. These tests pin the route half — the answers travel
+    only when given, a non-boolean is refused, and the reason keeps working
+    exactly as before.
+    """
+
+    HABIT = '55555555-5555-4555-8555-555555555555'
+
+    def checkin(self, **body):
+        return self.mutate('checkin', {'request_id': self.REQUEST, 'version': 3, **body})
+
+    def test_the_answers_travel_when_given(self):
+        self.db.rpc.return_value = {'done': True, 'late': True}
+        status, _ = self.checkin(target_id=self.HABIT, day='2026-11-25', done=True,
+                                 note='clinic', told_teammate=False, told_lead=True)
+        self.assertEqual(status, 200)
+        args = self.db.rpc.call_args.args[1]
+        self.assertIs(args['p_told_teammate'], False)
+        self.assertIs(args['p_told_lead'], True)
+
+    def test_unanswered_stays_unanswered(self):
+        # Not answering must not be recorded as "no": that would invent an apology
+        # nobody gave.
+        self.db.rpc.return_value = {'done': True}
+        self.checkin(target_id=self.HABIT, day='2026-11-25', done=True, note='clinic')
+        args = self.db.rpc.call_args.args[1]
+        self.assertIsNone(args['p_told_teammate'])
+        self.assertIsNone(args['p_told_lead'])
+
+    def test_only_a_real_boolean_is_an_answer(self):
+        for bad in ('yes', 1, 'false'):
+            with self.subTest(bad=bad):
+                self.db.rpc.reset_mock()
+                status, _ = self.checkin(target_id=self.HABIT, day='2026-11-25', done=True, told_teammate=bad)
+                self.assertEqual(status, 400)
+                self.db.rpc.assert_not_called()
+
+    def test_a_screenshot_is_optional_and_capped(self):
+        self.db.rpc.return_value = {'done': True}
+        self.checkin(target_id=self.HABIT, day='2026-11-26', done=True, note='posted late')
+        self.assertEqual(self.db.rpc.call_args.args[1]['p_evidence'], '')
+        self.checkin(target_id=self.HABIT, day='2026-11-26', done=True, evidence='u' * 5000)
+        self.assertEqual(len(self.db.rpc.call_args.args[1]['p_evidence']), 2000)
+        self.assertEqual(self.checkin(target_id=self.HABIT, day='2026-11-26', done=True, evidence=5)[0], 400)
+
+
+class TeamCatchUpSettingTests(_RouteHarness):
+    """How far back a missed day can be recorded is a team decision, not a constant."""
+
+    def save(self, **body):
+        return self.mutate('catch_up', {'request_id': self.REQUEST, 'version': 2, **body})
+
+    def test_the_window_is_saved_through_its_own_function(self):
+        self.db.rpc.return_value = {'saved': True, 'catch_up_days': 4}
+        status, payload = self.save(catch_up_days=4)
+        self.assertEqual(status, 200)
+        self.assertTrue(payload['saved'])
+        function, args = self.db.rpc.call_args.args
+        self.assertEqual(function, 'hg_team_set_catch_up')
+        self.assertEqual(args['p_days'], 4)
+        self.assertEqual(args['p_version'], 2)
+
+    def test_a_nonsense_window_never_reaches_the_database(self):
+        for bad in (7, -1, 'four', None, 2.5):
+            with self.subTest(bad=bad):
+                self.db.rpc.reset_mock()
+                self.assertEqual(self.save(catch_up_days=bad)[0], 400)
+                self.db.rpc.assert_not_called()
+
+    def test_a_stale_window_is_a_conflict(self):
+        self.db.rpc.return_value = {'error': 'stale'}
+        status, payload = self.save(catch_up_days=3)
+        self.assertEqual(status, 409)
+        self.assertEqual(payload['code'], 'stale')

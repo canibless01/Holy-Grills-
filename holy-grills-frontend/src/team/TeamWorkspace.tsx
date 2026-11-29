@@ -12,6 +12,7 @@ import TeamHeader from './TeamHeader';
 import TeamDialog, { type TeamDialogState } from './TeamDialog';
 import EntryEditor, { Status } from './EntryEditor';
 import Scoreboard from './Scoreboard';
+import type { LateDetail } from './TickRow';
 import { weekDays } from './TickRow';
 import { teamApi, monday, prettyDate, shiftWeek, clock } from './api';
 import type { Entry } from './types';
@@ -102,12 +103,35 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
   };
 
   /** One tap, one day, one tick target — the member's own record. */
-  const checkin = async (targetId: string, day: string, done: boolean, note = '') => {
+  /** Change how far back a missed day may be recorded. Admin-only on the server. */
+  const [catchUp, setCatchUp] = useState<number>(2);
+  useEffect(() => {
+    const stored = (data?.settings as { catch_up_days?: number } | null | undefined)?.catch_up_days;
+    if (typeof stored === 'number') setCatchUp(stored);
+  }, [data?.settings]);
+  const saveCatchUp = async (days: number) => {
+    const previous = catchUp;
+    setCatchUp(days);
+    setBusy(true); setError('');
+    try {
+      await teamApi.setCatchUp(days, Number((data?.settings as { version?: number })?.version || 0), crypto.randomUUID());
+      await client.invalidateQueries({ queryKey: ['team-workspace', user?.id] });
+    } catch (failure) {
+      setCatchUp(previous);
+      setError(failure instanceof Error ? failure.message : msg('FE_TEAM_SAVE_FAILED', 'Your change could not be saved. Your draft is still here; please retry.'));
+    } finally { setBusy(false); }
+  };
+
+  const checkin = async (targetId: string, day: string, done: boolean, detail?: LateDetail) => {
     if (!ownEntry) return false;
-    const key = 'hg_team_checkin:' + targetId + ':' + day + ':' + done + ':' + note;
+    const key = 'hg_team_checkin:' + targetId + ':' + day + ':' + done + ':' + (detail?.note || '');
     setError(''); setBusy(true);
     try {
-      await teamApi.checkin({ target_id: targetId, day, done, note, version: ownEntry.version },
+      await teamApi.checkin({ target_id: targetId, day, done, version: ownEntry.version,
+        note: detail?.note || '',
+        // Answers travel only when they were actually given.
+        told_teammate: detail?.toldTeammate ?? null, told_lead: detail?.toldLead ?? null,
+        evidence: detail?.evidence || '' },
         pendingNudge.current[key] || (pendingNudge.current[key] = crypto.randomUUID()));
       delete pendingNudge.current[key];
       await client.invalidateQueries({ queryKey: ['team-workspace', user?.id] });
@@ -176,7 +200,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
     { id: 'content', label: msg('FE_TEAM_CONTENT_BOARD', 'Content readiness'), icon: Layers3 },
     { id: 'log', label: msg('FE_TEAM_TEAM_LOG', 'Team log'), icon: MessageSquare },
     ...(data.reviewer ? [{ id: 'review', label: msg('FE_TEAM_REVIEW_QUEUE', 'Review queue'), icon: CheckCircle2 }] : []),
-    ...(data.reviewer ? [{ id: 'score', label: msg('FE_TEAM_SCOREBOARD', 'Accountability'), icon: Trophy }] : []),
+
     ...(data.admin ? [{ id: 'manage', label: msg('FE_TEAM_MANAGE', 'Manage the team'), icon: Settings2 }] : []),
   ];
   const badgeFor = (id: string) => (id === 'review' && pending.length > 0 ? pending.length : 0);
@@ -277,10 +301,30 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
       )}
 
       {(tab === 'team' || tab === 'review') && (
-        <MembersGrid members={data.members} entries={data.entries} memberId={data.member_id} filter={filter} roleFor={roleFor}
-          ticksFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
-          days={weekDays(data)}
-          reviewOnly={tab === 'review'} onSelect={(id) => { setSelected(id); setTab('mine'); }} />
+        <div className="space-y-3">
+          {/* Every person, every day, in one place: this is the screen a review
+              reads. Members see it too — lagging is visible, which is the point.
+              Reviewers also get the chase action on each empty day. */}
+          <Scoreboard week={currentWeek} memberId={data.member_id} busy={busy}
+            onNudge={nudge} onNudgeDay={nudgeDay}
+            onOpen={(memberId) => {
+              const target = data.entries.find((e) => e.member_id === memberId);
+              if (target) { setSelected(target.id); setTab('mine'); }
+            }} />
+          {tab === 'team' && (
+            <details className="rounded-2xl border border-border bg-card" open={false}>
+              <summary className="cursor-pointer px-3 py-2 text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
+                {msg('FE_TEAM_WEEK_GRID', 'Week at a glance')}
+              </summary>
+              <div className="p-3 pt-0">
+                <MembersGrid members={data.members} entries={data.entries} memberId={data.member_id} filter={filter} roleFor={roleFor}
+                  ticksFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
+                  days={weekDays(data)}
+                  reviewOnly={false} onSelect={(id) => { setSelected(id); setTab('mine'); }} />
+              </div>
+            </details>
+          )}
+        </div>
       )}
 
       {tab === 'content' && (
@@ -357,15 +401,6 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
         </section>
       )}
 
-      {tab === 'score' && data.reviewer && (
-        <Scoreboard week={currentWeek} memberId={data.member_id} busy={busy}
-          onNudge={nudge} onNudgeDay={nudgeDay}
-          onOpen={(memberId) => {
-            const target = data.entries.find((e) => e.member_id === memberId);
-            if (target) { setSelected(target.id); setTab('mine'); }
-          }} />
-      )}
-
       {tab === 'manage' && data.admin && (
         <div className="grid gap-3 lg:grid-cols-2">
           <section className="rounded-2xl border border-border bg-card p-3.5">
@@ -416,6 +451,18 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
               <button className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('settings')}><Settings2 className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_WORKSPACE_SETTINGS', 'Workspace rhythm')}</button>
+              {/* How far back a missed day can still be recorded. Next to the
+                  people, because it is a team decision about leniency, and it is
+                  the one number a leader is most likely to want to change. */}
+              <label className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-[10px] font-bold">
+                <span className="text-muted-foreground">{msg('FE_TEAM_TICK_CATCH_UP_LABEL', 'Days you can still record')}</span>
+                <select value={catchUp} disabled={busy}
+                  onChange={(e) => void saveCatchUp(Number(e.target.value))}
+                  aria-label={msg('FE_TEAM_TICK_CATCH_UP_LABEL', 'Days you can still record')}
+                  className="rounded-md border border-border bg-background px-1 py-0.5 text-[10px] font-extrabold">
+                  {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
               <button className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-1 text-[10px] font-bold" onClick={() => open('week', data.week || { week_start: currentWeek })}><CalendarDays className="h-3 w-3" aria-hidden="true" />{msg('FE_TEAM_WEEK_SETUP', 'Set the week’s deadline')}</button>
             </div>
           </section>

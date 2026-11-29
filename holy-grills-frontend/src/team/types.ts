@@ -23,6 +23,8 @@ export type TickTarget = {
   late_days?: string[];
   /** ISO day → the member's own one-line reason, for late days. */
   late_notes?: Record<string, string>;
+  /** ISO day → whether they told a teammate / their team lead. */
+  told_days?: Record<string, { teammate: boolean | null; lead: boolean | null }>;
   /** Ticks expected so far this week (weekdays that have passed). */
   expected?: number;
 };
@@ -40,7 +42,9 @@ export type ScoreRow = {
   /** The tick targets this person answers by tapping, with their days. */
   ticks: TickTarget[];
   /** Consecutive closed weeks delivered on or before the deadline (max 12). */
-  on_time_weeks: number; nudged_today: boolean;
+  on_time_weeks: number;
+  /** Days this week actually settled — the month-level reading. */
+  checkins?: number; nudged_today: boolean;
 };
 export type Scoreboard = {
   campus_id: string; week_id: string; week_start: string; due_at: string | null;

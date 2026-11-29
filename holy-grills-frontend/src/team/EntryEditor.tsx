@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronDown, LockKeyhole, Plus, Save, Send, Trash2 } from 'lucide-react';
 import ImageUploader from '@/components/admin/ImageUploader';
 import { msg } from '@/lib/messages';
-import TickRow, { weekDays, ticksOf } from './TickRow';
+import TickRow, { weekDays, ticksOf, type LateDetail } from './TickRow';
 import type { Entry, ContentItem, TeamData, Target, TickSpec } from './types';
 import { prettyDate, shiftWeek, watDate } from './api';
 const isoWeekday = (day: string) => { const n = new Date(`${day}T12:00:00Z`).getUTCDay(); return n === 0 ? 7 : n; };
@@ -112,8 +112,8 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
   entry: Entry; data: TeamData; busy: boolean;
   onSave: (action: string, values: Record<string, unknown>) => Promise<boolean>;
   onReview: () => void; onTargets: () => void; onBack?: () => void;
-  /** Tick or untick a day. `note` explains a day recorded after the fact. */
-  onCheckin?: (targetId: string, day: string, done: boolean, note?: string) => Promise<boolean>;
+  /** Tick or untick a day. `detail` explains a day recorded after the fact. */
+  onCheckin?: (targetId: string, day: string, done: boolean, detail?: LateDetail) => Promise<boolean>;
 }) {
   const own = entry.member_id === data.member_id;
   const storageKey = 'hg_team_draft:' + data.actor_id + ':' + entry.id;
@@ -204,7 +204,9 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
   const canSubmit = editable && !busy && weekly.length > 0 && unfilled === 0;
 
   return (
-    <div className="space-y-3">
+    // Room under the last field so the sticky save bar never covers it: on a
+    // phone the bar is always on screen, and it was hiding the last note input.
+    <div className={own ? 'space-y-3 pb-24' : 'space-y-3'}>
       {entry.feedback && (
         <p className="rounded-xl border border-primary/25 bg-primary/5 px-3 py-2 text-[11px] leading-snug">
           <span className="font-extrabold text-primary">{msg('FE_TEAM_REVIEW_FEEDBACK', 'From your reviewer')}: </span>
@@ -230,8 +232,10 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
+          {/* The ring is the first thing to go when space is short: the title
+              and the status are what identify the screen on a phone. */}
           <ProgressRing value={percentDone} size={42} stroke={5} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-[55%] sm:basis-0">
             <h2 className="truncate font-heading text-[15px] font-extrabold">
               {own ? msg('FE_TEAM_YOUR_KPIS', 'Your KPIs this week') : msg('FE_TEAM_THEIR_KPIS', '{name}’s week', { name: member?.name || msg('FE_TEAM_TEAM_LABEL', 'Team') })}
             </h2>
@@ -242,12 +246,16 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
               {dueRaw && <><span className="mx-1.5 font-normal">·</span>{msg('FE_TEAM_DUE_LABEL', 'Due {date}', { date: prettyDate(dueRaw) })}</>}
             </p>
           </div>
-          <Status status={entry.status} />
-          {data.admin && !closed && (
-            <button className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-bold transition hover:bg-secondary" onClick={onTargets}>
-              {msg('FE_TEAM_EDIT_TARGETS_SHORT', 'Edit targets')}
-            </button>
-          )}
+          {/* Status and the one action travel together, so they wrap as a unit
+              instead of squeezing the name of the screen off the row. */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Status status={entry.status} />
+            {data.admin && !closed && (
+              <button className="rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-bold transition hover:bg-secondary" onClick={onTargets}>
+                {msg('FE_TEAM_EDIT_TARGETS_SHORT', 'Edit targets')}
+              </button>
+            )}
+          </div>
         </header>
 
         {tickRows.length > 0 && (
@@ -264,10 +272,10 @@ export default function EntryEditor({ entry, data, busy, onSave, onReview, onTar
               {tickRows.map((row) => (
                 <TickRow key={row.target_id} tick={row} name={member?.name || ''}
                   disabled={!editable || busy}
-                  onTick={onCheckin ? (day, next, why) => {
+                  onTick={onCheckin ? (day, next, detail) => {
                     // A day with a count is "add one"; clearing it is unticking.
-                    // A late day carries the one-line reason with the tick.
-                    void onCheckin(row.target_id, day, next > 0, why);
+                    // A late day carries its reason, the two answers, and any proof.
+                    void onCheckin(row.target_id, day, next > 0, detail);
                   } : undefined} />
               ))}
             </ul>

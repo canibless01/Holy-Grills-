@@ -8,7 +8,10 @@ from app.messages import MSG
 from app.services.team_workspace import ERRORS, decorate
 
 team_workspace_bp = Blueprint('team_workspace', __name__)
-ACTIONS = frozenset({'member','responsibility','settings','week','save','submit','review','targets','log','rule','nudge','nudge_day','checkin','escalation'})
+# How far back a missed day can still be recorded. Its own action because it is
+# read on the daily check-in screen, not on the week-settings form.
+CATCH_UP = 'catch_up'
+ACTIONS = frozenset({'member','responsibility','settings','week','save','submit','review','targets','log','rule','nudge','nudge_day','checkin','escalation', CATCH_UP})
 
 
 def today_wat():
@@ -163,6 +166,24 @@ def mutate(action):
                 'p_day': day, 'p_request': request_id, 'p_title': title, 'p_body': text}))
         return response(get_db().rpc('hg_team_nudge', {'p_actor': g.user_id, 'p_member': member_id,
             'p_request': request_id, 'p_title': title, 'p_body': text}))
+    if action == CATCH_UP:
+        raw = values.get('catch_up_days')
+        try:
+            # int(2.5) is 2 in Python: a fractional window would silently become a
+            # valid one, so the value has to be a whole number before it is cast.
+            if isinstance(raw, bool) or (isinstance(raw, float) and not raw.is_integer()):
+                raise ValueError
+            days = int(raw)
+            version = int(values.get('version'))
+        except (TypeError, ValueError):
+            return jsonify({'error': MSG.TEAM_INVALID}), 400
+        # Range is checked here as well as in SQL: a leader typing 30 gets a plain
+        # 400 explaining the limit rather than a database error after a round trip.
+        if not 0 <= days <= 6:
+            return jsonify({'error': MSG.TEAM_INVALID}), 400
+        return response(get_db().rpc('hg_team_set_catch_up', {
+            'p_actor': g.user_id, 'p_scope': resolve_scoped_campus_id(),
+            'p_days': days, 'p_version': version}))
     if action == 'checkin':
         # One tap, one day: tick or untick a daily habit target.
         try:
@@ -181,8 +202,19 @@ def mutate(action):
         if note is not None and not isinstance(note, str):
             return jsonify({'error': MSG.TEAM_INVALID}), 400
         note = (note or '').strip()[:1000]
+        # The etiquette answers, when the member gave them. Absent is fine and
+        # means "not asked yet", so a plain tap never has to fill anything in.
+        evidence = values.get('evidence')
+        if evidence is not None and not isinstance(evidence, str):
+            return jsonify({'error': MSG.TEAM_INVALID}), 400
+        told = {}
+        for key, param in (('told_teammate', 'p_told_teammate'), ('told_lead', 'p_told_lead')):
+            value = values.get(key)
+            if value is not None and not isinstance(value, bool):
+                return jsonify({'error': MSG.TEAM_INVALID}), 400
+            told[param] = value
         return response(get_db().rpc('hg_team_checkin', {'p_actor': g.user_id, 'p_target': target,
             'p_day': day.isoformat(), 'p_done': values['done'], 'p_version': version,
-            'p_request': request_id, 'p_note': note}))
+            'p_request': request_id, 'p_note': note, 'p_evidence': (evidence or '').strip()[:2000], **told}))
     return response(get_db().rpc('hg_team_workspace', {'p_actor':g.user_id,'p_scope':resolve_scoped_campus_id(),
         'p_action':action,'p_data':values,'p_request':request_id}))

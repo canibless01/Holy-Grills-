@@ -47,6 +47,16 @@ ALTER TABLE public.team_responsibilities
   ADD COLUMN IF NOT EXISTS daily_targets jsonb NOT NULL DEFAULT '{}'
     CHECK (jsonb_typeof(daily_targets) = 'object');
 
+-- How many days back a missed day can still be recorded, team-wide. The default
+-- matches the per-target window so nothing changes until a leader raises it; the
+-- reason and the late flag stay exactly as they are.
+ALTER TABLE public.team_settings ADD COLUMN IF NOT EXISTS catch_up_days integer NOT NULL DEFAULT 2;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'team_settings_catch_up_days_check') THEN
+    ALTER TABLE public.team_settings ADD CONSTRAINT team_settings_catch_up_days_check CHECK (catch_up_days BETWEEN 0 AND 6);
+  END IF;
+END $$;
+
 COMMENT ON COLUMN public.team_responsibilities.daily_targets IS
   'Tick targets: {"<target id>": {"days":[…],"per_day":1,"makeup_days":2,"proof_days":2}}. '
   'Ids listed here are answered by tapping days; every other target keeps its number.';
@@ -108,16 +118,18 @@ GRANT EXECUTE ON FUNCTION public.hg_team_tick_count(jsonb,date,uuid) TO service_
 -- (`makeup_days`). That is not a loophole: the tick keeps its real date, so the
 -- record says "logged late", and the week's on-time figure is unchanged. A reason
 -- can be attached, which is what a review wants to read anyway.
-CREATE OR REPLACE FUNCTION public.hg_team_checkin(p_actor uuid, p_target uuid, p_day date, p_done boolean, p_version integer, p_request uuid, p_note text DEFAULT '')
+CREATE OR REPLACE FUNCTION public.hg_team_checkin(p_actor uuid, p_target uuid, p_day date, p_done boolean, p_version integer, p_request uuid, p_note text DEFAULT '', p_told_teammate boolean DEFAULT NULL, p_told_lead boolean DEFAULT NULL, p_evidence text DEFAULT '')
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
 DECLARE membership team_memberships%ROWTYPE; w team_weeks%ROWTYPE; e team_entries%ROWTYPE;
  day_wat date := (now() AT TIME ZONE 'Africa/Lagos')::date; habits jsonb; habit jsonb; previous jsonb;
  makeup integer; late boolean; current_count integer := 0; next_count integer; need integer := 1; proof integer := 0;
+ told_mate boolean; told_lead boolean;
 BEGIN
  IF p_actor IS NULL OR p_target IS NULL OR p_day IS NULL OR p_done IS NULL OR p_version IS NULL OR p_request IS NULL THEN
   RETURN '{"error":"invalid"}';
  END IF;
  IF length(coalesce(p_note, '')) > 1000 THEN RETURN '{"error":"invalid"}'; END IF;
+ IF length(coalesce(p_evidence, '')) > 2000 THEN RETURN '{"error":"invalid"}'; END IF;
  SELECT * INTO membership FROM team_memberships WHERE profile_id = p_actor AND active;
  IF NOT FOUND THEN RETURN '{"error":"forbidden"}'; END IF;
  SELECT * INTO w FROM team_weeks WHERE campus_id = membership.campus_id
@@ -134,6 +146,9 @@ BEGIN
  END IF;
 
  makeup := coalesce((habit->>'makeup_days')::int, 0);
+ -- How far back the team allows a day to be recorded at all: a leader sets this
+ -- on the settings screen, and the per-target window still has to allow it too.
+ makeup := greatest(makeup, coalesce((SELECT catch_up_days FROM team_settings WHERE campus_id = membership.campus_id), 0));
  IF day_wat - p_day > makeup THEN RETURN '{"error":"too_late"}'; END IF;
  late := p_day < day_wat;
 
@@ -150,6 +165,14 @@ BEGIN
  previous := e.daily_results;
  current_count := public.hg_team_tick_count(e.daily_results, p_day, p_target);
 
+ -- The two etiquette answers, remembered per day so they can be given before or
+ -- after the tick, and read back by the reviewer. Telling nobody is a valid
+ -- answer: the record simply shows it, which is the whole point of asking.
+ told_mate := coalesce(p_told_teammate,
+   nullif(e.daily_results -> to_char(p_day,'YYYY-MM-DD') -> p_target::text ->> 'told_teammate', '')::boolean);
+ told_lead := coalesce(p_told_lead,
+   nullif(e.daily_results -> to_char(p_day,'YYYY-MM-DD') -> p_target::text ->> 'told_lead', '')::boolean);
+
  IF p_done THEN
   -- The day holds a count, capped at what the day needs. Tapping again past the
   -- cap does nothing rather than inventing a fifth design out of four taps.
@@ -158,8 +181,10 @@ BEGIN
     coalesce(e.daily_results -> p_day::text, '{}'::jsonb) || jsonb_build_object(p_target::text,
       jsonb_build_object('actual', CASE WHEN next_count >= need THEN 100 ELSE 0 END,
                          'count', next_count, 'done', next_count >= need,
-                         'evidence', coalesce(e.daily_results -> p_day::text -> p_target::text ->> 'evidence', ''),
+                         'evidence', left(coalesce(nullif(btrim(p_evidence),''),
+                           e.daily_results -> to_char(p_day,'YYYY-MM-DD') -> p_target::text ->> 'evidence', ''), 2000),
                          'note', left(coalesce(nullif(btrim(p_note), ''), e.daily_results -> p_day::text -> p_target::text ->> 'note', ''), 1000),
+                         'told_teammate', told_mate, 'told_lead', told_lead,
                          'checked_by', p_actor::text, 'checked_at', now(),
                          'late', late)),
     true);
@@ -168,7 +193,8 @@ BEGIN
   -- kept in team_audit, so "I ticked it by mistake" is visible, not silent.
   e.daily_results := jsonb_set(coalesce(e.daily_results, '{}'::jsonb), ARRAY[p_day::text],
     coalesce(e.daily_results -> p_day::text, '{}'::jsonb) || jsonb_build_object(p_target::text,
-      jsonb_build_object('actual', '', 'count', 0, 'done', false, 'evidence', '')),
+      jsonb_build_object('actual', '', 'count', 0, 'done', false, 'evidence', '',
+                         'told_teammate', told_mate, 'told_lead', told_lead)),
     true);
  END IF;
 
@@ -176,13 +202,15 @@ BEGIN
 
  INSERT INTO team_audit(campus_id, actor_id, request_id, action, payload, result, before_state)
  VALUES (membership.campus_id, p_actor, p_request, 'checkin',
-   jsonb_build_object('target', p_target, 'day', p_day, 'done', p_done, 'version', p_version, 'note', left(coalesce(p_note,''),1000)),
+   jsonb_build_object('target', p_target, 'day', p_day, 'done', p_done, 'version', p_version,
+     'note', left(coalesce(p_note,''),1000), 'told_teammate', told_mate, 'told_lead', told_lead),
    jsonb_build_object('version', e.version + 1, 'count', CASE WHEN p_done THEN next_count ELSE 0 END, 'late', late),
    jsonb_build_object('daily_results', previous));
 
  RETURN jsonb_build_object('day', p_day, 'target_id', p_target, 'done', p_done, 'late', late,
    'count', CASE WHEN p_done THEN next_count ELSE 0 END, 'need', need,
-   'evidence_required', p_done AND proof > 0, 'version', e.version + 1);
+   'evidence_required', p_done AND proof > 0, 'version', e.version + 1,
+   'told_teammate', told_mate, 'told_lead', told_lead);
 EXCEPTION
  -- A stored value that no longer parses must answer like a bad request, not a
  -- 500: the member's screen already knows how to offer a reload for `invalid`.
@@ -193,8 +221,8 @@ EXCEPTION
    OR null_value_not_allowed THEN RETURN '{"error":"invalid"}';
 END $$;
 
-REVOKE ALL ON FUNCTION public.hg_team_checkin(uuid,uuid,date,boolean,integer,uuid,text) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.hg_team_checkin(uuid,uuid,date,boolean,integer,uuid,text) TO service_role;
+REVOKE ALL ON FUNCTION public.hg_team_checkin(uuid,uuid,date,boolean,integer,uuid,text,boolean,boolean,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_team_checkin(uuid,uuid,date,boolean,integer,uuid,text,boolean,boolean,text) TO service_role;
 
 -- ── 4. The scoreboard, now speaking days ─────────────────────────────────────
 -- Same signature and same rows as before. Each row gains what a review needs to
@@ -228,6 +256,13 @@ BEGIN
    FROM (
     SELECT m.id member_id,coalesce(nullif(p.nickname,''),p.full_name,'Team member') name,r.name responsibility,
      coalesce(e.status,'not_reported') status,
+     -- Days this week that were actually settled, for the month-level reading:
+     -- who turns up daily, and who does not, without reading every square.
+     (SELECT count(*) FROM jsonb_each(coalesce(r.daily_targets,'{}'::jsonb)) h(key,value)
+       CROSS JOIN generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
+      WHERE jsonb_typeof(h.value)='object'
+        AND extract(isodow FROM d.day)::int = ANY(ARRAY(SELECT jsonb_array_elements_text(coalesce(h.value->'days','[1,2,3,4,5,6]'::jsonb)))::int[])
+        AND public.hg_team_tick_count(e.daily_results, d.day::date, h.key::uuid) >= greatest(1,coalesce((h.value->>'per_day')::int,1))) checkins,
      (SELECT count(*) FROM jsonb_array_elements(coalesce(e.targets,'[]'::jsonb)) t
         WHERE coalesce(t->>'cadence','weekly')<>'daily' AND NOT (r.daily_targets ? (t->>'id'))) total,
      (SELECT count(*) FROM jsonb_array_elements(coalesce(e.targets,'[]'::jsonb)) t
@@ -262,6 +297,14 @@ BEGIN
                        FROM generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
                        CROSS JOIN LATERAL (SELECT coalesce(jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'note'),'') note) r
                       WHERE r.note <> ''),
+          -- What the member said when the day went missing: did they tell a
+          -- teammate, did they tell their lead. Read beside the reason.
+          'told_days', (SELECT coalesce(jsonb_object_agg(to_char(d.day::date,'YYYY-MM-DD'), jsonb_build_object(
+                          'teammate', nullif(jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'told_teammate'),'')::boolean,
+                          'lead', nullif(jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'told_lead'),'')::boolean)),'{}'::jsonb)
+                       FROM generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
+                      WHERE jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'told_teammate') IS NOT NULL
+                         OR jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'told_lead') IS NOT NULL),
           'evidence_days', (SELECT coalesce(jsonb_agg(to_char(d.day::date,'YYYY-MM-DD') ORDER BY d.day),'[]'::jsonb)
                        FROM generate_series(wk_start,least(coalesce(week_last,wk_start+6),day_wat),interval '1 day') d(day)
                       WHERE coalesce(jsonb_extract_path_text(e.daily_results, to_char(d.day::date,'YYYY-MM-DD'), t.target->>'id', 'evidence'),'')<>'')
@@ -394,6 +437,26 @@ END $$;
 
 REVOKE ALL ON FUNCTION public.hg_team_nudge_day(uuid,uuid,date,uuid,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.hg_team_nudge_day(uuid,uuid,date,uuid,text,text) TO service_role;
+
+-- ── 6b. The catch-up window is a team decision, not a hidden constant ────────
+-- Same action, same version check, same permission as every other setting: the
+-- only change is that it now also carries how far back a day can be recorded.
+CREATE OR REPLACE FUNCTION public.hg_team_set_catch_up(p_actor uuid,p_scope uuid,p_days integer,p_version integer,p_request uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+DECLARE actor profiles%ROWTYPE; scope uuid; n integer;
+BEGIN
+ IF p_actor IS NULL OR p_request IS NULL OR p_days IS NULL OR p_days NOT BETWEEN 0 AND 6 THEN RETURN '{"error":"invalid"}'; END IF;
+ SELECT * INTO actor FROM profiles WHERE id=p_actor AND is_active;
+ IF NOT FOUND OR actor.role::text NOT IN ('admin','super_admin') THEN RETURN '{"error":"forbidden"}'; END IF;
+ scope:=coalesce(p_scope,actor.campus_id);
+ IF scope IS NULL THEN RETURN '{"error":"campus_required"}'; END IF;
+ SELECT version INTO n FROM team_settings WHERE campus_id=scope FOR UPDATE;
+ IF n IS DISTINCT FROM p_version THEN RETURN '{"error":"stale"}'; END IF;
+ UPDATE team_settings SET catch_up_days=p_days, version=version+1 WHERE campus_id=scope;
+ RETURN jsonb_build_object('saved',true,'catch_up_days',p_days,'version',n+1);
+END $$;
+REVOKE ALL ON FUNCTION public.hg_team_set_catch_up(uuid,uuid,integer,integer,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_team_set_catch_up(uuid,uuid,integer,integer,uuid) TO service_role;
 
 -- ── 7. Let the tick reminder through the shared validator ────────────────────
 -- hg_team_notice_valid decides whether a queued notice may still be delivered. A

@@ -248,14 +248,18 @@ class MSG:
     TEAM_NUDGE_BODY = ("Hey {nickname}, {actor} checked your {responsibility} update and nothing has come in yet. It is due {deadline}. "
         "Add your results and a screenshot from your workspace so the week can be reviewed.")
     TEAM_TICK_MORNING_TITLE = "Holy Grills · Tick today when you are done"
-    TEAM_TICK_MORNING_BODY = ("Morning {nickname}. Today's {responsibility} check-in is open. One tap in your workspace when it is done — "
-        "'{task}'.")
-    TEAM_TICK_AFTERNOON_TITLE = "Holy Grills · Still waiting for today's tick"
-    TEAM_TICK_AFTERNOON_BODY = ("Hey {nickname}, today's {responsibility} check-in is still empty. If you have done '{task}', tick it — "
-        "one tap. If you have not, tick it the moment you do.")
-    TEAM_TICK_EVENING_TITLE = "Holy Grills · Last call for today"
-    TEAM_TICK_EVENING_BODY = ("{nickname}, today closes in a few hours and the {responsibility} check-in for '{task}' is still empty. "
-        "Tick it if you did it. If you missed it, you can still record it tomorrow with a screenshot or a reason — the record shows it was late.")
+    # Three routine check-ins, not three task briefings: the member already knows
+    # their job. Morning sets the day up, afternoon asks how it is going, evening
+    # is the one before sleep. The open task is named once, in passing.
+    TEAM_TICK_MORNING_BODY = ("Morning {nickname}. Hope you are making good use of the day — your {responsibility} check-in is open, "
+        "one tap when it is done ('{task}').")
+    TEAM_TICK_AFTERNOON_TITLE = "Holy Grills · How is today going?"
+    TEAM_TICK_AFTERNOON_BODY = ("{nickname}, how is today going? Your {responsibility} check-in is still open — if you have "
+        "done '{task}', tick it now, one tap. If you are still on it, tick it when you finish.")
+    TEAM_TICK_EVENING_TITLE = "Holy Grills · Before you sleep"
+    TEAM_TICK_EVENING_BODY = ("{nickname}, before you sleep: tick what you finished today — your {responsibility} check-in "
+        "for '{task}' is still open. If you missed it, you can still record it tomorrow with a reason, and the record will "
+        "show it was late.")
     TEAM_DAY_NUDGE_TITLE = "Holy Grills · {responsibility}: {day} is still empty"
     TEAM_DAY_NUDGE_BODY = ("Hey {nickname}, {actor} sees no check-in from you for {day}. If you did the work, tick it in your workspace — one tap. "
         "If you did not, say so there and it gets sorted today.")
@@ -4648,8 +4652,19 @@ class MSG:
     FE_TEAM_TICK_LATE_HELP                  = "Add it as late — one line on why is enough."
     FE_TEAM_TICK_LATE_PLACEHOLDER           = "Why did that day miss?"
     FE_TEAM_TICK_LATE_SAVE                  = "Save late"
-    FE_TEAM_TICK_LATE_ADD_PROOF             = "Add screenshot"
-    FE_TEAM_TICK_LATE_CANCEL                 = "Cancel"
+    FE_TEAM_TICK_LATE_ADD_PROOF             = "Screenshot (optional)"
+    FE_TEAM_TICK_LATE_CANCEL                = "Cancel"
+    FE_TEAM_TICK_TOLD_TEAMMATE              = "Did you tell a teammate?"
+    FE_TEAM_TICK_TOLD_LEAD                  = "Did you tell your team lead?"
+    FE_TEAM_TICK_ANSWER_YES                 = "Yes"
+    FE_TEAM_TICK_ANSWER_NO                  = "No"
+    FE_TEAM_TICK_NOT_REPORTED               = "not answered"
+    FE_TEAM_TICK_TOLD_TEAMMATE_SHORT        = "teammate"
+    FE_TEAM_TICK_TOLD_LEAD_SHORT            = "lead"
+    FE_TEAM_WEEK_GRID                       = "Week at a glance"
+    FE_TEAM_TICK_CATCH_UP_LABEL             = "Days you can still record"
+    FE_TEAM_TICK_CATCH_UP_HELP              = "A missed day can be added as late, with a reason."
+    FE_TEAM_TICK_CATCH_UP_SAVE              = "Save"
     FE_TEAM_TICK_NOTHING_MISSED             = "Nothing missed."
     FE_TEAM_TICK_DONE                       = "done"
     FE_TEAM_TICK_BEHIND                     = "{n} day(s) open"

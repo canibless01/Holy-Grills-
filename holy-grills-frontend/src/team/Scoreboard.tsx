@@ -175,9 +175,9 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
               {/* What the member said about a day they logged late. Reading it is
                   the reviewer's whole job: the day counts, but it did not arrive
                   on time, and the reason is right here rather than a click away. */}
-              {tickRow && ticks.some((tick) => Object.keys(tick.late_notes || {}).length > 0) && (
+              {tickRow && ticks.some((tick) => Object.keys(tick.late_notes || {}).length > 0 || Object.keys(tick.told_days || {}).length > 0) && (
                 <div className="sm:ml-11">
-                  {ticks.map((tick) => <LateNotes key={tick.target_id} title={tick.title} notes={tick.late_notes} />)}
+                  {ticks.map((tick) => <LateNotes key={tick.target_id} title={tick.title} notes={tick.late_notes} told={tick.told_days} />)}
                 </div>
               )}
 
