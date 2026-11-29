@@ -108,7 +108,7 @@ export default function VendorDashboard() {
 
       {!error && isVendor && (
         <>
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2">
             <section className="rounded-2xl border border-border bg-card p-3.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_VENDOR_ON_SALE', 'On sale')}</p>
               <p className="mt-1 font-heading text-xl font-extrabold tabular-nums">{listings.length}</p>
