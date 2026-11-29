@@ -182,6 +182,9 @@ class MSG:
     FE_TEAM_REVIEWER_DEFAULT = "Suggest review access for new members with this responsibility"
     FE_TEAM_REVIEW_AFTER_DEADLINE = "Requesting changes does not reopen a closed deadline. An administrator must record a reopening if edits are needed."
     FE_TEAM_REVIEW_FEEDBACK = "From your reviewer"
+    FE_TEAM_REVIEW_WAITING = "{n} update(s) waiting for you"
+    FE_TEAM_REVIEW_CAUGHT_UP = "You’re caught up"
+    FE_TEAM_REVIEW_QUEUE_HELP = "Open an update to read the work, the reasons for any late day, and the proof attached."
     FE_TEAM_REVIEW_QUEUE = "Review queue"
     FE_TEAM_REVIEW_UPDATE = "Review this update"
     FE_TEAM_RIGHT_SEAT = "Everyone knows their part."
@@ -209,6 +212,8 @@ class MSG:
     FE_TEAM_TEMPLATES_SEEDED = "The responsibility templates are ready. Assign a member to give them a personal feed and targets."
     FE_TEAM_THIS_WEEK_DEADLINE = "This week’s finish line"
     FE_TEAM_TOLERANCE = "Watch tolerance"
+    FE_TEAM_DAILY_HINT = ("A target set to Daily log becomes a tap for the member: one tap a day, "
+        "Monday to Saturday, with no form to fill in.")
     FE_TEAM_TOLERANCE_HINT = "For lower-is-better targets, tolerance uses the same unit. For a percentage target, 1 means one percentage point. Defaults are copied into newly opened weeks; past results keep their original targets."
     FE_TEAM_UNAVAILABLE = "Your team workspace could not open"
     FE_TEAM_UNIT = "Unit"

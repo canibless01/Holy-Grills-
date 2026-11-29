@@ -98,6 +98,33 @@ SET daily_targets = r.daily_targets || coalesce((
     AND (t->>'target')::numeric = 100), '{}'::jsonb)
 WHERE r.daily_targets IS NOT NULL;
 
+-- ── 3. Keep ticks in step with the targets ───────────────────────────────────
+-- The two backfills above fix the roles that exist today. This keeps them true
+-- afterwards: whenever a leader edits a responsibility's targets and marks one
+-- "Daily log", the tick row has to appear, and when they switch it back to
+-- weekly it has to go. Without it, a role edited after this migration could show
+-- a Daily log target that nobody can tick, or a tick for a target that is gone.
+--
+-- Only cadence decides membership. A target the leader never touched keeps
+-- whatever window it already had, so this cannot silently widen a catch-up
+-- allowance somebody chose.
+CREATE OR REPLACE FUNCTION public.hg_team_sync_daily_targets() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+BEGIN
+ NEW.daily_targets := coalesce((
+   SELECT jsonb_object_agg(t->>'id', coalesce(NEW.daily_targets->(t->>'id'), jsonb_build_object(
+            'days', jsonb_build_array(1,2,3,4,5,6), 'per_day', 1,
+            'makeup_days', 2, 'proof_days', 2)))
+   FROM jsonb_array_elements(coalesce(NEW.targets,'[]'::jsonb)) t
+   WHERE jsonb_typeof(t) = 'object'
+     AND coalesce(t->>'cadence','weekly') = 'daily'), '{}'::jsonb);
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS team_sync_daily_targets ON public.team_responsibilities;
+CREATE TRIGGER team_sync_daily_targets BEFORE INSERT OR UPDATE OF targets ON public.team_responsibilities
+ FOR EACH ROW EXECUTE FUNCTION public.hg_team_sync_daily_targets();
+REVOKE ALL ON FUNCTION public.hg_team_sync_daily_targets() FROM PUBLIC,anon,authenticated;
+
 -- How many ticks a day holds for one target. A tiny helper rather than a chain of
 -- `->` operators: the chain is easy to get subtly wrong, and this reads the value
 -- even when the day or the target is missing.

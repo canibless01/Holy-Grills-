@@ -11,7 +11,14 @@ export default function TeamDialog({dialog,data,busy,error,onClose,onSave}:{dial
  const {kind,item}=dialog;
  const [form,setForm]=useState<any>(()=>{
   if(kind==='member')return item||{profile_id:'',responsibility_id:'',active:true,can_review:false};
-  if(kind==='responsibility')return item||{name:'',description:'',targets:[newTarget()],active:true,reviewer_by_default:false};
+  // Editing an existing responsibility has to carry its targets in: TargetEditor
+  // maps over them, so a payload without `targets` crashed the editor on the one
+  // screen where a leader marks a job as a daily tick.
+  if(kind==='responsibility'){
+   if(!item)return {name:'',description:'',targets:[newTarget()],active:true,reviewer_by_default:false};
+   const {targets,...rest}=item;
+   return {...rest,description:rest.description||'',active:rest.active!==false,reviewer_by_default:!!rest.reviewer_by_default,targets:targets?.length?targets:[newTarget()]};
+  }
   if(kind==='targets')return {id:item.id,version:item.version,targets:item.targets};
   if(kind==='settings')return {...data.settings};
   if(kind==='week') {

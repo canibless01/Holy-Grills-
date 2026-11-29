@@ -35,6 +35,10 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
   const scope = user?.role === 'super_admin' ? (adminCampusId || (!embedded ? (user?.campus_id || user?.profile?.campus_id) : null)) : (user?.campus_id || user?.profile?.campus_id);
   const [week, setWeek] = useState<string | undefined>();
   const [tab, setTab] = useState('dash');
+  // Every tab keeps a ref so the strip can bring the chosen one into view on a
+  // phone, where seven tabs are wider than the screen.
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  useEffect(() => { tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [tab]);
   const [selected, setSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<TeamDialogState | null>(null);
   const [error, setError] = useState('');
@@ -253,11 +257,16 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
         )}
       </section>
 
-      {/* One row of tabs. No sidebar pushing the work off screen. */}
-      <nav aria-label={msg('FE_TEAM_NAV', 'Team navigation')} className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+      {/* One row of tabs. No sidebar pushing the work off screen.
+          Seven tabs do not fit a phone, so the row scrolls; the fade on the right
+          is the only thing telling you that, and the active tab is scrolled into
+          view so tapping does not leave it half off the edge. */}
+      <nav aria-label={msg('FE_TEAM_NAV', 'Team navigation')}
+        className="relative -mx-3 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
         <div className="flex w-max items-center gap-1 sm:w-full">
           {menu.map((m) => (
-            <button key={m.id} onClick={() => { setTab(m.id); setSelected(null); }} aria-current={tab === m.id ? 'page' : undefined}
+            <button key={m.id} ref={(el) => { tabRefs.current[m.id] = el; }}
+              onClick={() => { setTab(m.id); setSelected(null); }} aria-current={tab === m.id ? 'page' : undefined}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${tab === m.id ? 'bg-primary text-white' : 'border border-border bg-card text-muted-foreground hover:text-foreground'}`}>
               <m.icon className="h-3.5 w-3.5" aria-hidden="true" />{m.label}
               {badgeFor(m.id) > 0 && <span className={`rounded-full px-1.5 text-[9px] ${tab === m.id ? 'bg-white/25' : 'bg-primary text-white'}`}>{badgeFor(m.id)}</span>}
@@ -271,6 +280,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
             </select>
           )}
         </div>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden" />
       </nav>
 
       {error && !dialog && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-[11px] text-destructive">{error}</p>}
@@ -300,7 +310,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
         </p>
       )}
 
-      {(tab === 'team' || tab === 'review') && (
+      {tab === 'team' && (
         <div className="space-y-3">
           {/* Every person, every day, in one place: this is the screen a review
               reads. Members see it too — lagging is visible, which is the point.
@@ -311,8 +321,7 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
               const target = data.entries.find((e) => e.member_id === memberId);
               if (target) { setSelected(target.id); setTab('mine'); }
             }} />
-          {tab === 'team' && (
-            <details className="rounded-2xl border border-border bg-card" open={false}>
+          <details className="rounded-2xl border border-border bg-card" open={false}>
               <summary className="cursor-pointer px-3 py-2 text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                 {msg('FE_TEAM_WEEK_GRID', 'Week at a glance')}
               </summary>
@@ -323,7 +332,29 @@ export default function TeamWorkspace({ embedded = false }: { embedded?: boolean
                   reviewOnly={false} onSelect={(id) => { setSelected(id); setTab('mine'); }} />
               </div>
             </details>
-          )}
+        </div>
+      )}
+
+      {tab === 'review' && (
+        <div className="space-y-3">
+          {/* The queue is the opposite question to the Team tab: not "how is
+              everyone doing", but "what is waiting on me". It used to render the
+              team scoreboard again, so the badge that sent you here landed on the
+              same screen. Only people with a submission appear. */}
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <h2 className="font-heading text-sm font-extrabold">
+              {pending.length ? msg('FE_TEAM_REVIEW_WAITING', '{n} update(s) waiting for you', { n: pending.length })
+                : msg('FE_TEAM_REVIEW_CAUGHT_UP', 'You’re caught up')}
+            </h2>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {pending.length ? msg('FE_TEAM_REVIEW_QUEUE_HELP', 'Open an update to read the work, the reasons for any late day, and the proof attached.')
+                : msg('FE_TEAM_NO_PENDING_REVIEW', 'You’re caught up. New submissions will appear here.')}
+            </p>
+          </div>
+          <MembersGrid members={data.members} entries={data.entries} memberId={data.member_id} filter={filter} roleFor={roleFor}
+            ticksFor={(id) => data.responsibilities.find((r) => r.id === id)?.daily_targets || {}}
+            days={weekDays(data)}
+            reviewOnly onSelect={(id) => { setSelected(id); setTab('mine'); }} />
         </div>
       )}
 

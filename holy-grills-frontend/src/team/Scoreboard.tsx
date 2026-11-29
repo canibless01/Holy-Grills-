@@ -159,6 +159,25 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                 ) : (
                   <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold text-primary">{msg('FE_TEAM_SCORE_PARTIAL', 'In progress')}</span>
                 )}
+
+                {/* Beside the name, not on a line of its own: as a sibling after
+                    the tick grid this drifted to the far left under an empty
+                    row, which read as a missing button. */}
+                <div className="flex shrink-0 items-center gap-1">
+                  <button onClick={() => onOpen(row.member_id)}
+                    className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold transition hover:bg-secondary">
+                    {msg('FE_TEAM_SCORE_VIEW', 'View')}
+                  </button>
+                  {canNudge && (
+                    <button onClick={() => void send(row)} disabled={busy || sending === row.member_id}
+                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-2 py-1 text-[10px] font-extrabold text-white transition disabled:opacity-50">
+                      {sending === row.member_id
+                        ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                        : <BellRing className="h-3 w-3" aria-hidden="true" />}
+                      {msg('FE_TEAM_NUDGE', 'Nudge')}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {tickRow && (
@@ -181,21 +200,6 @@ export default function Scoreboard({ week, memberId, onOpen, onNudge, onNudgeDay
                 </div>
               )}
 
-              <div className="ml-auto flex shrink-0 items-center gap-1">
-                <button onClick={() => onOpen(row.member_id)}
-                  className="rounded-lg border border-border px-2 py-1 text-[10px] font-bold transition hover:bg-secondary">
-                  {msg('FE_TEAM_SCORE_VIEW', 'View')}
-                </button>
-                {canNudge && (
-                  <button onClick={() => void send(row)} disabled={busy || sending === row.member_id}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-2 py-1 text-[10px] font-extrabold text-white transition disabled:opacity-50">
-                    {sending === row.member_id
-                      ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                      : <BellRing className="h-3 w-3" aria-hidden="true" />}
-                    {msg('FE_TEAM_NUDGE', 'Nudge')}
-                  </button>
-                )}
-              </div>
             </li>
           );
         })}
