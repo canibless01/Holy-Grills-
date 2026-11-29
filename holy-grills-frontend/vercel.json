@@ -363,6 +363,14 @@
       "dest": "/app-shell.html"
     },
     {
+      "src": "/vendor",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/vendor/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/wallet",
       "dest": "/app-shell.html"
     },
