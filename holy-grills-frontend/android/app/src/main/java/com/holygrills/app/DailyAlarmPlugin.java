@@ -14,6 +14,7 @@ import android.os.Build;
 import android.provider.Settings;
 import android.net.Uri;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -135,7 +136,7 @@ public class DailyAlarmPlugin extends Plugin {
     @PluginMethod public void schedule(PluginCall call) {
         Integer minuteOfDay = call.getInt("minuteOfDay");
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", Boolean.TRUE));
-        JSObject[] days = call.getArray("days", new JSObject[0]);
+        JSArray days = call.getArray("days", new JSArray());
         String title = call.getString("title", "Time for today's work");
         String body = call.getString("body", "One tap in the app and today is done.");
 
@@ -146,11 +147,13 @@ public class DailyAlarmPlugin extends Plugin {
 
         Set<Integer> wanted = new HashSet<>();
         if (days != null) {
-            for (Object raw : days) {
+            for (int i = 0; i < days.length(); i++) {
                 try {
-                    int day = Integer.parseInt(String.valueOf(raw));
+                    int day = Integer.parseInt(String.valueOf(days.get(i)));
                     if (day >= 1 && day <= 7) wanted.add(day);
-                } catch (NumberFormatException ignored) { /* refuse, do not guess */ }
+                } catch (NumberFormatException | org.json.JSONException ignored) {
+                    // Refuse rather than guess: a malformed day must not become 1.
+                }
             }
         }
 

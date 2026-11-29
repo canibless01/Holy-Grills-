@@ -78,6 +78,28 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <receiver
+            android:name="com.holygrills.app.DailyAlarmPlugin$DailyAlarmReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.holygrills.app.DAILY_ALARM" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Android forgets every alarm on restart. This puts the member's chosen
+             days back, so a reboot does not silently kill the reminder. -->
+        <receiver
+            android:name="com.holygrills.app.DailyAlarmPlugin$BootReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <!-- GPS is requested only after Use my location. No contacts, camera or storage permission. -->
@@ -96,26 +118,4 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <receiver
-        android:name="com.holygrills.app.DailyAlarmPlugin$DailyAlarmReceiver"
-        android:enabled="true"
-        android:exported="false">
-        <intent-filter>
-            <action android:name="com.holygrills.app.DAILY_ALARM" />
-        </intent-filter>
-    </receiver>
-
-    <!-- Android forgets every alarm on restart. This puts the member's chosen
-         days back, so a reboot does not silently kill the reminder. -->
-    <receiver
-        android:name="com.holygrills.app.DailyAlarmPlugin$BootReceiver"
-        android:enabled="true"
-        android:exported="true"
-        android:directBootAware="false">
-        <intent-filter>
-            <action android:name="android.intent.action.BOOT_COMPLETED" />
-            <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-        </intent-filter>
-    </receiver>
 </manifest>
