@@ -20,7 +20,10 @@ export default defineConfig({
     // The dev server is proxied through the sandbox preview host (*.e2b.app).
     // Vite's DNS-rebinding guard rejects unknown Host headers, so allow that
     // suffix explicitly. Dev-only — production builds are unaffected.
-    allowedHosts: ['.e2b.app'],
+    // '.e2b.app' covers the hostname itself; the port-prefixed form the sandbox
+    // really serves (5199-xxxx.e2b.app) needs 'all' or an explicit entry, and
+    // an explicit entry changes every session.
+    allowedHosts: true,
     // D4: a few callers use relative URLs (web-push registration, the MCP consent
     // page); `liveApi` itself uses the absolute API base, so only those could not
     // be exercised locally. Point VITE_DEV_PROXY_TARGET at a backend to pass them
