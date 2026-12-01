@@ -131,6 +131,19 @@ BEGIN
       IF NOT FOUND THEN
         RAISE EXCEPTION 'ambassador_not_found' USING ERRCODE = 'P0002';
       END IF;
+      -- Do not take the caller's word for it. A team member is a real thing in
+      -- this database - an active team_memberships row - so check for one.
+      -- Refusing rather than allowing when the table is absent is deliberate:
+      -- with no team tables there are no team members, so nothing legitimate
+      -- is being turned away.
+      IF to_regclass('public.team_memberships') IS NULL THEN
+        RAISE EXCEPTION 'team_workspace_not_installed';
+      END IF;
+      PERFORM 1 FROM public.team_memberships
+       WHERE profile_id = p_ambassador_id AND active;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'ambassador_discount_requires_team_member';
+      END IF;
       v_kind := 'team_member';
     ELSE
       RAISE EXCEPTION 'ambassador_not_found' USING ERRCODE = 'P0002';
