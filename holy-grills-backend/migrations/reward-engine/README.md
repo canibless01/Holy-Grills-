@@ -166,6 +166,25 @@ The generated file contains **no HP value** — each award names a tier key
 Every ambassador is guarded against a second award, so running it twice pays
 once. Review the commented ROSTER block at the top before running it.
 
+## Before running this against the live database
+
+Run `PREFLIGHT-live-review.sql` first. It is read-only — every statement is a
+SELECT, and the DO block only selects into local variables — and it answers the
+four questions that decide whether this file can be applied safely:
+
+1. Does every function it replaces already exist, and under which signature?
+2. Is every table it alters present, and how many rows does each hold?
+3. Would any existing row violate a constraint this file adds?
+4. Is there anything in the two tables it drops?
+
+The verdict is the last line. `ok` means no blocking condition was found. Any
+`STOP` or `REVIEW` is a decision for a person, not something to work around.
+
+It has to run before part 8, which means several columns it cares about do not
+exist yet. That is why it uses dynamic SQL rather than plain selects: a SELECT
+naming a missing column fails at parse time even inside a CASE, so the first
+draft errored on exactly the database it was written to check.
+
 ## Known gaps, stated plainly
 
 - **Free-side ingredient costs start empty.** Until items are costed (admin
