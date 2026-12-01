@@ -869,9 +869,9 @@ def issue_grant(db, actor: dict, *, ambassador_id: str, category: str, amount: f
 
     if not Decimal(str(amount)).is_finite() or amount > 1000000 or (category == 'meal_discount' and Decimal(str(amount)).quantize(Decimal('0.01')) != Decimal(str(amount))) or (category in ('hp','free_side') and amount != int(amount)) or (category == 'free_side' and amount > 20):
         raise AmbassadorError(MSG.AMBASSADOR_GRANT_AMOUNT_INVALID)
+    key, fallback = grant_validity_defaults(category)
     default_days = setting_or_config(
-        db, 'free_side_credits_validity_days' if category == 'free_side' else 'ambassador_meal_discount_default_validity',
-        60 if category == 'free_side' else 14, minimum=1, maximum=365) if validity_days is None else None
+        db, key, fallback, minimum=1, maximum=365) if validity_days is None else None
     validity_days = _grant_integer(validity_days, default_days, 365)
     # Include all terms, so an intentional later override is distinct while a
     # retry of the same operation resolves the committed receipt.
@@ -908,6 +908,22 @@ def issue_grant(db, actor: dict, *, ambassador_id: str, category: str, amount: f
         # recovery job can deliver it even if this HTTP process never wakes it.
         logger.warning("Ambassador reward notice wake deferred for %s", grant['id'])
     return grant
+
+
+def grant_validity_defaults(category: str) -> tuple[str, int]:
+    """Which setting bounds a grant's life, and the fallback when it is unset.
+
+    60 days for both free sides and meal vouchers. Fourteen was too short for a
+    monthly reward: a voucher that expires before it is used is a promise
+    quietly broken, and holding the door open longer costs nothing, because an
+    unredeemed voucher is not expenditure — only the discount actually taken is.
+
+    The meal key keeps its historical name because a live deployment already has
+    a row under it; renaming it would orphan a value an administrator chose.
+    """
+    if category == 'free_side':
+        return 'free_side_credits_validity_days', 60
+    return 'ambassador_meal_discount_default_validity', 60
 
 
 def _wake_grant_notices(db, ambassador_id, grant_id):
