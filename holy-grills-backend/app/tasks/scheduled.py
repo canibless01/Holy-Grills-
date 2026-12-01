@@ -979,11 +979,21 @@ def send_scheduled_blasts(self, campus_id=None):
             ambassador_reports = capture_due(db)
         except Exception as exc:
             logger.warning("Ambassador report recovery unavailable: %s", type(exc).__name__)
+        # Ambassador emails are queued above; dispatch them on their own terms.
+        # This used to ride on the campaign branch below, so a campaign
+        # exception — swallowed by design — also threw away the report emails
+        # queued a few lines earlier. Report delivery must not depend on an
+        # unrelated subsystem succeeding.
+        if ambassador_reports.get("queued"):
+            try:
+                recover_due_notifications(limit=100)
+            except Exception as exc:
+                logger.warning("Ambassador report dispatch deferred: %s", type(exc).__name__)
         # Same beat tick and durable outbox; no additional scheduler/service.
         try:
             from app.services.engagement_campaigns import enqueue_due
             cycle = enqueue_due(db, campus_id=campus_id)
-            if cycle.get("queued") or ambassador_reports.get("queued"):
+            if cycle.get("queued"):
                 recover_due_notifications(limit=100)
         except Exception as exc:
             logger.warning("Engagement campaign recovery unavailable: %s", type(exc).__name__)

@@ -5117,12 +5117,20 @@ class MSG:
     AMBASSADOR_MAIL_PERIOD = "{campus} · {start} to {end} (WAT)"
     AMBASSADOR_MAIL_YOURS = "Your contribution: {signups} sign-ups, {orders} qualifying delivered orders and {shared_count} confirmed shares from {assigned_count} assigned messages."
     AMBASSADOR_MAIL_MONTH = "Your {month} progress as of this report: {signups} sign-ups, {orders} qualifying delivered orders and {shared_count} confirmed shares toward a monthly target of {monthly_share_target}."
-    AMBASSADOR_MAIL_TIER = "Your current student tier: {tier}."
+    # Grades replaced the permanent student tier. A grade belongs to a month and
+    # does not carry over, so this email must not offer a "current tier" — there
+    # is no such thing any more, and the column it used to read is no longer
+    # written by anything. It names the grade for the month the report covers.
+    AMBASSADOR_MAIL_GRADE = "Your grade for {month}: {level} ({score}/100)."
+    AMBASSADOR_MAIL_GRADE_NONE = "Your grade for {month} is not in yet."
     AMBASSADOR_MAIL_TEAM = "Together, our {ambassadors} campus ambassadors brought in {signups} sign-ups, helped generate {orders} qualifying delivered orders and confirmed {shared_count} message shares during this period."
-    AMBASSADOR_MAIL_TEAM_TIERS = "Our team’s current student tiers:"
-    AMBASSADOR_MAIL_TIER_COUNT = "{tier}: {members} ambassadors"
-    AMBASSADOR_MAIL_STARTING = "Getting started"
-    AMBASSADOR_MAIL_BASIS = "Sign-ups use verified referral attribution. Orders count when delivered and paid, excluding fully refunded and test orders. Shares are confirmed manually; opening WhatsApp is not proof of a share. Counts are a snapshot when this report was prepared; tier membership is current, not a historical month-end tier."
+    AMBASSADOR_MAIL_TEAM_GRADES = "Our team’s grades for {month}:"
+    AMBASSADOR_MAIL_GRADE_COUNT = "{level}: {members} ambassador{s}"
+    AMBASSADOR_MAIL_NOT_GRADED = "Not graded yet"
+    AMBASSADOR_MAIL_BASIS = ("Sign-ups use verified referral attribution. Orders count when delivered and paid, "
+                             "excluding fully refunded and test orders. Shares are confirmed manually; opening "
+                             "WhatsApp is not proof of a share. Counts are a snapshot when this report was "
+                             "prepared. A grade describes one month only and does not carry over.")
     AMBASSADOR_MAIL_CLOSING = "Every connection matters. Keep bringing your people. We bring the fire."
     AMBASSADOR_MAIL_LINK = "Your ambassador space: {url}"
     AMBASSADOR_MAIL_PREFERENCES = "Manage report emails with your email and promotions preferences in Profile → Notifications."

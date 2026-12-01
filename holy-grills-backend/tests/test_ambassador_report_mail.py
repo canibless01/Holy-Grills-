@@ -18,15 +18,18 @@ def test_schedule_wat_completed_period_and_bounded_recovery(stamp,expected):
  assert m.due_periods(datetime.fromisoformat(stamp))==expected
 
 def sample():
- person={'user_id':'user','name':'Personal Student','nickname':'Nick','current_tier':'Flame','progress':{'signups':3,'orders':2,'shared_count':1,'assigned_count':4,'revenue':999999,'phone':'SECRET-PHONE'},'month_progress':{'signups':5,'orders':4,'shared_count':2,'monthly_share_target':16},'email':'SECRET-EMAIL'}
+ # `current_tier` carries the monthly grade LABEL now, not a permanent tier;
+ # `level_score` is the number beside it. Key names kept so a notification
+ # queued before the change still renders.
+ person={'user_id':'user','name':'Personal Student','nickname':'Nick','current_tier':'Strong Impact','level_key':'strong_impact','level_score':74,'progress':{'signups':3,'orders':2,'shared_count':1,'assigned_count':4,'revenue':999999,'phone':'SECRET-PHONE'},'month_progress':{'signups':5,'orders':4,'shared_count':2,'monthly_share_target':16},'email':'SECRET-EMAIL'}
  data={'kind':'monthly','month':'2026-11','campus_name':'FUTA','period_start':'2026-11-01','period_end':'2026-11-30','people':[person],
- 'team':{'ambassadors':2,'signups':5,'orders':3,'shared_count':2,'profit':999999,'email':'TEAM-SECRET'},'tiers':[{'tier':'Flame','members':2}]}
+ 'team':{'ambassadors':2,'signups':5,'orders':3,'shared_count':2,'profit':999999,'email':'TEAM-SECRET'},'tiers':[{'tier':'Strong Impact','members':2}]}
  return data,person
 
 def test_personal_report_and_team_tiers_never_leak_finance_or_contacts():
  data,person=sample();app=Flask(__name__)
  with app.app_context():title,body=m.render(data,person)
- assert 'Nick' in body and 'Flame: 2 ambassadors' in body and '5 sign-ups' in body
+ assert 'Nick' in body and 'Strong Impact: 2 ambassadors' in body and '5 sign-ups' in body
  assert '999999' not in body and 'SECRET' not in body and 'profit' not in body and 'revenue' not in body
  assert 'https://holygrills.online/dashboard' in body and 'monthly' in title
 
@@ -59,3 +62,47 @@ def test_dispatch_rechecks_ambassador_before_external_email(valid):
   result=outbox.dispatch_notification('notice')
   if valid:assert result['state']=='accepted';email.assert_called_once()
   else:assert result['state']=='cancelled';email.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# The grade in the email is the month's grade, not a permanent tier
+# ---------------------------------------------------------------------------
+def test_the_email_names_the_grade_for_the_month_it_covers():
+    data,person=sample();app=Flask(__name__)
+    with app.app_context():_,body=m.render(data,person)
+    assert 'Your grade for 2026-11: Strong Impact (74/100).' in body
+    # The old copy said "current tier" and claimed membership was "current, not
+    # a historical month-end tier" — describing a system that no longer exists.
+    assert 'current student tier' not in body
+    assert 'tier membership is current' not in body
+
+
+def test_a_month_that_was_never_graded_says_so_instead_of_naming_a_label():
+    """The report must not reach for a label it does not have. The only label
+    available would be somebody else's month."""
+    data,person=sample()
+    person['current_tier']=None;person['level_score']=None
+    data['people']=[person];data['tiers']=[{'tier':None,'members':1}]
+    app=Flask(__name__)
+    with app.app_context():_,body=m.render(data,person)
+    assert 'Your grade for 2026-11 is not in yet.' in body
+    assert 'Not graded yet: 1 ambassador' in body
+    assert 'No standard reward' not in body
+
+
+def test_a_single_member_is_not_pluralised():
+    data,person=sample();data['tiers']=[{'tier':'Strong Impact','members':1}]
+    app=Flask(__name__)
+    with app.app_context():_,body=m.render(data,person)
+    assert 'Strong Impact: 1 ambassador' in body
+    assert '1 ambassadors' not in body
+
+
+def test_a_score_of_zero_still_reads_as_a_number():
+    """0 is a real grade, not a missing one. `or` would have swallowed it."""
+    data,person=sample()
+    person['current_tier']='No standard reward';person['level_key']='none';person['level_score']=0
+    data['people']=[person]
+    app=Flask(__name__)
+    with app.app_context():_,body=m.render(data,person)
+    assert 'Your grade for 2026-11: No standard reward (0/100).' in body

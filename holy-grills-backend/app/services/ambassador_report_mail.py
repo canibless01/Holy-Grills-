@@ -24,14 +24,25 @@ def render(data,person):
     # Whitelisted counts only: do not serialize raw insights/profile/financial rows.
     def counts(value,keys):return {k:int(value.get(k) or 0) for k in keys}
     name=person.get('nickname') or (person.get('name') or '').split(' ')[0] or MSG.ENGAGEMENT_CAMPAIGN_FRIEND
+    # The grade belongs to the month the report covers. When that month has no
+    # grade the email says so — it must not fall back to a label, because the
+    # only thing it could fall back to is somebody else's month.
+    level=person.get('current_tier')
+    score=person.get('level_score')
+    grade=(MSG.AMBASSADOR_MAIL_GRADE.format(month=data['month'],level=level,score=int(float(score)))
+           if level and score is not None
+           else MSG.AMBASSADOR_MAIL_GRADE_NONE.format(month=data['month']))
     lines=[MSG.AMBASSADOR_MAIL_HELLO.format(name=name),
            MSG.AMBASSADOR_MAIL_PERIOD.format(campus=data['campus_name'],start=data['period_start'],end=data['period_end']),
            MSG.AMBASSADOR_MAIL_YOURS.format(**counts(person['progress'],('signups','orders','shared_count','assigned_count'))),
            MSG.AMBASSADOR_MAIL_MONTH.format(month=data['month'],**counts(person['month_progress'],('signups','orders','shared_count','monthly_share_target'))),
-           MSG.AMBASSADOR_MAIL_TIER.format(tier=person.get('current_tier') or MSG.AMBASSADOR_MAIL_STARTING),
+           grade,
            MSG.AMBASSADOR_MAIL_TEAM.format(**counts(data['team'],('ambassadors','signups','orders','shared_count'))),
-           MSG.AMBASSADOR_MAIL_TEAM_TIERS]
-    lines += [MSG.AMBASSADOR_MAIL_TIER_COUNT.format(tier=t.get('tier') or MSG.AMBASSADOR_MAIL_STARTING,members=int(t['members'])) for t in data['tiers']]
+           MSG.AMBASSADOR_MAIL_TEAM_GRADES.format(month=data['month'])]
+    lines += [MSG.AMBASSADOR_MAIL_GRADE_COUNT.format(
+                  level=t.get('tier') or MSG.AMBASSADOR_MAIL_NOT_GRADED,
+                  members=int(t['members']),
+                  s='' if int(t['members'])==1 else 's') for t in data['tiers']]
     url=(current_app.config.get('FRONTEND_URL') or 'https://holygrills.online').split(',')[0].strip().rstrip('/')+'/dashboard'
     lines += [MSG.AMBASSADOR_MAIL_BASIS,MSG.AMBASSADOR_MAIL_CLOSING,MSG.AMBASSADOR_MAIL_LINK.format(url=url),MSG.AMBASSADOR_MAIL_PREFERENCES]
     title=MSG.AMBASSADOR_MAIL_WEEKLY_SUBJECT if data['kind']=='weekly' else MSG.AMBASSADOR_MAIL_MONTHLY_SUBJECT
