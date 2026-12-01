@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, X, Gift, Loader2, ChevronDown, ChevronUp, MessageCircle, Video } from 'lucide-react';
+import { Check, X, Gift, Loader2, ChevronDown, ChevronUp, MessageCircle, Video, ClipboardCheck } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { Card, Field, TextInput, Modal, Pill } from './AdminShared';
+import { EmptyState } from './ui/AdminKit';
 import StaffPanelSkeleton from '@/components/skeletons/StaffPanelSkeleton';
 import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
@@ -101,16 +102,30 @@ export default function AdminAmbassadorReviews() {
       {loadError && <p role="alert" className="text-sm text-destructive">{msg('FE_AMBASSADOR_WORKSPACE_READ_FAILED', 'Programme data could not be loaded.')}{' '}
         <button onClick={() => { void load(); }} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
       </p>}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Field label={msg('FE_ADMIN_AMBASSADOR_MONTH', 'Programme month')}>
-          <input disabled={actionBusy} type="month" value={month} onChange={(e) => setMonth(e.target.value)}
-            className="mt-1 p-2.5 rounded-xl border border-border text-sm" />
-        </Field>
-        <span className="text-xs text-muted-foreground self-end pb-2">{reviews.length} ambassador{reviews.length === 1 ? '' : 's'}</span>
-      </div>
+
+      {/* One controls card, matching every other admin section: the period and
+          the count on the left. The section title and description live in the
+          header above this component — repeating them here made the screen look
+          like a separate page rather than a section of the panel. */}
+      <Card className="p-3 flex flex-col sm:flex-row gap-2.5 sm:items-center">
+        <div className="flex items-center gap-2">
+          <label htmlFor="amb-review-month" className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
+            {msg('FE_ADMIN_AMBASSADOR_MONTH', 'Programme month')}
+          </label>
+          <input id="amb-review-month" disabled={actionBusy} type="month" value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40" />
+        </div>
+        <span className="text-[11px] font-semibold text-muted-foreground sm:ml-auto">
+          {reviews.length} ambassador{reviews.length === 1 ? '' : 's'}
+        </span>
+      </Card>
 
       {!loadError && reviews.length === 0 && (
-        <Card className="p-8 text-center text-sm text-muted-foreground">No active ambassadors for this campus yet.</Card>
+        <Card>
+          <EmptyState icon={ClipboardCheck} title="No active ambassadors"
+            body="Ambassadors appear here once they are tagged on the Ambassadors screen." />
+        </Card>
       )}
 
       {reviews.map((r) => (

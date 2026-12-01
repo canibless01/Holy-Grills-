@@ -1,38 +1,37 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion } from 'framer-motion';
 import {
-  Coins, Gift, TrendingUp, AlertTriangle, Check, X, ArrowRight, Loader2,
-  RefreshCw, ShieldCheck, Flame, Wallet, Receipt, Info,
+  Coins, Gift, TrendingUp, AlertCircle, Check, X, ArrowRight, Loader2,
+  RefreshCw, ShieldCheck, Flame, Wallet, Receipt, Video, CircleDollarSign,
 } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
-import { Card, SectionHeader, Pill } from './AdminShared';
-import StaffPanelSkeleton from '@/components/skeletons/StaffPanelSkeleton';
+import { formatNaira } from '@/lib/hgUtils';
+import {
+  Card, Skeleton, EmptyState, SectionTitle, StatTile, Segmented, Pill, body,
+} from './ui/AdminKit';
 import { toast } from '@/components/ui/use-toast';
 
 /**
- * Rewards & Performance — the whole platform, not one ambassador.
+ * Rewards & Performance — one section of the admin panel, not a page of its own.
  *
- * Two faces, one screen:
+ * The AdminHeader above this already prints the section name and its
+ * description, so this component starts at the controls. Printing the title
+ * again was the reason it read as a separate app bolted onto the panel.
  *
- *   THE MONTH   — every ambassador's grade for the month, the package that
- *                 grade is worth, and the button that grades and pays in one
- *                 step. Fixed-rule rewards issue themselves; there is nothing
- *                 here to remember to do afterwards.
+ * Two faces:
+ *   THE MONTH  — every ambassador's grade, the package behind it, and the one
+ *                action that grades and pays together. Fixed-rule rewards issue
+ *                themselves; there is nothing here to remember afterwards.
+ *   THE MONEY  — what rewards cost. Four figures that must never be added
+ *                together: issued, redeemed, still owed, unpublished.
  *
- *   THE MONEY   — what rewards cost. Four figures that must never be added
- *                 together: what was issued, what was redeemed, what is still
- *                 owed, and what was actually spent. A ₦2,000 voucher nobody
- *                 uses costs ₦0 — but it is still a liability until it expires.
- *
- * Grades are MONTHLY. There is no current tier, no ladder and no streak: those
- * were withdrawn, along with the lifetime milestones that fed them.
+ * Grades are MONTHLY. There is no current tier and no streak: those were
+ * withdrawn along with the lifetime milestones that fed them.
  */
-const naira = (v: any) => '₦' + Number(v || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 });
-const thisMonth = () => new Date().toISOString().slice(0, 7);
 
-// The design system's own pill vocabulary — no invented tone names.
-type PillTone = 'flame' | 'cocoa' | 'green' | 'amber' | 'red' | 'outline' | 'blue';
-const TONE: Record<string, PillTone> = {
+// The design system's tone vocabulary, keyed by the grade names in the database.
+const TONE: Record<string, 'flame' | 'green' | 'blue' | 'amber' | 'outline'> = {
   exceptional: 'flame',
   strong_impact: 'green',
   active: 'blue',
@@ -40,13 +39,21 @@ const TONE: Record<string, PillTone> = {
   none: 'outline',
 };
 
-const LEVEL_ORDER = ['exceptional', 'strong_impact', 'active', 'starter', 'none'];
+const PACKAGE_LINE: Record<string, string> = {
+  starter: '250 HP · 1 side · ₦500 meal',
+  active: '500 HP · 2 sides · ₦1,000 meal',
+  strong_impact: '1,000 HP · 2 sides · ₦1,500 meal',
+  exceptional: '1,500 HP · 3 sides · ₦2,000 meal',
+};
+
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const naira2 = (v: any) => '₦' + Number(v || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AdminRewards() {
   const { user } = useHolyGrill();
   const canDecide = ['admin', 'super_admin'].includes(user?.role);
   const [month, setMonth] = useState(thisMonth());
-  const [tab, setTab] = useState<'month' | 'costs'>('month');
+  const [tab, setTab] = useState('month');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [levels, setLevels] = useState<Record<string, string>>({});
@@ -66,25 +73,24 @@ export default function AdminRewards() {
   const load = useCallback(async () => {
     const mine = ++version.current;
     setLoading(true); setLoadError(false);
-    try {
-      const [levelRes, viewRes, ledgerRes, queueRes, itemRes] = await Promise.all([
-        liveApi.ambassadors.listLevels().catch(() => ({ labels: {} })),
-        liveApi.ambassadors.monthlyView(month).catch(() => null),
-        liveApi.admin.rewardLedger({ month }).catch(() => null),
-        liveApi.admin.teamRewardQueue({ month }).catch(() => []),
-        liveApi.admin.getFreeSideItemsAdmin().catch(() => []),
-      ]);
-      if (mine !== version.current) return;
-      setLevels(levelRes?.labels || {});
-      setView(viewRes);
-      setLedger(ledgerRes);
-      setQueue(queueRes || []);
-      setItems(Array.isArray(itemRes) ? itemRes : []);
-    } catch (e: any) {
-      if (mine === version.current) { setLoadError(true); toast({ title: e.message, variant: 'destructive' }); }
-    } finally {
-      if (mine === version.current) setLoading(false);
-    }
+    const [levelRes, viewRes, ledgerRes, queueRes, itemRes] = await Promise.allSettled([
+      liveApi.ambassadors.listLevels(),
+      liveApi.ambassadors.monthlyView(month),
+      liveApi.admin.rewardLedger({ month }),
+      liveApi.admin.teamRewardQueue({ month }),
+      liveApi.admin.getFreeSideItemsAdmin(),
+    ]);
+    if (mine !== version.current) return;
+    if (levelRes.status === 'fulfilled') setLevels((levelRes.value as any)?.labels || {});
+    setView(viewRes.status === 'fulfilled' ? viewRes.value : null);
+    const l = ledgerRes.status === 'fulfilled' ? body(ledgerRes.value) : null;
+    setLedger(l);
+    setQueue(queueRes.status === 'fulfilled' ? (queueRes.value as any[]) || [] : []);
+    const it = itemRes.status === 'fulfilled' ? itemRes.value : [];
+    setItems(Array.isArray(it) ? it : []);
+    // The roster is the thing this screen is for; if only it failed, say so.
+    if (viewRes.status === 'rejected' && ledgerRes.status === 'rejected') setLoadError(true);
+    setLoading(false);
   }, [month]);
 
   useEffect(() => { void load(); return () => { version.current += 1; }; }, [load]);
@@ -97,14 +103,6 @@ export default function AdminRewards() {
     finally { lock.current = false; setBusy(null); }
   };
 
-  /**
-   * Grade the month AND pay it.
-   *
-   * One button, because these are one decision. The rewards it grants are
-   * fixed-rule: the package for each grade, plus the recorded video milestone.
-   * Recognition is still a separate, named act. Safe to press twice — a second
-   * run pays nobody twice.
-   */
   const gradeMonth = async () => {
     if (!window.confirm(
       `Grade ${month} and issue the standard rewards?\n\n` +
@@ -116,30 +114,25 @@ export default function AdminRewards() {
       const scored = res?.grading?.graded ?? 0;
       const issued = res?.grading?.issued ?? 0;
       toast({
-        title: `${scored} ambassador(s) graded, ${issued} reward(s) issued`,
+        title: `${scored} graded, ${issued} reward${issued === 1 ? '' : 's'} issued`,
         description: issued === 0
-          ? 'Nothing new to issue — this month had already been paid, or nothing had been earned yet.'
-          : 'Awarded by the rules, not by hand. Nobody can forget a package this way.',
+          ? 'Nothing new — this month had already been paid, or nothing was earned yet.'
+          : 'Awarded by the rules, not by hand.',
       });
       await load();
     } catch (e: any) {
       toast({ title: e.message, variant: 'destructive' });
-    } finally {
-      setGrading(false);
-    }
+    } finally { setGrading(false); }
   };
 
-  const prepare = () => guard('prepare', () => liveApi.admin.prepareTeamRewards({ month }), 'Team rewards prepared');
-
   const decide = (row: any, approve: boolean) => {
-    const label = row.name || 'this member';
     const hasCash = Number(row.cash_amount) > 0;
     const note = window.prompt(
       approve
-        ? `Approve ${row.hp_amount} HP, ${row.free_side_credits} credit(s) and ${naira(row.meal_value)} for ${label}?` +
-          (hasCash ? `\n\nPlus ${naira(row.cash_amount)} in cash, which is paid by hand after this.` : '') +
+        ? `Approve ${row.hp_amount} HP, ${row.free_side_credits} credit(s) and ${formatNaira(row.meal_value)} for ${row.name || 'this member'}?` +
+          (hasCash ? `\n\nPlus ${formatNaira(row.cash_amount)} cash, paid by hand afterwards.` : '') +
           `\n\nNote (recorded with your name):`
-        : `Decline the reward for ${label}?\n\nReason (kept on the record):`,
+        : `Decline the reward for ${row.name || 'this member'}?\n\nReason (kept on the record):`,
       '');
     if (note === null) return;
     void guard(`decide-${row.id}`,
@@ -149,15 +142,6 @@ export default function AdminRewards() {
       approve ? 'Reward issued and recorded' : 'Proposal declined');
   };
 
-  /**
-   * Save one side's ingredient cost.
-   *
-   * One value per side, entered here and kept on the item. When a credit is
-   * redeemed the ledger reads this saved figure - it is never re-derived from
-   * the menu, so a price change tomorrow cannot rewrite what last month cost.
-   * Blank clears it back to "not yet costed", which the report shows as a gap
-   * rather than a reassuring zero.
-   */
   const saveCost = async (item: any) => {
     const raw = costDraft[item.id];
     if (raw === undefined) return;
@@ -171,15 +155,11 @@ export default function AdminRewards() {
       await liveApi.admin.updateFreeSideItem(item.id, { ingredient_cost: value });
       setItems(rows => rows.map(r => (r.id === item.id ? { ...r, ingredient_cost: value } : r)));
       setCostDraft(d => { const next = { ...d }; delete next[item.id]; return next; });
-      toast({ title: value === null ? 'Cost cleared' : `Ingredient cost saved — ${naira(value)}` });
+      toast({ title: value === null ? 'Cost cleared' : `Saved — ${formatNaira(value)} per side` });
     } catch (e: any) {
       toast({ title: e.message, variant: 'destructive' });
-    } finally {
-      setSavingCost(null);
-    }
+    } finally { setSavingCost(null); }
   };
-
-  if (loading) return <StaffPanelSkeleton />;
 
   const report = ledger?.report || {};
   const categories = report.categories || {};
@@ -190,131 +170,131 @@ export default function AdminRewards() {
   const decided = queue.filter(r => r.status !== 'proposed');
   const rows = view?.ambassadors || [];
   const graded = rows.filter((r: any) => r.graded);
-  const label = (k: string) => levels[k] || k.replace('_', ' ');
+  const label = (k: string) => levels[k] || (k || 'none').replace(/_/g, ' ');
 
-  // Issued vs redeemed vs outstanding vs spent. Four numbers that answer four
-  // different questions, and that must never be collapsed into one "total".
-  const issuedNaira = categories && Object.keys(categories).length
-    ? Object.values(categories).reduce((s: number, c: any) => s + Number(c.committed_naira || 0), 0)
+  const issuedNaira = Object.keys(categories).length
+    ? Object.values(categories).reduce((s: number, c: any) => s + Number(c?.committed_naira || 0), 0)
     : Number(report.committed_naira || 0);
   const spentNaira = Number(report.actual_total_naira ?? report.spend_naira ?? 0);
-  const outstandingNaira = Number(report.unredeemed_commitment_naira || 0);
+  const owedNaira = Number(report.unredeemed_commitment_naira || 0);
+  const hpRate = Number(ledger?.hp_rate || 0.185);
 
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        title={<span className="flex items-center gap-2"><Gift className="w-5 h-5 text-primary" /> Rewards &amp; Performance</span>}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            <input type="month" value={month} onChange={e => setMonth(e.target.value)}
-              className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm" aria-label="Month" />
-            <button onClick={() => void load()} className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted inline-flex items-center gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" /> Refresh
-            </button>
-          </div>
-        }
-      />
-
-      <div className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 w-fit">
-        {([['month', 'This month', TrendingUp], ['costs', 'What it costs', Coins]] as const).map(([id, text, Icon]) => (
-          <button key={id} onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === id ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-            <Icon className="w-4 h-4" /> {text}
+    <div className="space-y-4">
+      {/* ── Controls ──────────────────────────────────────────────────────
+          One card, the way every other section does it: the tab switch and the
+          period on the left, the action on the right. Nothing here restates
+          what the header above already says. */}
+      <Card className="p-3 flex flex-col lg:flex-row gap-2.5 lg:items-center">
+        <Segmented
+          options={[
+            { id: 'month', label: 'This month', icon: TrendingUp },
+            { id: 'costs', label: 'What it costs', icon: Coins },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        <div className="flex items-center gap-2 lg:ml-auto">
+          <input
+            type="month" value={month} onChange={e => setMonth(e.target.value)}
+            aria-label="Programme month"
+            className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40" />
+          <button onClick={() => void load()} disabled={loading}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-xs font-bold hover:bg-primary/10 hover:text-primary active:scale-95 transition shrink-0 disabled:opacity-50">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
-        ))}
-      </div>
+        </div>
+      </Card>
 
-      {loadError && (
-        <Card className="border-destructive/40">
-          <div className="flex items-start gap-3 text-sm">
-            <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
-            <p>This screen could not load. If the reward SQL has not been applied yet this is expected — run
-              <code className="mx-1 rounded bg-muted px-1">migrations/reward-engine/reward-engine-complete.sql</code> first.</p>
-          </div>
+      {loadError ? (
+        <Card>
+          <EmptyState
+            icon={AlertCircle}
+            title="Rewards data unavailable"
+            body="The reward tables could not be read. If the reward SQL has not been applied yet, run migrations/reward-engine/reward-engine-complete.sql first."
+            action={
+              <button onClick={() => void load()}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-white text-xs font-bold active:scale-95 transition">
+                <RefreshCw className="w-3.5 h-3.5" /> Retry
+              </button>
+            }
+          />
         </Card>
-      )}
-
-      {tab === 'month' && (
-        <div className="space-y-6">
+      ) : loading ? (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28" />)}
+          </div>
+          <Skeleton className="h-64" />
+        </>
+      ) : tab === 'month' ? (
+        <>
           {/* ── The month at a glance ─────────────────────────────────── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Graded</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">
-                {graded.length}<span className="text-base text-muted-foreground">/{rows.length}</span>
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">Ambassadors with a score for {month}.</p>
-            </Card>
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Average score</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">
-                {view?.average_score != null ? Number(view.average_score).toFixed(1) : '—'}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">Across everyone graded this month.</p>
-            </Card>
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Sign-ups</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{view?.totals?.signups ?? 0}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{view?.totals?.orders ?? 0} completed orders.</p>
-            </Card>
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Awaiting a decision</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{pending.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Team proposals nobody has approved.</p>
-            </Card>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Graded', value: <>{graded.length}<span className="text-sm text-muted-foreground">/{rows.length}</span></>,
+                sub: `Ambassadors with a score for ${view?.month_name || month}`, icon: Check, iconClass: 'text-success', iconBg: 'bg-success/15' },
+              { label: 'Average score', value: view?.average_score != null ? Number(view.average_score).toFixed(1) : '—',
+                sub: 'Across everyone graded', icon: Flame, iconClass: 'text-primary', iconBg: 'bg-primary/10' },
+              { label: 'Sign-ups', value: view?.totals?.signups ?? 0,
+                sub: `${view?.totals?.orders ?? 0} completed orders`, icon: TrendingUp, iconClass: 'text-info', iconBg: 'bg-info/10' },
+              { label: 'Awaiting a decision', value: pending.length,
+                sub: 'Team proposals not yet approved', icon: ShieldCheck, iconClass: 'text-accent-foreground', iconBg: 'bg-accent/25' },
+            ].map((m, i) => (
+              <motion.div key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.3 }}>
+                <StatTile {...m} />
+              </motion.div>
+            ))}
           </div>
 
-          {/* ── The month's roster ────────────────────────────────────── */}
-          <Card>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-display text-lg">Ambassador grades — {view?.month_name || month}</h3>
-                <p className="text-sm text-muted-foreground max-w-2xl">
-                  A grade describes one month. It is not a rank and it does not carry over.
-                  Grading also issues the standard package, so an ambassador's rewards appear
-                  the moment their month is measured.
-                </p>
-              </div>
-              {canDecide && (
+          {/* ── The roster ─────────────────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle
+              icon={Gift}
+              title={`Ambassador grades — ${view?.month_name || month}`}
+              sub="A grade describes one month. It is not a rank and does not carry over."
+              right={canDecide ? (
                 <button onClick={gradeMonth} disabled={grading}
-                  className="rounded-full bg-gradient-cta px-4 py-2 text-sm font-medium text-white disabled:opacity-60 inline-flex items-center gap-1.5 shrink-0">
-                  {grading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Flame className="w-4 h-4" />}
-                  Grade &amp; pay {month}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-cta text-white text-xs font-bold shadow-glow active:scale-95 transition disabled:opacity-60 shrink-0">
+                  {grading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Flame className="w-3.5 h-3.5" />}
+                  Grade &amp; pay
                 </button>
-              )}
-            </div>
+              ) : null}
+            />
 
             {rows.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                No ambassador has a review for {month} yet. Reviews are created from the
-                Monthly Reviews screen, then graded here.
-              </p>
+              <EmptyState
+                icon={Gift}
+                title={`No reviews for ${view?.month_name || month}`}
+                body="Reviews are created on the Monthly Reviews screen, then graded here."
+              />
             ) : (
               <>
-                {/* Cards below md: a five-column table at 390px is unreadable. */}
-                <div className="mt-4 space-y-2 md:hidden">
+                {/* Cards below md. A six-column table at 390px is unreadable. */}
+                <div className="space-y-2 md:hidden">
                   {rows.map((r: any) => (
                     <div key={r.ambassador_id} className="rounded-xl border border-border/70 p-3">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-medium min-w-0 break-words">{r.name}</span>
+                        <span className="font-bold text-sm min-w-0 break-words">{r.name}</span>
                         <Pill tone={TONE[r.level] || 'outline'}>{label(r.level)}</Pill>
                       </div>
-                      <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
                         <div><span className="text-muted-foreground">Score</span>
-                          <p className="tabular-nums font-medium">{r.graded ? Number(r.score).toFixed(0) : '—'}</p></div>
+                          <p className="tabular-nums font-bold">{r.graded ? Number(r.score).toFixed(0) : '—'}</p></div>
                         <div><span className="text-muted-foreground">Sign-ups</span>
-                          <p className="tabular-nums font-medium">{r.signups}</p></div>
+                          <p className="tabular-nums font-bold">{r.signups}</p></div>
                         <div><span className="text-muted-foreground">Shares</span>
-                          <p className="tabular-nums font-medium">{r.shared_count}/{r.assigned_count}</p></div>
+                          <p className="tabular-nums font-bold">{r.shared_count}/{r.assigned_count}</p></div>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-4 hidden overflow-x-auto md:block">
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <tr className="border-b border-border">
+                    <thead>
+                      <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                         <th className="py-2 pr-3">Ambassador</th>
                         <th className="py-2 pr-3 text-right">Score</th>
                         <th className="py-2 pr-3">Grade</th>
@@ -326,10 +306,9 @@ export default function AdminRewards() {
                     <tbody>
                       {rows.map((r: any) => (
                         <tr key={r.ambassador_id} className="border-b border-border/60 last:border-0">
-                          <td className="py-2.5 pr-3 font-medium">{r.name}</td>
+                          <td className="py-2.5 pr-3 font-bold text-foreground">{r.name}</td>
                           <td className="py-2.5 pr-3 text-right tabular-nums">
-                            {r.graded
-                              ? <>{Number(r.score).toFixed(0)}<span className="text-muted-foreground">/100</span></>
+                            {r.graded ? <>{Number(r.score).toFixed(0)}<span className="text-muted-foreground">/100</span></>
                               : <span className="text-muted-foreground">not graded</span>}
                           </td>
                           <td className="py-2.5 pr-3"><Pill tone={TONE[r.level] || 'outline'}>{label(r.level)}</Pill></td>
@@ -343,69 +322,63 @@ export default function AdminRewards() {
                 </div>
               </>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">{view?.basis}</p>
+            {view?.basis && <p className="mt-3 text-[11px] text-muted-foreground">{view.basis}</p>}
           </Card>
 
-          {/* ── Team rewards ──────────────────────────────────────────── */}
-          <Card>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-display text-lg">Team rewards</h3>
-                <p className="text-sm text-muted-foreground max-w-2xl">
-                  Prepared from the team workspace's own KPIs. Nothing is paid until somebody here approves it,
-                  and cash is separate from HP, meal discounts and side credits — it never converts into them.
-                </p>
-              </div>
-              {canDecide && (
-                <button onClick={prepare} disabled={busy === 'prepare'}
-                  className="rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60 inline-flex items-center gap-1.5 shrink-0">
+          {/* ── Team rewards ───────────────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle
+              icon={ShieldCheck}
+              title="Team rewards"
+              sub="Prepared from the team workspace KPIs. Nothing is paid until a person approves it."
+              right={canDecide ? (
+                <button onClick={() => void guard('prepare', () => liveApi.admin.prepareTeamRewards({ month }), 'Team rewards prepared')}
+                  disabled={busy === 'prepare'}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-xs font-bold hover:bg-primary/10 hover:text-primary active:scale-95 transition shrink-0 disabled:opacity-50">
                   {busy === 'prepare' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
-                  Prepare {month}
+                  Prepare
                 </button>
-              )}
-            </div>
+              ) : null}
+            />
 
             {pending.length === 0 && decided.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">Nothing prepared for this month yet.</p>
+              <EmptyState icon={ShieldCheck} title="Nothing prepared for this month"
+                body="Prepare reads the team workspace and writes proposals. It moves no money." />
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className="space-y-2">
                 {[...pending, ...decided].map(row => (
                   <div key={row.id} className="rounded-xl border border-border/70 p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium break-words">{row.name}</span>
+                          <span className="font-bold text-sm break-words">{row.name}</span>
                           <Pill tone={row.status === 'approved' ? 'green' : row.status === 'declined' ? 'outline' : 'amber'}>
                             {row.status}
                           </Pill>
                           {Number(row.cash_amount) > 0 && (
-                            <Pill tone="blue"><Wallet className="w-3 h-3 mr-1" />cash</Pill>
+                            <Pill tone="blue"><Wallet className="w-3 h-3" />cash</Pill>
                           )}
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground break-words">{row.basis}</p>
-                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                          <span className="font-medium">{row.hp_amount} HP</span>
-                          <span className="text-muted-foreground">{row.free_side_credits} credit(s)</span>
-                          {Number(row.meal_value) > 0 && <span className="text-muted-foreground">{naira(row.meal_value)} meal</span>}
-                          {Number(row.cash_amount) > 0 && (
-                            <span className="font-medium text-foreground">{naira(row.cash_amount)} cash</span>
-                          )}
+                        {row.basis && <p className="mt-0.5 text-[11px] text-muted-foreground break-words">{row.basis}</p>}
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+                          <span className="font-bold tabular-nums">{row.hp_amount} HP</span>
+                          <span className="text-muted-foreground tabular-nums">{row.free_side_credits} credit(s)</span>
+                          {Number(row.meal_value) > 0 && <span className="text-muted-foreground tabular-nums">{formatNaira(row.meal_value)} meal</span>}
+                          {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums">{formatNaira(row.cash_amount)} cash</span>}
                         </div>
                         {Number(row.cash_amount) > 0 && row.status === 'approved' && (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Cash is handed over in person, not by this screen.
-                          </p>
+                          <p className="mt-1 text-[10px] text-muted-foreground">Cash is handed over in person, not by this screen.</p>
                         )}
-                        {row.decision_note && <p className="mt-1 text-xs italic text-muted-foreground break-words">“{row.decision_note}”</p>}
+                        {row.decision_note && <p className="mt-1 text-[11px] italic text-muted-foreground break-words">“{row.decision_note}”</p>}
                       </div>
                       {row.status === 'proposed' && canDecide && (
-                        <div className="flex gap-2 shrink-0">
+                        <div className="flex gap-1.5 shrink-0">
                           <button onClick={() => decide(row, true)} disabled={busy === `decide-${row.id}`}
-                            className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground disabled:opacity-60 inline-flex items-center gap-1">
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-extrabold shadow-glow active:scale-95 transition disabled:opacity-60">
                             {busy === `decide-${row.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Approve
                           </button>
                           <button onClick={() => decide(row, false)} disabled={busy === `decide-${row.id}`}
-                            className="rounded-full border border-border px-3 py-1.5 text-[11px] font-bold hover:bg-muted disabled:opacity-60 inline-flex items-center gap-1">
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-extrabold hover:text-foreground active:scale-95 transition disabled:opacity-60">
                             <X className="w-3 h-3" /> Decline
                           </button>
                         </div>
@@ -417,109 +390,91 @@ export default function AdminRewards() {
             )}
           </Card>
 
-          {/* ── Where the grades come from ────────────────────────────── */}
-          <Card>
-            <h3 className="font-display text-lg">How a grade becomes money</h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-start">
-              {LEVEL_ORDER.filter(l => l !== 'none').map(lv => (
-                <div key={lv} className="rounded-xl border border-border/70 p-3">
+          {/* ── What a grade is worth ──────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle icon={Coins} title="What a grade is worth"
+              sub="Set in the settings rulebook, so amounts change without a deploy. Nobody types a value per person." />
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {Object.entries(PACKAGE_LINE).map(([lv, line]) => (
+                <div key={lv} className="rounded-xl bg-secondary/60 p-3">
                   <Pill tone={TONE[lv] || 'outline'}>{label(lv)}</Pill>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {lv === 'starter' && '250 HP · 1 free side · ₦500 meal'}
-                    {lv === 'active' && '500 HP · 2 free sides · ₦1,000 meal'}
-                    {lv === 'strong_impact' && '1,000 HP · 2 free sides · ₦1,500 meal'}
-                    {lv === 'exceptional' && '1,500 HP · 3 free sides · ₦2,000 meal'}
-                  </p>
+                  <p className="mt-1.5 text-[11px] font-semibold text-foreground/80 tabular-nums">{line}</p>
                 </div>
               ))}
             </div>
-            <div className="mt-3 flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-              <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              <p>
-                A grade of <span className="font-medium text-foreground">No standard reward</span> (0–19) still records the
-                score and the grade. It issues no package — but an admin may still grant appreciation by hand, with a reason.
-                Package amounts live in the settings rulebook, so they can change without a deploy.
-              </p>
-            </div>
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              A grade of <span className="font-bold text-foreground">{label('none')}</span> (0–19) records the score and
+              issues no package. An admin may still grant appreciation by hand, with a reason.
+            </p>
           </Card>
-        </div>
-      )}
-
-      {tab === 'costs' && (
-        <div className="space-y-6">
-          {/* ── Four figures, four different questions ────────────────── */}
-          <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 items-start">
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Issued this month</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{naira(issuedNaira)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">What the rules granted. A promise, dated.</p>
-            </Card>
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Redeemed</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{naira(spentNaira)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Money and stock that genuinely moved.</p>
-            </Card>
-            <Card>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Still owed</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{naira(outstandingNaira)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Live liability. A voucher nobody uses costs ₦0 — but it is owed until it expires.
-              </p>
-            </Card>
-            <Card className={uncosted.length > 0 ? 'border-amber-500/40' : ''}>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Not yet priced</p>
-              <p className="mt-1 font-display text-2xl tabular-nums">{uncosted.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Free sides with no ingredient cost entered.</p>
-            </Card>
+        </>
+      ) : (
+        <>
+          {/* ── The money, as four separate questions ─────────────────── */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Issued this month', value: formatNaira(issuedNaira), sub: 'What the rules granted. A promise, dated.',
+                icon: Receipt, iconClass: 'text-primary', iconBg: 'bg-primary/10' },
+              { label: 'Redeemed', value: formatNaira(spentNaira), sub: 'Money and stock that genuinely moved.',
+                icon: CircleDollarSign, iconClass: 'text-success', iconBg: 'bg-success/15' },
+              { label: 'Still owed', value: formatNaira(owedNaira), sub: 'Live liability. A voucher nobody uses costs nothing — until it expires.',
+                icon: Wallet, iconClass: 'text-accent-foreground', iconBg: 'bg-accent/25' },
+              { label: 'Not yet priced', value: uncosted.length, sub: 'Free sides with no ingredient cost entered.',
+                icon: AlertCircle, iconClass: 'text-destructive', iconBg: 'bg-destructive/10' },
+            ].map((m, i) => (
+              <motion.div key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.3 }}>
+                <StatTile {...m} />
+              </motion.div>
+            ))}
           </div>
 
-          {/* ── The arithmetic, shown honestly ────────────────────────── */}
-          <Card>
-            <h3 className="font-display text-lg flex items-center gap-2"><Receipt className="w-4 h-4 text-primary" /> The arithmetic</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Outstanding is not spend. Issued is not spend either. Only the middle line is money that left the business.
-            </p>
-            <div className="mt-3 space-y-1.5 text-sm max-w-md">
-              <div className="flex justify-between gap-4 border-b border-border/50 py-1.5">
-                <span className="text-muted-foreground">Issued</span>
-                <span className="tabular-nums">{naira(issuedNaira)}</span>
+          {/* ── The arithmetic, plainly ───────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle icon={Receipt} title="The arithmetic"
+              sub="Outstanding is not spend. Issued is not spend either. One line here is money that left the business." />
+            <div className="space-y-1.5 text-sm max-w-md">
+              <div className="flex justify-between gap-4 border-b border-border/60 py-1.5">
+                <span className="text-muted-foreground text-xs font-bold">Issued</span>
+                <span className="tabular-nums">{naira2(issuedNaira)}</span>
               </div>
-              <div className="flex justify-between gap-4 border-b border-border/50 py-1.5">
-                <span className="text-muted-foreground">− Still owed</span>
-                <span className="tabular-nums">{naira(outstandingNaira)}</span>
+              <div className="flex justify-between gap-4 border-b border-border/60 py-1.5">
+                <span className="text-muted-foreground text-xs font-bold">− Still owed</span>
+                <span className="tabular-nums">{naira2(owedNaira)}</span>
               </div>
-              <div className="flex justify-between gap-4 py-1.5 font-medium">
-                <span>= Redeemed</span>
-                <span className="tabular-nums">{naira(spentNaira)}</span>
+              <div className="flex justify-between gap-4 py-1.5">
+                <span className="text-xs font-extrabold text-foreground">= Redeemed</span>
+                <span className="tabular-nums font-extrabold text-foreground">{naira2(spentNaira)}</span>
               </div>
             </div>
           </Card>
 
-          {/* ── By category, with provenance ──────────────────────────── */}
-          <Card>
-            <h3 className="font-display text-lg">By category</h3>
-            <div className="mt-3 overflow-x-auto">
+          {/* ── By category ───────────────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle icon={Coins} title="By category" sub="Per reward type: issued, redeemed, still owed, and rows nobody has priced." />
+            <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr className="border-b border-border">
+                <thead>
+                  <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                     <th className="py-2 pr-3">Category</th>
                     <th className="py-2 pr-3 text-right">Issued</th>
                     <th className="py-2 pr-3 text-right">Redeemed</th>
-                    <th className="py-2 pr-3 text-right">Still owed</th>
+                    <th className="py-2 pr-3 text-right whitespace-nowrap">Still owed</th>
                     <th className="py-2 text-right">Unpriced</th>
                   </tr>
                 </thead>
                 <tbody>
                   {['hp', 'free_side', 'meal_discount', 'cash'].map(key => {
                     const c = categories[key] || {};
-                    const has = c.committed_naira != null || c.actual_naira != null;
                     return (
                       <tr key={key} className="border-b border-border/60 last:border-0">
-                        <td className="py-2.5 pr-3 capitalize">{key.replace('_', ' ')}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums text-muted-foreground">{naira(c.committed_naira)}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums">{naira(c.actual_naira)}</td>
+                        <td className="py-2.5 pr-3 font-bold capitalize text-foreground">{key.replace(/_/g, ' ')}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums text-muted-foreground">{formatNaira(c.committed_naira)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums">{formatNaira(c.actual_naira)}</td>
                         <td className="py-2.5 pr-3 text-right tabular-nums">
-                          {has ? naira(Number(c.committed_naira || 0) - Number(c.actual_naira || 0)) : '—'}
+                          {Number(c.committed_naira || 0) - Number(c.actual_naira || 0) > 0
+                            ? formatNaira(Number(c.committed_naira || 0) - Number(c.actual_naira || 0))
+                            : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="py-2.5 text-right tabular-nums">
                           {Number(c.uncosted_rows || 0) > 0
@@ -532,100 +487,41 @@ export default function AdminRewards() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              HP is costed at {naira(ledger?.hp_rate || 0.185)} per point. Free sides at ingredient cost only — never menu price.
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              HP is costed at {naira2(hpRate)} per point. Free sides at ingredient cost only, never menu price.
               Cash is paid by hand and never converts into HP, meal discounts or side credits.
             </p>
           </Card>
 
-          {/* ── Provenance: every cost says where it came from ────────── */}
-          <Card>
-            <h3 className="font-display text-lg">Where each cost came from</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Every line names its origin, the record behind it, and the basis it was priced on.
-              A cost nobody can trace is a cost nobody can defend.
-            </p>
-            {entries.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">No ledger rows for {month}.</p>
-            ) : (
-              <>
-                <div className="mt-3 space-y-2 md:hidden">
-                  {entries.slice(0, 40).map((e: any) => (
-                    <div key={e.id} className="rounded-xl border border-border/70 p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-medium capitalize break-words">{String(e.category || '').replace('_', ' ')}</span>
-                        <span className="tabular-nums shrink-0">{naira(e.amount_naira)}</span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground break-words">
-                        {e.origin || '—'} · {e.basis || '—'}
-                        {e.reference_table ? ` · ${e.reference_table}` : ''}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 hidden overflow-x-auto md:block">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <tr className="border-b border-border">
-                        <th className="py-2 pr-3">Category</th>
-                        <th className="py-2 pr-3">Origin</th>
-                        <th className="py-2 pr-3">Basis</th>
-                        <th className="py-2 pr-3">Record</th>
-                        <th className="py-2 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {entries.slice(0, 100).map((e: any) => (
-                        <tr key={e.id} className="border-b border-border/60 last:border-0">
-                          <td className="py-2 pr-3 capitalize">{String(e.category || '').replace('_', ' ')}</td>
-                          <td className="py-2 pr-3 text-muted-foreground">{e.origin || '—'}</td>
-                          <td className="py-2 pr-3 text-muted-foreground">{e.basis || '—'}</td>
-                          <td className="py-2 pr-3 text-xs text-muted-foreground">
-                            {e.reference_table ? `${e.reference_table}${e.reference_id ? ' · ' + String(e.reference_id).slice(0, 8) : ''}` : '—'}
-                          </td>
-                          <td className="py-2 text-right tabular-nums">{naira(e.amount_naira)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </Card>
-
-          {/* ── Ingredient costs: the one place a side is priced ──────── */}
-          <Card>
-            <h3 className="font-display text-lg">Free-side ingredient costs</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              What each side costs to make — not what it sells for. One value per side, kept on the item.
-              Entered here once; every redemption after that is priced from it, so last month's figure
-              cannot change when a price moves.
-            </p>
+          {/* ── Ingredient costs ──────────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle icon={Gift} title="Free-side ingredient costs"
+              sub="What each side costs to make. One value per side; every redemption after it is priced from this." />
             {items.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">No free-side items are set up yet.</p>
+              <EmptyState icon={Gift} title="No free-side items"
+                body="Items are set up under Stores & teams, then costed here." />
             ) : (
               <>
-                <div className="mt-4 space-y-2 md:hidden">
+                <div className="space-y-2 md:hidden">
                   {items.map((it: any) => {
                     const draft = costDraft[it.id];
                     return (
                       <div key={it.id} className="rounded-xl border border-border/70 p-3">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-medium min-w-0 break-words">{it.name}</span>
+                          <span className="font-bold text-sm min-w-0 break-words">{it.name}</span>
                           {it.ingredient_cost == null
-                            ? <Pill tone="amber">not priced</Pill>
-                            : <span className="tabular-nums text-sm shrink-0">{naira(it.ingredient_cost)}</span>}
+                            ? <Pill tone="red">not costed</Pill>
+                            : <span className="tabular-nums text-xs shrink-0 font-bold">{formatNaira(it.ingredient_cost)}</span>}
                         </div>
                         <div className="mt-2 flex items-center gap-2">
-                          <input
-                            type="number" min="0" step="0.01" inputMode="decimal"
+                          <input type="number" min="0" step="0.01" inputMode="decimal"
                             value={draft ?? (it.ingredient_cost == null ? '' : String(it.ingredient_cost))}
                             onChange={e => setCostDraft(d => ({ ...d, [it.id]: e.target.value }))}
                             placeholder="Ingredient cost"
-                            className="flex-1 min-w-0 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm tabular-nums"
+                            className="flex-1 min-w-0 rounded-xl border border-border bg-card px-2.5 py-1.5 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
                             aria-label={`Ingredient cost for ${it.name}`} />
                           <button onClick={() => void saveCost(it)} disabled={savingCost === it.id || draft === undefined}
-                            className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground disabled:opacity-40">
+                            className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40 active:scale-95 transition">
                             {savingCost === it.id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
                           </button>
                         </div>
@@ -634,12 +530,12 @@ export default function AdminRewards() {
                   })}
                 </div>
 
-                <div className="mt-3 hidden overflow-x-auto md:block">
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <tr className="border-b border-border">
+                    <thead>
+                      <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                         <th className="py-2 pr-3">Side</th>
-                        <th className="py-2 pr-3 text-right">Current cost</th>
+                        <th className="py-2 pr-3 text-right whitespace-nowrap">Current cost</th>
                         <th className="py-2 text-right">Set ingredient cost</th>
                       </tr>
                     </thead>
@@ -648,23 +544,20 @@ export default function AdminRewards() {
                         const draft = costDraft[it.id];
                         return (
                           <tr key={it.id} className="border-b border-border/60 last:border-0">
-                            <td className="py-2.5 pr-3 font-medium">{it.name}</td>
+                            <td className="py-2.5 pr-3 font-bold text-foreground">{it.name}</td>
                             <td className="py-2.5 pr-3 text-right tabular-nums">
-                              {it.ingredient_cost == null
-                                ? <Pill tone="amber">not priced</Pill>
-                                : naira(it.ingredient_cost)}
+                              {it.ingredient_cost == null ? <Pill tone="red">not costed</Pill> : formatNaira(it.ingredient_cost)}
                             </td>
                             <td className="py-2.5">
                               <div className="flex items-center justify-end gap-2">
-                                <input
-                                  type="number" min="0" step="0.01" inputMode="decimal"
+                                <input type="number" min="0" step="0.01" inputMode="decimal"
                                   value={draft ?? (it.ingredient_cost == null ? '' : String(it.ingredient_cost))}
                                   onChange={e => setCostDraft(d => ({ ...d, [it.id]: e.target.value }))}
                                   placeholder="—"
-                                  className="w-28 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-right tabular-nums"
+                                  className="w-28 rounded-xl border border-border bg-card px-2.5 py-1.5 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
                                   aria-label={`Ingredient cost for ${it.name}`} />
                                 <button onClick={() => void saveCost(it)} disabled={savingCost === it.id || draft === undefined}
-                                  className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground disabled:opacity-40">
+                                  className="rounded-full bg-primary px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40 active:scale-95 transition">
                                   {savingCost === it.id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
                                 </button>
                               </div>
@@ -677,22 +570,72 @@ export default function AdminRewards() {
                 </div>
               </>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              Blank means nobody has costed this side yet. The ledger reports it as a gap instead of
-              counting it as free — an uncosted side is unknown, not cheap.
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Blank means nobody has costed this side yet. The ledger reports it as a gap rather than counting it as free —
+              an uncosted side is unknown, not cheap.
             </p>
           </Card>
 
-          {/* ── Gaps ──────────────────────────────────────────────────── */}
+          {/* ── Provenance ────────────────────────────────────────────── */}
+          <Card className="p-5">
+            <SectionTitle icon={Receipt} title="Where each cost came from"
+              sub="Every line names its origin, the record behind it and the basis it was priced on." />
+            {entries.length === 0 ? (
+              <EmptyState icon={Receipt} title={`No ledger rows for ${month}`}
+                body="Rows appear as rewards are issued and redeemed." />
+            ) : (
+              <>
+                <div className="space-y-2 md:hidden">
+                  {entries.slice(0, 40).map((e: any) => (
+                    <div key={e.id} className="rounded-xl border border-border/70 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-sm capitalize break-words">{String(e.category || '').replace(/_/g, ' ')}</span>
+                        <span className="tabular-nums text-xs font-bold shrink-0">{formatNaira(e.amount_naira)}</span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground break-words">
+                        {e.origin || '—'} · {e.basis || '—'}{e.reference_table ? ` · ${e.reference_table}` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
+                        <th className="py-2 pr-3">Category</th>
+                        <th className="py-2 pr-3">Origin</th>
+                        <th className="py-2 pr-3">Basis</th>
+                        <th className="py-2 pr-3">Record</th>
+                        <th className="py-2 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.slice(0, 100).map((e: any) => (
+                        <tr key={e.id} className="border-b border-border/60 last:border-0">
+                          <td className="py-2 pr-3 capitalize font-bold text-foreground">{String(e.category || '').replace(/_/g, ' ')}</td>
+                          <td className="py-2 pr-3 text-muted-foreground">{e.origin || '—'}</td>
+                          <td className="py-2 pr-3 text-muted-foreground">{e.basis || '—'}</td>
+                          <td className="py-2 pr-3 text-[11px] text-muted-foreground">
+                            {e.reference_table ? `${e.reference_table}${e.reference_id ? ' · ' + String(e.reference_id).slice(0, 8) : ''}` : '—'}
+                          </td>
+                          <td className="py-2 text-right tabular-nums">{formatNaira(e.amount_naira)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </Card>
+
+          {/* ── Gaps ─────────────────────────────────────────────────── */}
           {(outstanding.length > 0 || uncosted.length > 0) && (
-            <Card>
-              <h3 className="font-display text-lg flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-500" /> Needs attention
-              </h3>
+            <Card className="p-5">
+              <SectionTitle icon={AlertCircle} title="Needs attention" sub="Handed out and not yet used, and sides nobody has priced." />
               {uncosted.length > 0 && (
-                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                  <p className="text-sm font-medium break-words">{uncosted.length} free side(s) have no ingredient cost</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground break-words">
+                <div className="rounded-xl border border-accent/40 bg-accent/10 p-3">
+                  <p className="text-sm font-bold break-words">{uncosted.length} free side(s) have no ingredient cost</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground break-words">
                     Until they are costed, the free-side figure understates what the programme really costs.
                     {' '}{uncosted.slice(0, 6).map((i: any) => i.name).join(', ')}{uncosted.length > 6 ? '…' : ''}
                   </p>
@@ -700,12 +643,12 @@ export default function AdminRewards() {
               )}
               {outstanding.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-sm font-medium">Handed out and not yet used</p>
-                  <ul className="mt-2 space-y-1 text-sm">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">Handed out, not yet used</p>
+                  <ul className="mt-1.5 space-y-1">
                     {outstanding.slice(0, 12).map((o: any) => (
-                      <li key={`${o.kind}-${o.reference_id}`} className="flex justify-between gap-3 border-b border-border/50 py-1 last:border-0">
-                        <span className="capitalize text-muted-foreground break-words">{o.kind.replace('_', ' ')} · {o.label || '—'}</span>
-                        <span className="tabular-nums shrink-0">{o.units} unit(s){Number(o.committed_naira) > 0 && ` · ${naira(o.committed_naira)}`}</span>
+                      <li key={`${o.kind}-${o.reference_id}`} className="flex justify-between gap-3 border-b border-border/50 py-1 last:border-0 text-[11px]">
+                        <span className="capitalize text-muted-foreground break-words">{o.kind.replace(/_/g, ' ')} · {o.label || '—'}</span>
+                        <span className="tabular-nums shrink-0">{o.units} unit(s){Number(o.committed_naira) > 0 && ` · ${formatNaira(o.committed_naira)}`}</span>
                       </li>
                     ))}
                   </ul>
@@ -713,7 +656,7 @@ export default function AdminRewards() {
               )}
             </Card>
           )}
-        </div>
+        </>
       )}
     </div>
   );

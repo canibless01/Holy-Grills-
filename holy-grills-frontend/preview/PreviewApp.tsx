@@ -4,7 +4,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BarChart3,
   CalendarDays, Check, CircleDollarSign, ClipboardCheck, Coins, Download,
   Flame, Gift, LayoutGrid, MessageSquare, Pencil, Receipt, Search, Share2,
-  Sparkles, Trophy, Users, Video, Wallet, X,
+  RefreshCw, Sparkles, Trophy, Users, Video, Wallet, X,
 } from 'lucide-react';
 import {
   Card, Pill, SectionTitle, Segmented, StatTile, EmptyState,
@@ -658,27 +658,31 @@ function ReportSection() {
 const PIE = ['#E70E0E', '#F2B84B', '#6A1F00'];
 
 function PerformanceSection() {
+  // The tab and the period share ONE compact controls card, the way every other
+  // admin section does it — Segmented on the left, the month on the right. The
+  // section title and description come from the header above, never repeated
+  // here: reprinting them is what made this read as a bolted-on page.
   const [face, setFace] = useState<'money' | 'team'>('money');
-  const t = COST_REPORT.totals;
-  const usedPct = t.committed ? Math.round((t.spent / t.committed) * 100) : 0;
 
   return (
     <>
-      {/* Two faces of the same screen: what the programme costs, and the team
-          reward proposal that feeds it. Both are whole-platform, not
-          ambassador-specific — students draw on free sides too. */}
-      <div className="flex flex-wrap items-center gap-3">
+      <Card className="p-3 flex flex-col lg:flex-row gap-2.5 lg:items-center">
         <Segmented
           value={face}
           onChange={id => setFace(id as 'money' | 'team')}
-          options={[{ id: 'money', label: 'What it costs' }, { id: 'team', label: 'Team rewards' }]}
+          options={[
+            { id: 'money', label: 'What it costs', icon: Coins },
+            { id: 'team', label: 'Team rewards', icon: Users },
+          ]}
         />
-        <span className="text-[11px] font-semibold text-muted-foreground">
-          {face === 'money'
-            ? 'Free sides, HP and meal discounts — every source, and where each cost came from.'
-            : 'The existing team KPIs, aggregated into a proposal an admin approves.'}
-        </span>
-      </div>
+        <div className="flex items-center gap-2 lg:ml-auto">
+          <input type="month" defaultValue={MONTH} aria-label="Programme month"
+            className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40" />
+          <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-xs font-bold hover:bg-primary/10 hover:text-primary active:scale-95 transition shrink-0">
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh
+          </button>
+        </div>
+      </Card>
 
       {face === 'team' ? <TeamSection /> : <MoneyFace />}
     </>
@@ -691,24 +695,27 @@ function MoneyFace() {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Two up on a phone, the way every other admin section tiles its
+          figures. Three full-width cards pushed the first real table a whole
+          screen down. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="relative overflow-hidden p-4">
           <div className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">Committed</div>
-          <div className="font-heading text-2xl font-extrabold tabular-nums">{naira(t.committed)}</div>
+          <div className="font-heading text-xl sm:text-2xl font-extrabold tabular-nums">{naira(t.committed)}</div>
           <div className="mt-0.5 text-[11px] text-muted-foreground">Everything promised. Not money spent.</div>
           <CircleDollarSign className="absolute -bottom-2 -right-2 h-16 w-16 text-secondary" />
         </Card>
         <Card className="border-primary/30 bg-primary/[0.03] p-4">
           <div className="text-[10px] font-extrabold uppercase tracking-wide text-primary">Actually spent</div>
-          <div className="font-heading text-2xl font-extrabold text-primary tabular-nums">{naira(t.spent)}</div>
+          <div className="font-heading text-xl sm:text-2xl font-extrabold text-primary tabular-nums">{naira(t.spent)}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
             <div className="h-full rounded-full bg-primary" style={{ width: `${usedPct}%` }} />
           </div>
-          <div className="mt-1 text-[11px] font-semibold text-muted-foreground">{usedPct}% of what was committed</div>
+          <div className="mt-1 text-[11px] font-semibold text-muted-foreground">{usedPct}% committed</div>
         </Card>
-        <Card className="p-4">
+        <Card className="p-4 col-span-2 sm:col-span-1">
           <div className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">Outstanding</div>
-          <div className="font-heading text-2xl font-extrabold tabular-nums">{naira(t.outstanding)}</div>
+          <div className="font-heading text-xl sm:text-2xl font-extrabold tabular-nums">{naira(t.outstanding)}</div>
           <div className="mt-0.5 text-[11px] text-muted-foreground">Issued, not yet used. May never be used.</div>
         </Card>
       </div>
