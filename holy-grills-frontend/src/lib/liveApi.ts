@@ -725,6 +725,22 @@ const admin = {
   async createAcademicCalendar(body) { return apiClient.post('/admin/academic-calendar', body); },
   async updateAcademicCalendar(id, body) { return apiClient.patch(`/admin/academic-calendar/${id}`, body); },
 
+  // --- Reward ledger (reward engine part 5) ---
+  // The response separates what was promised from what was actually spent:
+  // a voucher nobody redeems costs nothing.
+  async rewardLedger(params = {}) { return apiClient.get('/admin/rewards/ledger', params); },
+  async recordReward(body) { return apiClient.post('/admin/rewards/ledger', body); },
+  async setFreeSideCosts(items) { return apiClient.put('/admin/rewards/free-side-costs', { items }); },
+
+  // --- Team rewards (reward engine part 6): prepare, then a person approves ---
+  async teamRewardQueue(params = {}) {
+    const r = await apiClient.get('/admin/team-rewards', params);
+    return (r && r.proposals) || [];
+  },
+  async prepareTeamRewards(body = {}) { return apiClient.post('/admin/team-rewards/prepare', body); },
+  async approveTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/approve`, body); },
+  async declineTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/decline`, body); },
+
   // --- Users (verified: /admin/users, /admin/users/:id, role/deactivate/activate, hp, wallet, orders) ---
   async getUsers(params = {}) { return unwrap(await apiClient.get('/admin/users', params), 'users'); },
   async getUser(userId) { return apiClient.get(`/admin/users/${userId}`); },
@@ -1594,6 +1610,27 @@ const ambassadors = {
   async listReviews(month?: string) {
     const r = await apiClient.get('/ambassadors/staff/reviews', month ? { month } : {});
     return (r && r.reviews) || [];
+  },
+  // --- Tier ladder (reward engine part 3) ---
+  // The ladder is automatic; a hold is a human override and asks for a reason.
+  async listTiers() { return apiClient.get('/ambassadors/staff/tiers'); },
+  async tierHistory(ambassadorId: string) {
+    const r = await apiClient.get(`/ambassadors/staff/tiers/${ambassadorId}/history`);
+    return (r && r.history) || [];
+  },
+  async setTier(ambassadorId: string, body: { tier: string; note?: string }) {
+    return apiClient.post(`/ambassadors/staff/tiers/${ambassadorId}`, body);
+  },
+  async releaseTier(ambassadorId: string) {
+    return apiClient.post(`/ambassadors/staff/tiers/${ambassadorId}/release`, {});
+  },
+  async evaluateTiers(month?: string) {
+    return apiClient.post('/ambassadors/staff/tiers/evaluate', month ? { month } : {});
+  },
+  // --- Scores for the month ---
+  async listScores(month?: string) {
+    const r = await apiClient.get('/ambassadors/staff/scores', month ? { month } : {});
+    return (r && r.scores) || [];
   },
   async recommend(ambassadorId: string, body) {
     const r = await apiClient.post(`/ambassadors/staff/reviews/${ambassadorId}/recommendation`, body);

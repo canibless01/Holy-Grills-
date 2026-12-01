@@ -86,6 +86,11 @@ export const ADMIN_GROUPS: Array<{ label: string | null; items: AdminSection[] }
       desc: msg('FE_ADMIN_AMBASSADOR_REVIEWS_DESC', 'Activity, recommendations and reward decisions'),
       keywords: ['ambassador', 'review', 'monthly', 'recommendation', 'approve', 'reward', 'grant', 'completion'],
       roles: AMBASSADOR_STAFF_ROLES },
+    { id: 'performance', label: msg('FE_ADMIN_REWARDS_TITLE', 'Rewards & Performance'), icon: Trophy,
+      desc: msg('FE_ADMIN_REWARDS_DESC', 'The ladder, team rewards, and what the programme costs'),
+      keywords: ['reward', 'rewards', 'tier', 'ladder', 'score', 'ledger', 'cost', 'spend', 'commitment',
+                 'team reward', 'voucher', 'side credits', 'appreciation', 'expenditure'],
+      roles: AMBASSADOR_STAFF_ROLES },
   ]},
   { label: 'Config', items: [
     { id: 'stores', label: msg('FE_STORE_SETUP', 'Stores & teams'), icon: Store, desc: msg('FE_STORE_OPERATIONS', 'Store operations'), keywords: ['branch', 'store', 'university', 'pickup', 'team', 'store analytics', 'store sales', 'store revenue'] },

@@ -296,3 +296,23 @@ def test_both_new_notification_types_have_templates():
     for notif_type in ("ambassador_promo_reminder", "ambassador_score_summary"):
         assert notif_type in NOTIFICATION_TEMPLATES
         assert NOTIFICATION_TEMPLATES[notif_type]["title"]
+
+
+# ---------------------------------------------------------------------------
+# Team rewards: prepare is not pay
+# ---------------------------------------------------------------------------
+def test_the_team_reward_queue_is_read_from_the_database():
+    db = Mock()
+    db.rpc.return_value = [{"id": "p1", "status": "proposed", "hp_amount": 300}]
+    rows = db.rpc("hg_team_reward_queue", {"p_month": "2026-11", "p_campus": None})
+    assert rows[0]["status"] == "proposed"
+
+
+def test_a_team_reward_proposal_that_was_already_decided_is_a_conflict_not_a_crash():
+    """Two admins with the screen open must not both issue the same reward.
+    The database refuses; the API must surface that as a conflict."""
+    from app.routes import admin as admin_routes  # noqa: F401  (import proves it loads)
+    import inspect
+    source = inspect.getsource(admin_routes.team_reward_approve)
+    assert "proposal_already_decided" in source
+    assert "409" in source

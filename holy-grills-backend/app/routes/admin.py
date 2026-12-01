@@ -3407,3 +3407,87 @@ def reward_free_side_costs():
             rejected.append({'id': item_id, 'reason': str(exc)})
     return jsonify({'updated': updated, 'rejected': rejected}), 200
 
+
+# ---------------------------------------------------------------------------
+# Team rewards (reward engine part 6): prepare, then a person decides
+#
+# Preparing reads the existing team scoreboard and writes proposals. It moves no
+# money. Approval is the only route that issues anything, and it issues through
+# the same HP / credit / voucher functions as every other award.
+# ---------------------------------------------------------------------------
+@admin_bp.route('/team-rewards', methods=['GET'])
+@require_role('admin')
+def team_reward_queue():
+    import datetime as _dt
+    month = request.args.get('month') or _dt.datetime.now(_dt.timezone.utc).strftime('%Y-%m')
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(request.args.get('campus_id')))
+        rows = get_db().rpc('hg_team_reward_queue', {'p_month': month, 'p_campus': campus})
+        return jsonify({'proposals': rows if isinstance(rows, list) else [], 'month': month}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/prepare', methods=['POST'])
+@require_role('admin')
+def team_reward_prepare():
+    """Propose rewards for a month. Costs nothing; commits nothing."""
+    import datetime as _dt
+    data = request.get_json(silent=True) or {}
+    month = str(data.get('month') or _dt.datetime.now(_dt.timezone.utc).strftime('%Y-%m')).strip()
+    if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', month):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(data.get('campus_id')))
+        result = get_db().rpc('hg_prepare_team_rewards', {
+            'p_month': month, 'p_campus': campus, 'p_actor': g.user_id})
+        return jsonify({'result': result, 'month': month}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/<proposal_id>/approve', methods=['POST'])
+@require_role('admin')
+def team_reward_approve(proposal_id):
+    """The one step that moves money. Refuses a proposal already decided."""
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    try:
+        result = get_db().rpc('hg_approve_team_reward', {
+            'p_proposal': proposal_id, 'p_actor': g.user_id,
+            'p_note': str(data.get('note') or '')[:500],
+            'p_validity_days': int(data.get('validity_days') or 60)})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        # The database refuses a second approval on purpose; surface that as a
+        # clean 409 rather than a 500, because it is a race, not a fault.
+        text = str(exc)
+        if 'proposal_already_decided' in text:
+            return jsonify({'error': 'This reward has already been decided.'}), 409
+        if 'proposal_not_found' in text:
+            return jsonify({'error': 'No reward proposal with that id.'}), 404
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/<proposal_id>/decline', methods=['POST'])
+@require_role('admin')
+def team_reward_decline(proposal_id):
+    """Decline, keeping the proposal on the record rather than deleting it."""
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    try:
+        result = get_db().rpc('hg_decline_team_reward', {
+            'p_proposal': proposal_id, 'p_actor': g.user_id,
+            'p_note': str(data.get('note') or '')[:500]})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        if 'proposal_not_pending' in str(exc):
+            return jsonify({'error': 'This reward has already been decided.'}), 409
+        return db_error_response(exc, 'team_rewards')
+

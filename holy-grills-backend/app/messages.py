@@ -4430,6 +4430,8 @@ class MSG:
     FE_ADMIN_AMBASSADOR_PROMO_DESC          = "Create personalized promotional messages for ambassadors"
     FE_ADMIN_AMBASSADOR_REVIEWS_TITLE       = "Monthly Reviews"
     FE_ADMIN_AMBASSADOR_REVIEWS_DESC        = "Activity, recommendations and reward decisions"
+    FE_ADMIN_REWARDS_TITLE                  = "Rewards & Performance"
+    FE_ADMIN_REWARDS_DESC                   = "The ladder, team rewards, and what the programme costs"
     FE_ADMIN_AMBASSADOR_TAG                 = "Add Ambassador tag"
     FE_ADMIN_AMBASSADOR_UNTAG               = "Remove Ambassador tag"
     FE_ADMIN_AMBASSADOR_TAG_CONFIRM         = "Add the Campus Ambassador tag to this account? They keep their existing student dashboard."

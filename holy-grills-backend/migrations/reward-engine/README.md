@@ -3,7 +3,7 @@
 **Short version: open [`reward-engine-complete.sql`](reward-engine-complete.sql),
 copy the whole thing, paste it into the Supabase SQL editor, run it once.**
 
-That single file is all six parts, in order, with nothing left out. Use it
+That single file is all eight parts, in order, with nothing left out. Use it
 unless you have a reason not to: the Supabase editor often runs only the first
 statement of a multi-statement paste, and the parts build on each other, so a
 partial run leaves a database that looks installed but is not.
@@ -20,7 +20,9 @@ at a time. They are generated from the dated files in `../` by
 | 3 | [`03_tier_movement.sql`](03_tier_movement.sql) | `ambassador_tier_state`, `ambassador_tier_history`, and the evaluation functions: automatic movement, manual hold, release. |
 | 4 | [`04_birthdays_for_everyone.sql`](04_birthdays_for_everyone.sql) | Drops the `role = 'student'` filter everywhere, resolves a campus for campus-less profiles, adds the any-role birthday index. |
 | 5 | [`05_cost_ledger.sql`](05_cost_ledger.sql) | `hg_reward_expenditure`, ingredient cost on `free_side_items`, four capture triggers, and the cost report. |
-| 6 | [`06_grant_history.sql`](06_grant_history.sql) | Backfills every ambassador grant, voucher and free-side credit already issued, marked `origin = 'seed'`, so past months are not blank. Idempotent. |
+| 6 | [`06_team_rewards.sql`](06_team_rewards.sql) | Team rewards: prepare from the team workspace automatically, **a person approves**, and only then is anything issued. A second approval is refused. |
+| 7 | [`07_grant_history.sql`](07_grant_history.sql) | Backfills every ambassador grant, voucher and free-side credit already issued, marked `origin = 'seed'`, so past months are not blank. Idempotent. |
+| 8 | [`08_voucher_extension.sql`](08_voucher_extension.sql) | The vouchers already issued on the old 14-day default. Extends the still-active ones to `created_at + 60`, once each, logged. **Dry-run first.** |
 
 ## One deliberate omission
 
@@ -38,7 +40,9 @@ psql "$DATABASE_URL" -f migrations/reward-engine/02_ambassador_score.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/03_tier_movement.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/04_birthdays_for_everyone.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/05_cost_ledger.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/06_grant_history.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/06_team_rewards.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/07_grant_history.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/08_voucher_extension.sql
 ```
 
 Run them **in that order**. Part 3 needs the thresholds part 2 seeds, and part 4
@@ -79,6 +83,20 @@ ambassador_*, team_memberships, hg_internal.birthday_celebrations):
   reported gap (4 unpriced units), never a reassuring zero; a meal discount
   recorded ₦4,000 commitment on issue and ₦2,000 actual only when a use was
   spent; re-upserting a credit did not double-count.
+
+## The November seed is separate, and generated
+
+November was discretionary, so it is not a migration: it is built from a roster.
+
+```bash
+cp roster.example.csv my-roster.csv     # fill in the real profile ids
+python3 build-november-seed.py my-roster.csv > november-2026-seed.sql
+```
+
+The generated file contains **no HP value** — each award names a tier key
+(`bonus` / `standard` / `entry`) and the amount is read from `system_settings`.
+Every ambassador is guarded against a second award, so running it twice pays
+once. Review the commented ROSTER block at the top before running it.
 
 ## Known gaps, stated plainly
 

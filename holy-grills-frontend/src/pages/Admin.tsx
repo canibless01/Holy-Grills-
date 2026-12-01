@@ -92,6 +92,7 @@ const TITLES = {
   ambassadors: msg('FE_ADMIN_AMBASSADORS_TITLE', 'Campus Ambassadors'),
   ambassadorpromo: msg('FE_ADMIN_AMBASSADOR_PROMO_TITLE', 'Promo Distribution'),
   ambassadorreviews: msg('FE_ADMIN_AMBASSADOR_REVIEWS_TITLE', 'Monthly Reviews'),
+  performance: msg('FE_ADMIN_REWARDS_TITLE', 'Rewards & Performance'),
 };
 
 export default function Admin({ communityWorkspace = false }: { communityWorkspace?: boolean }) {
@@ -168,7 +169,6 @@ export default function Admin({ communityWorkspace = false }: { communityWorkspa
       case 'menu': return <AdminMenu />;
       case 'addons': return <AdminAddons />;
       case 'events': return <AdminEvents />;
-      case 'rewards': return <AdminRewards />;
       case 'marketplace': return <AdminMarketplace />;
       case 'promos': return <AdminPromos />;
       case 'challenges': return <AdminChallenges />;
@@ -197,6 +197,7 @@ export default function Admin({ communityWorkspace = false }: { communityWorkspa
       case 'ambassadors': return <AdminAmbassadors />;
       case 'ambassadorpromo': return <AdminAmbassadorPromo />;
       case 'ambassadorreviews': return <AdminAmbassadorReviews />;
+      case 'performance': return <AdminRewards />;
       default: return <AdminDashboard />;
     }
   };
