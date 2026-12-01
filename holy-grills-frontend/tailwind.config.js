@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
-  content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+  content: ["./index.html", "./preview.html", "./src/**/*.{ts,tsx,js,jsx}", "./preview/**/*.{ts,tsx}"],
   theme: {
     extend: {
       /* ── CORNER-RADIUS — from central --radius-* tokens ──
