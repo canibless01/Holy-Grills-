@@ -259,6 +259,10 @@ _ACTION_URL_PREFIXES = (
     ("gift_campaign", "/rewards"),
     ("first_order_gift", "/rewards"),
     ("ambassador_grant", "/rewards"),
+    # Reward engine: the ladder and the consistency backlog both live on the
+    # ambassador staff screens. A notification with no destination is a dead end.
+    ("ambassador_promo_reminder", "/admin?section=ambassadors"),
+    ("ambassador_score_summary", "/admin?section=ambassadors"),
     ("graduation_hp", "/rewards"),
     ("membership_anniversary", "/rewards"),
     ("milestone_", "/rewards"),

@@ -208,3 +208,91 @@ def test_outstanding_rewards_come_from_the_source_tables():
     kinds = {r["kind"]: r for r in rows}
     assert kinds["meal_discount"]["committed_naira"] == 4000.0
     assert kinds["free_side"]["units"] == 3
+
+
+# ---------------------------------------------------------------------------
+# The daily consistency reminder
+# ---------------------------------------------------------------------------
+class _Chain:
+    def __init__(self, rows):
+        self._rows = rows
+    def select(self, *a, **k): return self
+    def eq(self, *a, **k): return self
+    def in_(self, *a, **k): return self
+    def is_(self, *a, **k): return self
+    def order(self, *a, **k): return self
+    def execute(self): return self._rows
+
+
+def test_a_pending_post_is_what_triggers_the_reminder():
+    """The band is 30 of 100 points and comes from these rows. A post nobody
+    marks costs the ambassador that band for reasons they cannot see."""
+    db = Mock()
+    db.table.return_value = _Chain([
+        {"id": "p1", "ambassador_id": "a1", "campus_id": "c1", "month": "2026-12"}])
+    pending = svc.pending_promo_posts(db, "2026-12")
+    assert len(pending) == 1
+    assert pending[0]["ambassador_id"] == "a1"
+
+
+def test_reminder_recipients_are_campus_staff_plus_platform_admins():
+    db = Mock()
+    db.table.return_value = _Chain([
+        {"id": "admin-campus", "role": "admin", "campus_id": "c1"},
+        {"id": "admin-other", "role": "admin", "campus_id": "c2"},
+        {"id": "cm-campus", "role": "community_manager", "campus_id": "c1"},
+        {"id": "super", "role": "super_admin", "campus_id": None},
+        {"id": "student", "role": "student", "campus_id": "c1"},
+    ])
+    people = svc.promo_reminder_recipients(db, "c1")
+    assert "admin-campus" in people
+    assert "cm-campus" in people
+    assert "super" in people          # platform-wide, told once
+    assert "admin-other" not in people  # another campus's business
+    assert "student" not in people     # not their job
+
+
+def test_the_reminder_is_one_message_per_campus_not_one_per_post(monkeypatch):
+    """A nudge that arrives thirty times a day is one people switch off."""
+    db = Mock()
+    posts = [{"id": f"p{i}", "ambassador_id": f"a{i % 3}", "campus_id": "c1"} for i in range(30)]
+
+    def table(name):
+        if name == "ambassador_promo_assignments":
+            return _Chain(posts)
+        return _Chain([{"id": "admin-1", "role": "admin", "campus_id": "c1"}])
+
+    db.table.side_effect = table
+    sent = []
+    monkeypatch.setattr("app.services.notification_service.send_notification",
+                        lambda *a, **k: sent.append(k))
+    result = svc.send_promo_completion_reminders(db, "2026-12")
+    assert result["pending_posts"] == 30
+    assert len(sent) == 1                      # one message, not thirty
+    assert "30 assigned post(s)" in sent[0]["body"]
+    assert "3 ambassador(s)" in sent[0]["body"]
+
+
+def test_a_campus_with_nobody_to_tell_is_reported_not_crashed(monkeypatch):
+    db = Mock()
+
+    def table(name):
+        if name == "ambassador_promo_assignments":
+            return _Chain([{"id": "p1", "ambassador_id": "a1", "campus_id": "c1"}])
+        return _Chain([])
+
+    db.table.side_effect = table
+    monkeypatch.setattr("app.services.notification_service.send_notification",
+                        lambda *a, **k: pytest.fail("should not send"))
+    result = svc.send_promo_completion_reminders(db, "2026-12")
+    assert result["notified"] == 0
+    assert result["skipped_campuses"] == 1
+
+
+def test_both_new_notification_types_have_templates():
+    """send_notification drops a notification whose type has no template — the
+    reminder would be sent into a void and report success."""
+    from app.services.notification_templates import NOTIFICATION_TEMPLATES
+    for notif_type in ("ambassador_promo_reminder", "ambassador_score_summary"):
+        assert notif_type in NOTIFICATION_TEMPLATES
+        assert NOTIFICATION_TEMPLATES[notif_type]["title"]

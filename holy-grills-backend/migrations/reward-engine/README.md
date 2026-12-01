@@ -3,7 +3,7 @@
 **Short version: open [`reward-engine-complete.sql`](reward-engine-complete.sql),
 copy the whole thing, paste it into the Supabase SQL editor, run it once.**
 
-That single file is all five parts, in order, with nothing left out. Use it
+That single file is all six parts, in order, with nothing left out. Use it
 unless you have a reason not to: the Supabase editor often runs only the first
 statement of a multi-statement paste, and the parts build on each other, so a
 partial run leaves a database that looks installed but is not.
@@ -20,6 +20,7 @@ at a time. They are generated from the dated files in `../` by
 | 3 | [`03_tier_movement.sql`](03_tier_movement.sql) | `ambassador_tier_state`, `ambassador_tier_history`, and the evaluation functions: automatic movement, manual hold, release. |
 | 4 | [`04_birthdays_for_everyone.sql`](04_birthdays_for_everyone.sql) | Drops the `role = 'student'` filter everywhere, resolves a campus for campus-less profiles, adds the any-role birthday index. |
 | 5 | [`05_cost_ledger.sql`](05_cost_ledger.sql) | `hg_reward_expenditure`, ingredient cost on `free_side_items`, four capture triggers, and the cost report. |
+| 6 | [`06_grant_history.sql`](06_grant_history.sql) | Backfills every ambassador grant, voucher and free-side credit already issued, marked `origin = 'seed'`, so past months are not blank. Idempotent. |
 
 ## One deliberate omission
 
@@ -37,6 +38,7 @@ psql "$DATABASE_URL" -f migrations/reward-engine/02_ambassador_score.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/03_tier_movement.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/04_birthdays_for_everyone.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/05_cost_ledger.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/06_grant_history.sql
 ```
 
 Run them **in that order**. Part 3 needs the thresholds part 2 seeds, and part 4

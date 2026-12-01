@@ -14,22 +14,22 @@ MIG = SRC.parent
 
 PARTS = [
     ('20261201090000_reward_engine_section1_meal_discount_prize.sql',
-     '01_meal_vouchers.sql', 'PART 1 of 5  —  Meal vouchers: 60 days, and team members too',
+     '01_meal_vouchers.sql', 'PART 1 of 6  —  Meal vouchers: 60 days, and team members too',
      'The 14-day default expired food rewards before most people could use them.\n'
      '-- Adds recipient_kind so a team member can receive one, and refuses a\n'
      '-- non-team profile instead of treating them as an ambassador.'),
     ('20261201090200_reward_engine_section3_ambassador_score.sql',
-     '02_ambassador_score.sql', 'PART 2 of 5  —  The score: 30 sign-ups + 40 orders + 30 consistency',
+     '02_ambassador_score.sql', 'PART 2 of 6  —  The score: 30 sign-ups + 40 orders + 30 consistency',
      'Proportional inside each band, capped at full marks. Thresholds are settings;\n'
      '-- the weights are policy and stay in code. Writes the score onto the monthly\n'
      '-- review row rather than inventing a second place to look.'),
     ('20261202090000_reward_engine_part3_tier_movement.sql',
-     '03_tier_movement.sql', 'PART 3 of 5  —  The ladder moves on its own',
+     '03_tier_movement.sql', 'PART 3 of 6  —  The ladder moves on its own',
      'Two consecutive months before a tier moves, so nobody flaps. A manual\n'
      '-- override is HELD, never overwritten: the next automatic run records what\n'
      '-- the measurement says and leaves the human decision alone.'),
     ('20261202091000_reward_engine_part4_birthdays_for_everyone.sql',
-     '04_birthdays_for_everyone.sql', 'PART 4 of 5  —  Birthdays for everybody, not just students',
+     '04_birthdays_for_everyone.sql', 'PART 4 of 6  —  Birthdays for everybody, not just students',
      'Drops the role = student filter from the scan, the celebration, the monthly\n'
      '-- report and the same-day miss check. A campus-less profile gets a campus\n'
      '-- through hg_birthday_campus(), so platform staff are celebrated too.\n'
@@ -39,11 +39,17 @@ PARTS = [
      '-- here is the current one, and shipping both would show a reader the old\n'
      '-- student-only filter being silently overridden further down.'),
     ('20261202092000_reward_engine_part5_cost_ledger.sql',
-     '05_cost_ledger.sql', 'PART 5 of 5  —  The ledger: what rewards cost, and what they only cost if used',
+     '05_cost_ledger.sql', 'PART 5 of 6  —  The ledger: what rewards cost, and what they only cost if used',
      'Commitment vs actual, ingredient-only costing for free sides, the HP rate as\n'
      '-- a setting (default ₦0.185/pt), and a report that separates spend from\n'
      '-- promises. Every trigger is wrapped: a ledger problem can never fail an\n'
      '-- order.'),
+    ('20261202093000_reward_engine_part6_grant_history_backfill.sql',
+     '06_grant_history.sql', 'PART 6 of 6  —  What has already been granted',
+     'Parts 1-5 capture from the moment they run, so a report for a past month\n'
+     '-- would read zero. This backfills every ambassador grant, voucher and free\n'
+     '-- side credit already issued, marks it origin = seed so a reconstructed\n'
+     '-- figure can never be mistaken for an observed one, and is idempotent.'),
 ]
 
 for source, copy, *_ in PARTS:

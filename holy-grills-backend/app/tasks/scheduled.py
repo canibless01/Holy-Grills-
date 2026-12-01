@@ -307,6 +307,20 @@ def birthday_hp_awards(self):
     return process_birthdays()
 
 
+@celery_app.task(name="app.tasks.scheduled.ambassador_promo_reminder", bind=True, max_retries=2)
+@with_cron_logging("ambassador-promo-reminder")
+def ambassador_promo_reminder(self):
+    """Daily 09:00 WAT: nudge staff about assigned posts nobody has marked.
+
+    The consistency band is 30 of 100 points and comes straight from these
+    assignments. A post left 'pending' costs the ambassador that band for
+    reasons they cannot see, so the people who can clear it are told.
+    """
+    from app.services.ambassador_service import send_promo_completion_reminders
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    return send_promo_completion_reminders(get_db(), month)
+
+
 @celery_app.task(name="app.tasks.scheduled.ambassador_tier_evaluation", bind=True, max_retries=2)
 @with_cron_logging("ambassador-tier-evaluation")
 def ambassador_tier_evaluation(self):

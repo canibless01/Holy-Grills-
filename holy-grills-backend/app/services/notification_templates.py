@@ -1150,6 +1150,21 @@ NOTIFICATION_TEMPLATES: dict = {
         "include_name": False,   # admin notification
         "channels":     None,
     },
+    "ambassador_promo_reminder": {
+        # Daily nudge to admins and community managers: posts assigned but never
+        # marked seen/shared. Without this the consistency band (30 of the 100)
+        # quietly reads low for everybody and nobody knows why.
+        "title":        MSG.AMBASSADOR_PROMO_REMINDER_TITLE,
+        "body":         MSG.AMBASSADOR_PROMO_REMINDER_BODY,
+        "include_name": False,
+        "channels":     None,
+    },
+    "ambassador_score_summary": {
+        "title":        MSG.AMBASSADOR_SCORE_SUMMARY_TITLE,
+        "body":         MSG.AMBASSADOR_SCORE_SUMMARY_BODY,
+        "include_name": False,
+        "channels":     None,
+    },
     "birthday_report": {
         # Body is dynamically constructed at the call site — title only from MSG.
         # Callers pass body= directly (legacy path) alongside notif_type.

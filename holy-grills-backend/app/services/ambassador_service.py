@@ -647,6 +647,98 @@ def persist_review_metrics(db, ambassador_id: str, month: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Daily nudge: assigned promotional posts with no outcome recorded
+#
+# The consistency band is 30 of the 100 points, and it is computed from
+# ambassador_promo_assignments. A post nobody marks stays 'pending', so the
+# ambassador silently loses that band through no fault of their own. This finds
+# exactly who is unlogged and tells the people who can clear it.
+#
+# Who gets told: the admins and community managers of the campus the work
+# belongs to - the same roles that own the programme elsewhere in this module.
+# A community manager is campus-scoped; a super_admin has no campus of their own
+# and is included when they hold no scope, which is the ambiguity worth stating
+# rather than guessing silently.
+# ---------------------------------------------------------------------------
+PROMO_STAFF_ROLES = ("admin", "super_admin", "community_manager")
+
+
+def pending_promo_posts(db, month: str) -> list[dict]:
+    """Assigned posts this month that nobody has marked seen or shared."""
+    month = parse_month(month)
+    rows = db.table("ambassador_promo_assignments").select(
+        "id,ambassador_id,campus_id,month,status,ambassador_promo_messages!inner(deleted_at)"
+    ).eq("month", month).eq("status", "pending").is_(
+        "ambassador_promo_messages.deleted_at", "null").execute() or []
+    return rows
+
+
+def promo_reminder_recipients(db, campus_id: str) -> list[str]:
+    """Staff who can clear this campus's unlogged posts."""
+    try:
+        rows = db.table("profiles").select("id,role,campus_id").in_(
+            "role", list(PROMO_STAFF_ROLES)).eq("is_active", "true").execute() or []
+    except Exception:
+        logger.warning("could not resolve promo reminder recipients", exc_info=True)
+        return []
+    out = []
+    for row in rows:
+        role = row.get("role")
+        # Checked here as well as in the query: the nudge must never reach a
+        # student because a query changed or a caller passed something else in.
+        if role not in PROMO_STAFF_ROLES:
+            continue
+        if role == "super_admin":
+            # Platform-wide: told about every campus, once.
+            out.append(row["id"])
+        elif row.get("campus_id") == campus_id:
+            out.append(row["id"])
+    return out
+
+
+def send_promo_completion_reminders(db, month: str) -> dict:
+    """One notification per campus that has unlogged posts, to that campus's staff.
+
+    Deliberately aggregate, not one message per post: a nudge that arrives
+    thirty times a day is a nudge people switch off.
+    """
+    pending = pending_promo_posts(db, month)
+    by_campus = {}
+    for row in pending:
+        by_campus.setdefault(row.get("campus_id"), []).append(row)
+
+    sent, skipped = 0, 0
+    for campus_id, rows in by_campus.items():
+        if not campus_id:
+            skipped += 1
+            continue
+        people = promo_reminder_recipients(db, campus_id)
+        if not people:
+            skipped += 1
+            continue
+        ambassadors = {r.get("ambassador_id") for r in rows if r.get("ambassador_id")}
+        body = (
+            f"{len(rows)} assigned post(s) across {len(ambassadors)} ambassador(s) "
+            f"have no outcome recorded for {month}. Until they are marked seen or "
+            f"shared, the consistency band of those scores stays artificially low."
+        )
+        from app.services.notification_service import send_notification
+        for person in people:
+            try:
+                send_notification(
+                    person, "ambassador_promo_reminder",
+                    body=body, action_url="/admin/ambassadors",
+                    reference_type="ambassador_promo_month", campus_id=campus_id,
+                    metadata={"month": month, "pending": len(rows),
+                              "ambassadors": len(ambassadors)})
+                sent += 1
+            except Exception:
+                logger.warning("promo reminder failed for %s", person, exc_info=True)
+    return {"month": month, "pending_posts": len(pending),
+            "campuses": len(by_campus), "notified": sent, "skipped_campuses": skipped}
+
+
+# ---------------------------------------------------------------------------
 # Tier movement (Reward & Performance Engine, section 6)
 #
 # The ladder moves on its own, because a tier is a description of measured
