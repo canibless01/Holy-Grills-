@@ -515,9 +515,9 @@ def evaluate_milestones(db, ambassador_id: str, month: str | None = None) -> lis
 WEIGHT_SIGNUPS, WEIGHT_ORDERS, WEIGHT_CONSISTENCY = 30, 40, 30
 DEFAULT_SCORE_TARGETS = {
     "signups": 10, "orders": 5, "consistency": 100,
-    "growing_impact": 40, "solid_impact": 60, "strong_impact": 80,
+    # Where each monthly grade begins. Mirrors hg_ambassador_levels().
+    "starter": 20, "active": 40, "strong_impact": 60, "exceptional": 80,
 }
-TIER_ORDER = ("needs_support", "growing_impact", "solid_impact", "strong_impact")
 
 
 def _score_targets(db) -> dict:
@@ -525,10 +525,10 @@ def _score_targets(db) -> dict:
     targets = dict(DEFAULT_SCORE_TARGETS)
     for name, bounds in (("signups", (1, 10000)), ("orders", (1, 10000)),
                          ("consistency", (1, 100)),
-                         ("growing_impact", (0, 100)), ("solid_impact", (0, 100)),
-                         ("strong_impact", (0, 100))):
+                         ("starter", (0, 100)), ("active", (0, 100)),
+                         ("strong_impact", (0, 100)), ("exceptional", (0, 100))):
         key = f"ambassador_score_{name}_target" if name in ("signups", "orders", "consistency") \
-            else f"ambassador_tier_{name}"
+            else f"ambassador_level_{name}"
         value = setting_or_config(db, key, None, minimum=bounds[0], maximum=bounds[1])
         if value is not None:
             try:
@@ -557,23 +557,34 @@ def score_performance(signups: int, orders: int, consistency, targets: dict | No
         "order_points": order_points,
         "consistency_points": consistency_points,
         "score": score,
-        "tier": tier_for_score(score, t),
+        "level": level_for_score(score, t),
         "signups_target": t["signups"],
         "orders_target": t["orders"],
         "consistency_target": t["consistency"],
     }
 
 
-def tier_for_score(score, targets: dict | None = None) -> str:
+def level_for_score(score, targets: dict | None = None) -> str:
+    """The grade for a score. Mirrors hg_ambassador_level() exactly.
+
+    Below the Starter threshold the answer is "none" - a grade, not a failure
+    to grade. The month still gets recorded and still shows on the review.
+    """
     t = {**DEFAULT_SCORE_TARGETS, **(targets or {})}
     score = float(score or 0)
+    if score >= t["exceptional"]:
+        return "exceptional"
     if score >= t["strong_impact"]:
         return "strong_impact"
-    if score >= t["solid_impact"]:
-        return "solid_impact"
-    if score >= t["growing_impact"]:
-        return "growing_impact"
-    return "needs_support"
+    if score >= t["active"]:
+        return "active"
+    if score >= t["starter"]:
+        return "starter"
+    return "none"
+
+
+# Kept only so an import elsewhere does not break mid-deploy. Same answer.
+tier_for_score = level_for_score
 
 
 def score_breakdown(review: dict, targets: dict) -> dict:
@@ -751,113 +762,112 @@ def send_promo_completion_reminders(db, month: str) -> dict:
 # SQL cannot do for itself: an audit trail of who overrode what, and a readable
 # summary for the admin screen.
 # ---------------------------------------------------------------------------
-TIER_LABELS = {
-    "needs_support": "Needs Support",
-    "growing_impact": "Growing Impact",
-    "solid_impact": "Solid Impact",
+# The four monthly grades, plus the honest name for a month that earns nothing.
+# These are NOT ranks: the grade belongs to one month and is recomputed from
+# that month's numbers every time. Nothing here carries over to the next month,
+# and there is no "current grade" anywhere in the system.
+LEVEL_LABELS = {
+    "none": "No standard reward",
+    "starter": "Starter",
+    "active": "Active",
     "strong_impact": "Strong Impact",
+    "exceptional": "Exceptional",
 }
-TIERS = tuple(TIER_LABELS)
+LEVELS = tuple(LEVEL_LABELS)
 
 
-def tier_label(tier: str) -> str:
-    return TIER_LABELS.get(tier or "", "Needs Support")
+def level_label(level: str) -> str:
+    return LEVEL_LABELS.get(level or "", LEVEL_LABELS["none"])
 
 
-def _tier_row(db, ambassador_id: str) -> dict:
-    row = db.table("ambassador_tier_state").select("*").eq(
-        "profile_id", ambassador_id).single().execute()
-    return row or {}
+def grade_month(db, month: str) -> dict:
+    """Score and grade every ambassador for one month.
 
-
-def evaluate_tier(db, ambassador_id: str, month: str,
-                  required_months: int = 2) -> dict:
-    """Evaluate one ambassador. Safe to re-run: it compares against state."""
-    month = parse_month(month)
-    _active_ambassador(db, ambassador_id)
-    result = db.rpc("hg_evaluate_ambassador_tier", {
-        "p_ambassador": ambassador_id, "p_month": month,
-        "p_required_months": max(1, int(required_months or 2))})
-    return result if isinstance(result, dict) else {}
-
-
-def evaluate_all_tiers(db, month: str, required_months: int = 2) -> dict:
-    """The monthly run. One ambassador failing never stops the rest."""
-    month = parse_month(month)
-    result = db.rpc("hg_evaluate_all_ambassador_tiers", {
-        "p_month": month, "p_required_months": max(1, int(required_months or 2))})
-    result = result if isinstance(result, dict) else {}
-    if result.get("failed"):
-        # Loud, but after everybody has been evaluated: the same lesson as the
-        # birthday job in section 2.
-        logger.error("tier evaluation: %s ambassador(s) failed: %s",
-                     len(result["failed"]), [f.get("profile_id") for f in result["failed"]])
-    return result
-
-
-def set_tier_by_hand(db, actor_id: str, ambassador_id: str, tier: str,
-                     note: str = "") -> dict:
-    """A human overriding the ladder. Allowed - judgement is part of the job -
-    and held until released, so the next automatic run cannot quietly undo it."""
-    if tier not in TIERS:
-        raise AmbassadorError(MSG.AMBASSADOR_INVALID_TIER)
-    _active_ambassador(db, ambassador_id)
-    before = _tier_row(db, ambassador_id)
-    result = db.rpc("hg_set_ambassador_tier", {
-        "p_ambassador": ambassador_id, "p_tier": tier,
-        "p_actor": actor_id, "p_note": (note or "")[:500]})
-    audit(actor_id, "ambassador_tier_manual", ambassador_id,
-          after={"tier": tier, "note": (note or "")[:500]},
-          before={"tier": before.get("tier")})
-    return result if isinstance(result, dict) else {}
-
-
-def release_tier(db, actor_id: str, ambassador_id: str) -> dict:
-    """Hand the ambassador back to the ladder."""
-    _active_ambassador(db, ambassador_id)
-    result = db.rpc("hg_release_ambassador_tier", {
-        "p_ambassador": ambassador_id, "p_actor": actor_id})
-    audit(actor_id, "ambassador_tier_released", ambassador_id)
-    return result if isinstance(result, dict) else {}
-
-
-def list_tier_states(db, campus_id: str | None, is_super: bool) -> list[dict]:
-    """Every ambassador's current tier, with the ladder's own reading.
-
-    Tolerant of a database that has not run section 6 yet: the programme must
-    keep working while a migration is pending, so a missing table is an empty
-    list with a warning, not a 500 on the reviews screen.
+    One ambassador failing never stops the rest - the same lesson as the
+    birthday job: a monthly run that aborts halfway leaves a month nobody can
+    explain. Failures are logged after everybody else has been done.
     """
-    try:
-        rows = db.table("ambassador_tier_state").select("*").execute() or []
-    except Exception:
-        logger.warning("tier state is unavailable (has section 6 been applied?): %s",
-                       "falling back to an empty ladder", exc_info=True)
-        return []
-    if campus_id or not is_super:
-        rows = [r for r in rows if r.get("campus_id") == campus_id]
-    profiles = _profile_basics(db, [r["profile_id"] for r in rows])
-    out = []
-    for row in rows:
-        profile = profiles.get(row["profile_id"], {})
-        out.append({
-            **row,
-            "profile": profile,
-            "label": tier_label(row.get("tier")),
-            "manual_label": tier_label(row.get("manual_tier")) if row.get("manual_tier") else None,
-        })
-    # Best score first; the tier is already implied by the score, and sorting
-    # twice would just hide that.
-    out.sort(key=lambda r: (-float(r.get("score") or 0),
-                            str((r.get("profile") or {}).get("full_name") or "")))
-    return out
+    month = parse_month(month)
+    failed = []
+    graded = 0
+    for amb in db.table(AMBASSADOR_TABLE).select("*").eq("status", "active").execute() or []:
+        try:
+            result = persist_review_score(db, amb["profile_id"], month)
+            if result:
+                graded += 1
+        except Exception:
+            failed.append(amb["profile_id"])
+    if failed:
+        logger.error("monthly grading: %s ambassador(s) failed: %s", len(failed), failed)
+    return {"month": month, "graded": graded, "failed": failed}
 
 
-def tier_history(db, ambassador_id: str, limit: int = 50) -> list[dict]:
-    """Why somebody is on their tier, in order, forever."""
-    rows = db.table("ambassador_tier_history").select("*").eq(
-        "profile_id", ambassador_id).order("created_at", ascending=False).execute() or []
-    return [{**r, "label": tier_label(r.get("to_tier"))} for r in rows[:limit]]
+def set_monthly_level(db, actor_id: str, ambassador_id: str, month: str,
+                      level: str, note: str = "") -> dict:
+    """A person overriding one month's grade.
+
+    Allowed - judgement is part of the job - and recorded, because an override
+    nobody can see later is indistinguishable from a mistake.
+    """
+    if level not in LEVELS:
+        raise AmbassadorError(MSG.AMBASSADOR_INVALID_TIER)
+    month = parse_month(month)
+    _active_ambassador(db, ambassador_id)
+    result = db.rpc("hg_set_monthly_level", {
+        "p_ambassador": ambassador_id, "p_month": month,
+        "p_actor": actor_id, "p_level": level, "p_note": (note or "")[:500]})
+    audit(actor_id, "ambassador_level_manual", ambassador_id,
+          after={"month": month, "level": level, "note": (note or "")[:500]})
+    return result if isinstance(result, dict) else {}
+
+
+def reward_summary(db, ambassador_id: str, month: str) -> dict:
+    """What one ambassador is owed for one month, with costs.
+
+    Read-only: the SQL behind it never issues anything, so a screen can call it
+    as often as it likes.
+    """
+    month = parse_month(month)
+    result = db.rpc("hg_ambassador_reward_summary", {
+        "p_ambassador": ambassador_id, "p_month": month})
+    return result if isinstance(result, dict) else {}
+
+
+def set_video_activity(db, actor_id: str, ambassador_id: str, month: str,
+                       videos: int, note: str = "") -> dict:
+    """Record how many videos were made and verified this month."""
+    month = parse_month(month)
+    result = db.rpc("hg_set_video_activity", {
+        "p_ambassador": ambassador_id, "p_month": month, "p_videos": int(videos),
+        "p_actor": actor_id, "p_note": (note or "")[:500]})
+    return result if isinstance(result, dict) else {}
+
+
+def award_recognition(db, actor_id: str, recognition: str, ambassador_id: str,
+                      month: str, hp: int | None = None,
+                      adjustment_note: str = "", note: str = "") -> dict:
+    """Give Best Creative or Outstanding Contribution to one person for one month."""
+    month = parse_month(month)
+    result = db.rpc("hg_award_recognition", {
+        "p_recognition": recognition, "p_ambassador": ambassador_id, "p_month": month,
+        "p_actor": actor_id, "p_hp": hp,
+        "p_adjustment_note": (adjustment_note or "")[:500] or None,
+        "p_note": (note or "")[:500] or None})
+    return result if isinstance(result, dict) else {}
+
+
+def exceptional_summary(db, ambassador_id: str, month: str) -> dict:
+    """Video reward plus recognitions for one month, in one read."""
+    month = parse_month(month)
+    result = db.rpc("hg_ambassador_exceptional", {
+        "p_ambassador": ambassador_id, "p_month": month})
+    return result if isinstance(result, dict) else {}
+
+
+def lifetime_milestones(db, ambassador_id: str) -> dict:
+    """Progress against 3 / 5 / 10 / 15 customers, and any pending claim."""
+    result = db.rpc("hg_evaluate_lifetime_milestones", {"p_ambassador": ambassador_id})
+    return result if isinstance(result, dict) else {}
 
 
 def list_monthly_reviews(db, month: str, campus_id: str | None,

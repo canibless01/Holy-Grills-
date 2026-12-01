@@ -4940,6 +4940,18 @@ class MSG:
     AMBASSADOR_WEEKLY_TITLE = "Holy Grills ambassador week: {start} to {end}"
     AMBASSADOR_WEEKLY_TOTAL = "Together: {signups} attributed signups, {orders} delivered orders, ₦{retained_order_value:,.2f} retained order value, {shared_count}/{assigned_count} confirmed assignment shares."
     AMBASSADOR_WEEKLY_ROW = "{name}: {signups} signups · {orders} delivered orders · {shared_count}/{assigned_count} confirmed shares."
+    # The month-to-date block. Deliberately says "so far this month" and states
+    # that it is NOT the weeks added up, because that is the one thing a reader
+    # would otherwise assume - and assume wrongly.
+    AMBASSADOR_WEEKLY_MONTH_TITLE = "Month to date ({month}), measured whole:"
+    AMBASSADOR_WEEKLY_MONTH_ROW = "{name}: {signups} signups · {orders} delivered orders · {shared_count}/{assigned_count} confirmed shares ({completion_rate}% of assignments) · {score_text} · {level}."
+    # "not yet graded" rather than "0/100": an ungraded month is unknown, not bad.
+    AMBASSADOR_WEEKLY_MONTH_SCORE = "score {score}/100"
+    AMBASSADOR_WEEKLY_MONTH_UNGRADED = "not graded yet"
+    AMBASSADOR_WEEKLY_MONTH_NOTE = "The month is measured as a whole, not by adding the weeks together: a week with no assignments is part of the month's participation, and four perfect weeks can still be a quarter of the month's shares."
+    AMBASSADOR_WEEKLY_MONTH_NONE = "No month-to-date figures yet for {month}."
+    AMBASSADOR_LEVEL_NONE = "No standard reward"
+    AMBASSADOR_NOT_GRADED = "not yet graded"
     FE_AMBASSADOR_WEEKLY_REPORT = "Weekly ambassador report"
     FE_AMBASSADOR_REPORT_WEEK = "Week containing"
     FE_AMBASSADOR_REPORT_LOAD = "Prepare report"

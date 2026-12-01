@@ -313,7 +313,8 @@ def staff_scores():
             "orders_count": row.get("orders_count") or 0,
             "completion_rate": row.get("completion_rate") or 0,
             "score": performance.get("score", 0),
-            "tier": performance.get("tier", "needs_support"),
+            "level": performance.get("level", "none"),
+            "level_label": svc.level_label(performance.get("level", "none")),
             "breakdown": performance,
             "recommendation": row.get("recommendation") or "none",
             "decision": row.get("decision") or "pending",
@@ -326,64 +327,122 @@ def staff_scores():
                                 "consistency": svc.WEIGHT_CONSISTENCY}}), 200
 
 
-@ambassadors_bp.route("/staff/tiers", methods=["GET"])
+@ambassadors_bp.route("/staff/levels", methods=["GET"])
 @require_role(COMMUNITY_MANAGER_ROLE, "admin")
-def staff_tiers():
-    """Who is on which tier, and why. Read-only."""
-    rows = svc.list_tier_states(get_db(), _staff_scope(), _is_super())
-    return jsonify({"tiers": rows, "labels": svc.TIER_LABELS,
-                    "order": list(svc.TIERS)}), 200
+def staff_levels():
+    """The grade vocabulary and where each grade begins. Read-only.
+
+    There is deliberately no list of "current grades" here: a grade belongs to
+    a month, so the month's reviews ARE the list. Asking for the current grade
+    of an ambassador is a question this system does not answer, because
+    answering it is how a monthly grade turns back into a permanent rank.
+    """
+    return jsonify({"labels": svc.LEVEL_LABELS, "order": list(svc.LEVELS)}), 200
 
 
-@ambassadors_bp.route("/staff/tiers/<ambassador_id>/history", methods=["GET"])
-@require_role(COMMUNITY_MANAGER_ROLE, "admin")
-def staff_tier_history(ambassador_id):
-    _guard_ambassador(ambassador_id)
-    return jsonify({"history": svc.tier_history(get_db(), ambassador_id)}), 200
-
-
-@ambassadors_bp.route("/staff/tiers/<ambassador_id>", methods=["POST"])
+@ambassadors_bp.route("/staff/levels/<ambassador_id>", methods=["POST"])
 @require_role("admin")
-def staff_set_tier(ambassador_id):
-    """Override the ladder by hand. Financial-admin role only, because a tier
-    decides what gets granted later even though it grants nothing itself."""
+def staff_set_level(ambassador_id):
+    """Override ONE month's grade by hand, with a reason.
+
+    Financial-admin role only: a grade decides what a package is worth later,
+    even though the grade itself grants nothing.
+    """
     data = _body() or {}
     try:
         _guard_ambassador(ambassador_id)
-        result = svc.set_tier_by_hand(
-            get_db(), g.user_id, ambassador_id,
-            str(data.get("tier") or "").strip(), str(data.get("note") or ""))
+        result = svc.set_monthly_level(
+            get_db(), g.user_id, ambassador_id, data.get("month"),
+            str(data.get("level") or "").strip(), str(data.get("note") or ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
     except svc.AmbassadorError as exc:
         return jsonify({"error": str(exc)}), exc.status
-    return jsonify({"tier": result}), 200
+    return jsonify({"level": result}), 200
 
 
-@ambassadors_bp.route("/staff/tiers/<ambassador_id>/release", methods=["POST"])
+@ambassadors_bp.route("/staff/levels/grade", methods=["POST"])
 @require_role("admin")
-def staff_release_tier(ambassador_id):
-    try:
-        _guard_ambassador(ambassador_id)
-        result = svc.release_tier(get_db(), g.user_id, ambassador_id)
-    except svc.AmbassadorError as exc:
-        return jsonify({"error": str(exc)}), exc.status
-    return jsonify({"tier": result}), 200
+def staff_grade_month():
+    """Score and grade the month on demand. The Celery job does this on the 1st;
+    this exists so an admin can see the result without waiting for it.
 
-
-@ambassadors_bp.route("/staff/tiers/evaluate", methods=["POST"])
-@require_role("admin")
-def staff_evaluate_tiers():
-    """Run the month's evaluation on demand. The Celery job does this on the 1st;
-    this exists so an admin can see the result without waiting for it."""
+    Grading issues nothing. It writes a number and a label onto each month.
+    """
     data = _body() or {}
     try:
         month = svc.parse_month(data.get("month"))
-        result = svc.evaluate_all_tiers(get_db(), month,
-                                        int(data.get("required_months") or 2))
+        result = svc.grade_month(get_db(), month)
     except svc.AmbassadorError as exc:
         return jsonify({"error": str(exc)}), exc.status
     except (TypeError, ValueError):
         return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
-    return jsonify({"evaluation": result, "month": month}), 200
+    return jsonify({"grading": result, "month": month}), 200
+
+
+@ambassadors_bp.route("/staff/rewards/<ambassador_id>", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_reward_summary(ambassador_id):
+    """Everything one ambassador is owed for one month, and what it costs.
+
+    One request, because the review screen must never add up four endpoints
+    itself and get a different answer from the report.
+    """
+    month = request.args.get("month")
+    try:
+        _guard_ambassador(ambassador_id)
+        month = svc.parse_month(month)
+        summary = svc.reward_summary(get_db(), ambassador_id, month)
+        exceptional = svc.exceptional_summary(get_db(), ambassador_id, month)
+        lifetime = svc.lifetime_milestones(get_db(), ambassador_id)
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    return jsonify({**summary, "exceptional": exceptional,
+                    "lifetime": lifetime, "month": month}), 200
+
+
+@ambassadors_bp.route("/staff/rewards/<ambassador_id>/videos", methods=["POST"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_record_videos(ambassador_id):
+    """Record the number of videos verified this month. The reward is looked up,
+    not calculated by hand."""
+    data = _body() or {}
+    try:
+        _guard_ambassador(ambassador_id)
+        result = svc.set_video_activity(
+            get_db(), g.user_id, ambassador_id, data.get("month"),
+            int(data.get("videos") or 0), str(data.get("note") or ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    return jsonify({"video": result}), 200
+
+
+@ambassadors_bp.route("/staff/rewards/<ambassador_id>/recognition", methods=["POST"])
+@require_role("admin")
+def staff_award_recognition(ambassador_id):
+    """Best Creative or Outstanding Contribution.
+
+    An adjustment to the default amount requires a reason; the database and the
+    service both refuse it without one, and the reason is stored against the
+    admin who made it.
+    """
+    data = _body() or {}
+    try:
+        _guard_ambassador(ambassador_id)
+        result = svc.award_recognition(
+            get_db(), g.user_id, str(data.get("recognition") or "").strip(),
+            ambassador_id, data.get("month"),
+            data.get("hp") if data.get("hp") is not None else None,
+            str(data.get("adjustment_note") or ""), str(data.get("note") or ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    return jsonify({"recognition": result}), 200
 
 
 @ambassadors_bp.route("/staff/reviews/<ambassador_id>/recommendation", methods=["POST"])

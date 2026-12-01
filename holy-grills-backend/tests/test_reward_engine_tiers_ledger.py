@@ -1,4 +1,4 @@
-"""Parts 6 and 7: tier movement and the reward cost ledger.
+"""Monthly grades, the score, and the reward cost ledger.
 
 The database functions are proven separately against real Postgres. These tests
 cover the Python contract: the shapes, the guards, the honest-reporting rules
@@ -20,30 +20,54 @@ from app.services import reward_ledger  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
-# Tier labels and the ladder's vocabulary
+# Monthly grades - the vocabulary, and the rule that they never carry over
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("tier,label", [
-    ("needs_support", "Needs Support"),
-    ("growing_impact", "Growing Impact"),
-    ("solid_impact", "Solid Impact"),
+@pytest.mark.parametrize("level,label", [
+    ("none", "No standard reward"),
+    ("starter", "Starter"),
+    ("active", "Active"),
     ("strong_impact", "Strong Impact"),
+    ("exceptional", "Exceptional"),
 ])
-def test_every_tier_has_a_label_a_human_can_read(tier, label):
-    assert svc.tier_label(tier) == label
+def test_every_grade_has_a_label_a_human_can_read(level, label):
+    assert svc.level_label(level) == label
 
 
-def test_an_unknown_tier_does_not_crash_a_screen():
-    assert svc.tier_label("legendary") == "Needs Support"
-    assert svc.tier_label(None) == "Needs Support"
+def test_an_unknown_grade_does_not_crash_a_screen():
+    assert svc.level_label("legendary") == "No standard reward"
+    assert svc.level_label(None) == "No standard reward"
 
 
-def test_the_tier_order_matches_the_ladder():
-    assert svc.TIERS == ("needs_support", "growing_impact", "solid_impact", "strong_impact")
+def test_the_grade_vocabulary_is_the_agreed_one():
+    """Not needs_support/growing_impact/etc - those were invented, and the
+    whole point of this change is that the database, the service and the
+    screen all say Starter / Active / Strong Impact / Exceptional."""
+    assert svc.LEVELS == ("none", "starter", "active", "strong_impact", "exceptional")
 
 
-# ---------------------------------------------------------------------------
-# Evaluation
-# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("score,level", [
+    (0, "none"), (19, "none"),
+    (20, "starter"), (39, "starter"),
+    (40, "active"), (59, "active"),
+    (60, "strong_impact"), (79, "strong_impact"),
+    (80, "exceptional"), (100, "exceptional"),
+])
+def test_the_bands_are_exactly_20_40_60_80(score, level):
+    """The agreed table from the brief. A 20-point band used to be missing
+    entirely at the bottom, which is why 0-19 paid a Starter package."""
+    assert svc.level_for_score(score) == level
+
+
+def test_a_grade_is_per_month_and_nothing_carries_over():
+    """Exceptional one month and Starter the next is correct behaviour. There
+    is no state anywhere that could remember the strong month."""
+    assert svc.level_for_score(100) == "exceptional"
+    assert svc.level_for_score(25) == "starter"
+    # Nothing in the service holds a "current level" that the second call could
+    # have read.
+    assert not hasattr(svc, "current_level")
+
+
 def _app():
     """A real Flask app context: assert_campus_access reads flask.g."""
     app = Flask(__name__)
@@ -70,30 +94,67 @@ def _db_with_ambassador(**rpc_result):
     return db
 
 
-def test_evaluation_delegates_to_the_database_for_the_month(ctx):
-    db = _db_with_ambassador(evaluated=True, moved=True)
-    result = svc.evaluate_tier(db, "amb-1", "2026-11")
-    assert result["moved"] is True
-    args = db.rpc.call_args
-    assert args[0][0] == "hg_evaluate_ambassador_tier"
-    assert args[0][1]["p_month"] == "2026-11"
-    assert args[0][1]["p_required_months"] == 2
-
-
-def test_the_month_run_reports_failures_without_raising_yet():
-    """Same lesson as the birthday job: name the failures, but only after
-    everybody has been attempted."""
-    db = _db_with_ambassador(total=3, moved=1, held=1, unmeasured=0,
-                             failed=[{"profile_id": "x", "error": "boom"}])
-    result = svc.evaluate_all_tiers(db, "2026-11")
-    assert result["failed"][0]["profile_id"] == "x"
-
-
-def test_a_manual_tier_must_be_a_real_tier(ctx):
+def test_an_override_must_be_one_of_the_real_grades(ctx):
     db = _db_with_ambassador()
     with pytest.raises(svc.AmbassadorError) as exc:
-        svc.set_tier_by_hand(db, "actor", "amb-1", "legendary", "because")
+        svc.set_monthly_level(db, "aaaa0000-0000-4000-8000-000000000022",
+                              "aaaa0000-0000-4000-8000-000000000021",
+                              "2026-11", "legendary", "because")
     assert "needs_support" in str(exc.value)
+
+
+def test_a_valid_override_records_who_did_it(ctx):
+    db = _db_with_ambassador(level="strong_impact")
+    result = svc.set_monthly_level(db, "aaaa0000-0000-4000-8000-000000000022",
+                                   "aaaa0000-0000-4000-8000-000000000021",
+                                   "2026-11", "strong_impact", "campus drive")
+    assert result["level"] == "strong_impact"
+    assert db.rpc.call_args[0][0] == "hg_set_monthly_level"
+    assert db.rpc.call_args[0][1]["p_actor"] == "aaaa0000-0000-4000-8000-000000000022"
+
+
+def test_grading_the_month_names_failures_but_does_not_stop():
+    """Same lesson as the birthday job: a run that aborts halfway leaves a month
+    nobody can explain."""
+    db = Mock()
+    db.table.return_value.select.return_value.eq.return_value.execute.return_value = [
+        {"profile_id": "amb-1"}, {"profile_id": "amb-2"}]
+    calls = []
+
+    def fake_persist(_db, profile_id, _month):
+        calls.append(profile_id)
+        if profile_id == "amb-1":
+            raise RuntimeError("boom")
+        return {"score": 100}
+
+    import app.services.ambassador_service as module
+    original = module.persist_review_score
+    module.persist_review_score = fake_persist
+    try:
+        result = svc.grade_month(db, "2026-11")
+    finally:
+        module.persist_review_score = original
+    assert calls == ["amb-1", "amb-2"]      # the second was still attempted
+    assert result["failed"] == ["amb-1"]
+    assert result["graded"] == 1
+
+
+def test_the_reward_summary_only_reads():
+    """A screen may call this as often as it likes; it must never issue."""
+    db = _db_with_ambassador(month="2026-11", level="exceptional")
+    svc.reward_summary(db, "aaaa0000-0000-4000-8000-000000000021", "2026-11")
+    assert db.rpc.call_args[0][0] == "hg_ambassador_reward_summary"
+    # No write of any kind was attempted through the RPC surface.
+    assert "issue" not in str(db.rpc.call_args)
+
+
+def test_recording_videos_is_one_number_not_a_portal():
+    db = _db_with_ambassador(videos=3, hp=750)
+    result = svc.set_video_activity(db, "aaaa0000-0000-4000-8000-000000000022",
+                                    "aaaa0000-0000-4000-8000-000000000021",
+                                    "2026-11", 3, "three clips")
+    assert result["hp"] == 750
+    assert db.rpc.call_args[0][1]["p_videos"] == 3
 
 
 # ---------------------------------------------------------------------------
@@ -301,6 +362,12 @@ def test_both_new_notification_types_have_templates():
 # ---------------------------------------------------------------------------
 # Team rewards: prepare is not pay
 # ---------------------------------------------------------------------------
+@pytest.mark.parametrize("score,expected", [(0, "none"), (100, "exceptional")])
+def test_legacy_tier_for_score_still_answers(score, expected):
+    """An older import elsewhere must not break mid-deploy."""
+    assert svc.tier_for_score(score) == expected
+
+
 def test_the_team_reward_queue_is_read_from_the_database():
     db = Mock()
     db.rpc.return_value = [{"id": "p1", "status": "proposed", "hp_amount": 300}]

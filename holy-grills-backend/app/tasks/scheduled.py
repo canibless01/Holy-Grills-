@@ -321,23 +321,26 @@ def ambassador_promo_reminder(self):
     return send_promo_completion_reminders(get_db(), month)
 
 
-@celery_app.task(name="app.tasks.scheduled.ambassador_tier_evaluation", bind=True, max_retries=2)
-@with_cron_logging("ambassador-tier-evaluation")
-def ambassador_tier_evaluation(self):
+@celery_app.task(name="app.tasks.scheduled.ambassador_monthly_grading", bind=True, max_retries=2)
+@with_cron_logging("ambassador-monthly-grading")
+def ambassador_monthly_grading(self):
     """Monthly at 06:00 WAT, for the month just ended.
 
-    Automatic on purpose: the score and the tier it implies cost nothing by
-    themselves, so they move without an admin keystroke. Two consecutive months
-    at a new tier before it changes, and a manual override is held, never
-    overwritten. Everything that moves money stays a human act.
+    Writes a score and a grade onto each month's review row. Nothing is issued
+    and nothing carries over: next month starts from zero, and the grade a
+    person sees for November is about November only.
+
+    A manual override is left exactly where the person put it - the score is
+    still refreshed, because it is a measurement, but the grade they decided
+    stays until they clear it.
     """
-    from app.services.ambassador_service import evaluate_all_tiers
+    from app.services.ambassador_service import grade_month
 
     # Previous month: the job runs on the 1st, for the month that just closed.
     # It must not score the day it happens to wake up on.
     today = datetime.now(timezone.utc)
     month = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
-    return evaluate_all_tiers(get_db(), month)
+    return grade_month(get_db(), month)
 
 
 @celery_app.task(name="app.tasks.scheduled.monthly_birthday_report", bind=True, max_retries=2)

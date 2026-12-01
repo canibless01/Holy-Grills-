@@ -4,6 +4,10 @@ Date: 2026-12-01
 Branch: `arena/6349f4f3-holy-grills` (PR #102, unmerged)
 Scope: implementation status of every numbered section of the brief.
 
+> **STATUS: steps 0-7 have been implemented and verified.** See
+> "What was built" at the end of this document. Sections 1-5 below are the
+> audit as written before the build, kept because the reasoning still applies.
+
 **Verdict in one line:** the *data capture* and *issuance* machinery already
 exists and is strong. What is missing is the **rule layer** (levels, packages,
 video/creative tables, lifetime basis) — and my own branch contains three things
@@ -312,3 +316,44 @@ Items 1–7 are SQL and belong in the single combined file.
    still recorded, package empty, admin may still add a manual grant.
 5. **Where the consolidated admin screen lives.** Extending the existing Monthly
    Reviews screen is the safe reading of §10; a peer page is the literal reading.
+
+
+---
+
+# What was built — steps 0 to 7
+
+All five decisions taken as given: settings renamed in place, `score_tier`
+removed, `source` as the grant discriminator, 0-19 records a grade with no
+package, and the admin surface extends Monthly Reviews rather than adding a page.
+
+| Part | File | What it does |
+|---|---|---|
+| 8 | `08_monthly_levels.sql` | Starter/Active/Strong Impact/Exceptional at **20/40/60/80**. Renames `ambassador_tier_*` → `ambassador_level_*` in place, adds `level`/`level_source`/`level_by`/`level_note`, drops `score_tier`, **deletes `ambassador_tier_state`, `ambassador_tier_history`, the anti-flap evaluator and Hold/Release.** |
+| 9 | `09_level_packages.sql` | `ambassador_level_packages` seeded 0/250/500/1,000/1,500 HP + sides + meal value, campus-overridable, admin-editable. `hg_ambassador_reward_summary()` returns grade, package, every cost and the note that explains an empty package. |
+| 10 | `10_grant_stacking.sql` | Unique key is now `(ambassador, month, category, source)`. The live issuance function is **patched in place**, not rewritten from a repository copy that is already out of date. |
+| 11 | `11_exceptional_activities.sql` | `ambassador_video_milestones` (1→250 … 4→1,000), `ambassador_video_activity`, `ambassador_recognition_types` (2,000/1,000/500/500), `ambassador_recognition_awards` with a **reason required to change a default**. |
+| 12 | `12_lifetime_milestones.sql` | `basis` (monthly/lifetime) and a `customers` metric on the existing milestone table; claims keyed per month for monthly and once-ever for lifetime; issues through the existing grant path. |
+| + | `..._part13b_weekly_month_block.sql` | Adds score and grade to the `month` block the weekly report already received and discarded. |
+
+## Verification
+
+- The 12-part combined file runs **three times** clean on PostgreSQL 16.
+- Both behavioural suites pass: 21 checks on grading/stacking/packages,
+  21 on video/recognition/lifetime.
+- **2,378 Python tests pass.**
+- Proven specifically: four HP rewards in one month from four reasons, with
+  **zero** duplicate overrides and 4,750 HP actually in the wallet; the same
+  reason twice still refused; an overridden grade survives an automatic re-run;
+  a Strong Impact November is followed by a fresh grade in December with no
+  carry-over; a lifetime claim cannot pay twice.
+
+## Still not built, and not claimed to be
+
+1. **The Monthly Reviews screen itself** — the SQL and routes are in place
+   (`/staff/rewards/<id>`, `/videos`, `/recognition`, `/levels`), but the React
+   screen has not been extended yet. This was step 10 and is the next piece.
+2. **Free-side ingredient cost entry** — the column, the cost basis and the gap
+   reporting exist; an editor to fill the costs in does not (step 8).
+3. **Team `cash_amount`** (step 11) — unchanged, still no cash column.
+4. **The November roster** — still a placeholder CSV; the real ids are the
+   operator's.

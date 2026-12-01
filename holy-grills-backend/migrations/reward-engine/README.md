@@ -3,7 +3,7 @@
 **Short version: open [`reward-engine-complete.sql`](reward-engine-complete.sql),
 copy the whole thing, paste it into the Supabase SQL editor, run it once.**
 
-That single file is all eight parts, in order, with nothing left out. Use it
+That single file is all twelve parts, in order, with nothing left out. Use it
 unless you have a reason not to: the Supabase editor often runs only the first
 statement of a multi-statement paste, and the parts build on each other, so a
 partial run leaves a database that looks installed but is not.
@@ -17,12 +17,17 @@ at a time. They are generated from the dated files in `../` by
 |---|------|-----------------|
 | 1 | [`01_meal_vouchers.sql`](01_meal_vouchers.sql) | 60-day vouchers, `recipient_kind`, and a grant function that accepts a verified team member. |
 | 2 | [`02_ambassador_score.sql`](02_ambassador_score.sql) | The score: 30 sign-ups + 40 orders + 30 consistency, with configurable thresholds and three columns on the monthly review. |
-| 3 | [`03_tier_movement.sql`](03_tier_movement.sql) | `ambassador_tier_state`, `ambassador_tier_history`, and the evaluation functions: automatic movement, manual hold, release. |
-| 4 | [`04_birthdays_for_everyone.sql`](04_birthdays_for_everyone.sql) | Drops the `role = 'student'` filter everywhere, resolves a campus for campus-less profiles, adds the any-role birthday index. |
-| 5 | [`05_cost_ledger.sql`](05_cost_ledger.sql) | `hg_reward_expenditure`, ingredient cost on `free_side_items`, four capture triggers, and the cost report. |
-| 6 | [`06_team_rewards.sql`](06_team_rewards.sql) | Team rewards: prepare from the team workspace automatically, **a person approves**, and only then is anything issued. A second approval is refused. |
-| 7 | [`07_grant_history.sql`](07_grant_history.sql) | Backfills every ambassador grant, voucher and free-side credit already issued, marked `origin = 'seed'`, so past months are not blank. Idempotent. |
-| 8 | [`08_voucher_extension.sql`](08_voucher_extension.sql) | The vouchers already issued on the old 14-day default. Extends the still-active ones to `created_at + 60`, once each, logged. **Dry-run first.** |
+| 3 | _(removed)_ | The permanent tier and its two-consecutive-months rule. Deleted by part 8 — see below. |
+| 4 | [`03_birthdays_for_everyone.sql`](03_birthdays_for_everyone.sql) | Drops the `role = 'student'` filter everywhere, resolves a campus for campus-less profiles, adds the any-role birthday index. |
+| 5 | [`04_cost_ledger.sql`](04_cost_ledger.sql) | `hg_reward_expenditure`, ingredient cost on `free_side_items`, four capture triggers, and the cost report. |
+| 6 | [`05_team_rewards.sql`](05_team_rewards.sql) | Team rewards: prepare from the team workspace automatically, **a person approves**, and only then is anything issued. A second approval is refused. |
+| 7 | [`06_grant_history.sql`](06_grant_history.sql) | Backfills every ambassador grant, voucher and free-side credit already issued, marked `origin = 'seed'`, so past months are not blank. Idempotent. |
+| 7 | [`07_voucher_extension.sql`](07_voucher_extension.sql) | The vouchers already issued on the old 14-day default. Extends the still-active ones to `created_at + 60`, once each, logged. **Dry-run first.** |
+| 8 | [`08_monthly_levels.sql`](08_monthly_levels.sql) | **Starter / Active / Strong Impact / Exceptional, per month, never carried over.** Renames the threshold settings in place, adds `level` to the monthly review, drops `score_tier`, and **deletes the tier state table, its history and the anti-flap rule.** |
+| 9 | [`09_level_packages.sql`](09_level_packages.sql) | What each grade is worth: 250/500/1,000/1,500 HP with sides and meal value, editable without a deploy. Plus `hg_ambassador_reward_summary()` and the free-side cost basis. |
+| 10 | [`10_grant_stacking.sql`](10_grant_stacking.sql) | A reward is unique by ambassador + month + category + **reason**, so performance, video, recognition and a lifetime milestone can all pay in one month without a duplicate override. |
+| 11 | [`11_exceptional_activities.sql`](11_exceptional_activities.sql) | Video milestones (1→250, 2→500, 3→750, 4→1,000, monthly) and Best Creative / Outstanding Contribution, with a reason required to change a default. |
+| 12 | [`12_lifetime_milestones.sql`](12_lifetime_milestones.sql) | 3 / 5 / 10 / 15 customers, lifetime, once each ever. Extends the existing milestone table instead of adding a second one. |
 
 ## One deliberate omission
 
@@ -37,16 +42,57 @@ and it is harmless there — part 4 supersedes it whenever both are applied.
 ```bash
 psql "$DATABASE_URL" -f migrations/reward-engine/01_meal_vouchers.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/02_ambassador_score.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/03_tier_movement.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/04_birthdays_for_everyone.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/05_cost_ledger.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/06_team_rewards.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/07_grant_history.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/08_voucher_extension.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/03_birthdays_for_everyone.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/04_cost_ledger.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/05_team_rewards.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/06_grant_history.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/07_voucher_extension.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/08_monthly_levels.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/09_level_packages.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/10_grant_stacking.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/11_exceptional_activities.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/12_lifetime_milestones.sql
 ```
 
-Run them **in that order**. Part 3 needs the thresholds part 2 seeds, and part 4
-must come after anything that defined a birthday function before it.
+Run them **in that order**. Part 4 must come after anything that defined a
+birthday function before it; the monthly levels must come before the packages
+that price them, and both before anything that issues against a grade.
+
+## Why the permanent tier is gone
+
+An earlier draft of this work had a tier you held: a `tier` column, a
+`since` date, a movement history, a Hold override, and a rule that a level only
+moved after two consecutive months agreed.
+
+That is a rank. What the business asked for is a **grade** — a statement about
+one month:
+
+```
+  0-19  no standard reward      Starter 20-39      Active 40-59
+  Strong Impact 60-79           Exceptional 80-100
+```
+
+Somebody can be Exceptional in November and Starter in December, and that is
+correct, not a failure to smooth out. So part 8 deletes the tier table, the
+history, the anti-flap rule and the Hold/Release functions. Nothing about a
+previous month can influence the next one, because there is nowhere for it to
+be remembered: the grade lives on `ambassador_monthly_reviews`, one row per
+ambassador per month.
+
+## What pays, and when
+
+| Step | Automatic? |
+|---|---|
+| Fetch the month's sign-ups, orders and participation | **yes** — `hg_ambassador_insights` |
+| Score it (30 + 40 + 30) | **yes** on the 1st, 06:00 WAT |
+| Grade it | **yes**, from the score |
+| Work out what the grade is worth | **yes** — it is prepared, not paid |
+| Video milestone HP | admin records the count; the HP is **looked up** |
+| Best Creative / Outstanding | admin picks the person; the HP is **looked up** |
+| Issue any of it | **no. A named admin approves, every time.** |
+
+The ledger then records it as a commitment when issued and as actual spend when
+redeemed, so "promised" and "spent" never get added together by mistake.
 
 Every file here is **re-runnable**: tables and indexes use `IF NOT EXISTS`,
 functions use `CREATE OR REPLACE`, triggers are dropped before being recreated,

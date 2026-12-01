@@ -1120,20 +1120,28 @@ class MigrationContractTests(unittest.TestCase):
                     'ambassador_meal_discount_default_validity'):
             self.assertIn(f"'{key}'", SETTINGS_SQL)
 
-    def test_blueprint_registers_all_twenty_routes(self):
+    def test_blueprint_registers_every_route(self):
         app = Flask(__name__)
         app.register_blueprint(routes.ambassadors_bp, url_prefix='/api/ambassadors')
         rules = [r.rule for r in app.url_map.iter_rules()
                  if r.endpoint.startswith('ambassadors.')]
-        self.assertEqual(len(rules), 29)
+        self.assertEqual(len(rules), 30)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)
-        # Section 6: the ladder, its history, the manual override and the
-        # on-demand evaluation.
-        self.assertIn('/api/ambassadors/staff/tiers', rules)
-        self.assertIn('/api/ambassadors/staff/tiers/evaluate', rules)
-        self.assertIn('/api/ambassadors/staff/tiers/<ambassador_id>/release', rules)
+        # Monthly grades replace the permanent tier. The tier routes are gone
+        # on purpose: a grade belongs to a month, so there is no current tier
+        # to read, hold or release.
+        self.assertIn('/api/ambassadors/staff/levels', rules)
+        self.assertIn('/api/ambassadors/staff/levels/grade', rules)
+        self.assertIn('/api/ambassadors/staff/levels/<ambassador_id>', rules)
+        self.assertNotIn('/api/ambassadors/staff/tiers', rules)
+        self.assertNotIn('/api/ambassadors/staff/tiers/<ambassador_id>/release', rules)
+        # What one ambassador is owed for one month, and the two ways to add to
+        # it that are not the score.
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>', rules)
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/videos', rules)
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/recognition', rules)
         self.assertIn('/api/ambassadors/me', rules)
 
     def test_module_does_not_import_wallet_or_referral_write_services(self):
