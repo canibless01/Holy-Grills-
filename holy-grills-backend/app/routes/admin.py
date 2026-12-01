@@ -1925,6 +1925,43 @@ def run_cron_job(job_name):
     return jsonify(body), 202
 
 
+@admin_bp.route("/birthday-check", methods=["GET"])
+@require_role("admin")
+def birthday_check():
+    """Today's celebrants and whether each was actually paid (admin only).
+
+    The 30 Nov 2026 miss was invisible: one celebrant got nothing and nothing
+    anywhere said so. This is the same-day view - a celebrant with no birthday
+    transaction that year appears here as missing, so a gap is seen on the day
+    rather than at month end. Read-only; it never awards anything.
+    ---
+    tags: [Admin]
+    parameters:
+      - in: query
+        name: day
+        type: string
+        description: ISO date to check (defaults to today in WAT)
+    responses:
+      200:
+        description: Celebrants for the day, each with paid/missing and the resolved amount
+    """
+    from datetime import date as _date
+    day = request.args.get("day")
+    if day:
+        try:
+            _date.fromisoformat(day)
+        except ValueError:
+            return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    try:
+        rows = get_db().rpc("hg_birthday_miss_check", {"p_day": day}) or []
+    except Exception as exc:                                       # noqa: BLE001
+        logger.warning("birthday_check unavailable: %s", exc)
+        return jsonify({"error": MSG.SERVICE_UNAVAILABLE}), 503
+    missing = [r for r in rows if isinstance(r, dict) and r.get("missing")]
+    return jsonify({"day": day, "celebrants": rows,
+                    "missing_count": len(missing), "missing": missing}), 200
+
+
 @admin_bp.route("/cron/status", methods=["GET"])
 @require_role("admin")
 def cron_status():
