@@ -375,6 +375,12 @@ export const apiClient = {
     invalidateCatalogReads();
     return request(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined });
   },
+  // PUT, for endpoints that replace a set rather than amend a row — the
+  // free-side ingredient costs are sent as the whole batch.
+  put(path: string, body?: unknown) {
+    invalidateCatalogReads();
+    return request(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined });
+  },
   getRaw(path: string, params?: Record<string, unknown>) {
     const qs = params ? '?' + new URLSearchParams(
       Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '') as [string, string][]

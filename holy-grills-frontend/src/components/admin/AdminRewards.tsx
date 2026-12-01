@@ -23,11 +23,13 @@ import { toast } from '@/components/ui/use-toast';
 const naira = (v: any) => '₦' + Number(v || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 });
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
-const TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
-  strong_impact: 'success',
-  solid_impact: 'info',
-  growing_impact: 'warning',
-  needs_support: 'danger',
+// The design system's own pill vocabulary — no invented tone names.
+type PillTone = 'flame' | 'cocoa' | 'green' | 'amber' | 'red' | 'outline' | 'blue';
+const TONE: Record<string, PillTone> = {
+  strong_impact: 'green',
+  solid_impact: 'blue',
+  growing_impact: 'amber',
+  needs_support: 'red',
 };
 
 export default function AdminRewards() {
@@ -201,7 +203,7 @@ export default function AdminRewards() {
                           )}
                         </td>
                         <td className="py-2.5 pr-3 tabular-nums">{Number(row.score || 0).toFixed(0)}<span className="text-muted-foreground">/100</span></td>
-                        <td className="py-2.5 pr-3"><Pill tone={TONE[row.tier] || 'neutral'}>{labels[row.tier] || row.tier}</Pill></td>
+                        <td className="py-2.5 pr-3"><Pill tone={TONE[row.tier] || 'outline'}>{labels[row.tier] || row.tier}</Pill></td>
                         <td className="py-2.5 pr-3 text-muted-foreground">
                           {row.streak > 0
                             ? <span className="inline-flex items-center gap-1 text-xs"><ArrowRight className="w-3 h-3" />{row.streak} month(s) toward {labels[row.streak_tier] || row.streak_tier}</span>
@@ -247,7 +249,7 @@ export default function AdminRewards() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{row.name}</span>
-                          <Pill tone={row.status === 'approved' ? 'success' : row.status === 'declined' ? 'neutral' : 'warning'}>
+                          <Pill tone={row.status === 'approved' ? 'green' : row.status === 'declined' ? 'outline' : 'amber'}>
                             {row.status}
                           </Pill>
                         </div>
@@ -324,7 +326,7 @@ export default function AdminRewards() {
                         <td className="py-2.5 pr-3 text-right tabular-nums">{naira(c.actual_naira)}</td>
                         <td className="py-2.5 text-right tabular-nums">
                           {Number(c.uncosted_rows || 0) > 0
-                            ? <Pill tone="warning">{c.uncosted_rows}</Pill>
+                            ? <Pill tone="amber">{c.uncosted_rows}</Pill>
                             : <span className="text-muted-foreground">—</span>}
                         </td>
                       </tr>
