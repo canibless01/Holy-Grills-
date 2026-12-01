@@ -10,6 +10,9 @@ import {
   Card, Pill, SectionTitle, Segmented, StatTile, EmptyState,
 } from '@/components/admin/ui/AdminKit';
 import AdminLayout from '@/components/admin/AdminLayout';
+import AdminRewards from '@/components/admin/AdminRewards';
+import AdminAmbassadorReviews from '@/components/admin/AdminAmbassadorReviews';
+import AdminAmbassadorPromo from '@/components/admin/AdminAmbassadorPromo';
 import { ADMIN_SECTIONS } from '@/lib/adminSections';
 import { buildWhatsAppShareUrl } from '@/lib/whatsappShare';
 import {
@@ -118,11 +121,17 @@ export default function PreviewApp({ initialTab = 'ambassadorreviews' }: { initi
       <div className="space-y-4">
         <PreviewBanner />
         {otherId && <NotInPreview id={otherId} onBack={() => select('ambassadorreviews')} />}
-        {!otherId && active === 'ambassadorreviews' && <ReviewsSection />}
-        {!otherId && active ===  'ambassadorpromo' && <ReportSection />}
-        {!otherId && active ===  'performance' && <PerformanceSection />}
+        {/* THE REAL SCREENS.
 
-        {!otherId && active ===  'settings' && <SettingsSection />}
+            These are the shipping components, not preview reproductions. The
+            preview-only Vite plugin replaces `apiClient` with a fixture
+            transport, so `liveApi` runs unchanged and these screens go through
+            their real loading, empty and error states. A layout bug here is the
+            bug that ships — which is the whole point of looking at it. */}
+        {!otherId && active === 'ambassadorreviews' && <AdminAmbassadorReviews />}
+        {!otherId && active === 'ambassadorpromo' && <AdminAmbassadorPromo />}
+        {!otherId && active === 'performance' && <AdminRewards />}
+        {!otherId && active === 'settings' && <SettingsSection />}
       </div>
     </AdminLayout>
   );
@@ -134,7 +143,8 @@ function PreviewBanner() {
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-secondary/60 px-3 py-2">
       <Pill tone="amber"><BarChart3 className="h-3 w-3" /> Preview</Pill>
       <span className="text-[11px] font-semibold text-muted-foreground">
-        Sample data on the shipping components — chrome, cards, tiles and WhatsApp link are the real ones.
+        Sample data on the shipping components. Monthly Reviews, Promo Distribution and
+        Rewards &amp; Performance are the real screens; Settings is a description of the rules.
       </span>
       <span className="ml-auto hidden text-[11px] font-bold text-muted-foreground sm:inline">
         {MONTH} · FUTA

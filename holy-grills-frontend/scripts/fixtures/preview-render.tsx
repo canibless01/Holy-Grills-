@@ -1,14 +1,3 @@
-// The real AdminLayout reads localStorage during render (remembered sidebar
-// collapse). Server rendering has no such storage, so provide the two methods
-// it touches before anything imports React.
-const mem: Record<string, string> = {};
-(globalThis as any).localStorage = {
-  getItem: (k: string) => (k in mem ? mem[k] : null),
-  setItem: (k: string, v: string) => { mem[k] = String(v); },
-  removeItem: (k: string) => { delete mem[k]; },
-  clear: () => { for (const k of Object.keys(mem)) delete mem[k]; },
-};
-
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import PreviewApp from '../../preview/PreviewApp';

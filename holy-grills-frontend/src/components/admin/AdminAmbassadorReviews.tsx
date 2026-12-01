@@ -202,52 +202,61 @@ function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, 
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        <button disabled={disabled} onClick={() => onRecommend(review, 'recommend')}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-success/40 text-success text-[11px] font-bold">
-          <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_RECOMMEND', 'Recommend benefit')}
-        </button>
-        <button disabled={disabled} onClick={() => onRecommend(review, 'do_not_recommend')}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-bold">
-          <X className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_DO_NOT_RECOMMEND', 'Do not recommend')}
-        </button>
-        <button disabled={disabled} onClick={onReport}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-[11px] font-bold">
-          <MessageCircle className="w-3.5 h-3.5" />Monthly report
-        </button>
+      {/* Two groups, not one long wrap. Judgement (recommend, report) and money
+          (videos, approve, reject, issue) are different decisions, and at 390px
+          a single wrapped row broke into three ragged lines with the last
+          button marooned on its own. Below `sm` each group is an even two-column
+          grid — the whole row is the target, and nothing lands alone; above it
+          they sit side by side as pill buttons. `whitespace-nowrap` stops a
+          label splitting mid-phrase, which is what "no wrapping buttons" means
+          in practice. */}
+      <div className="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <button disabled={disabled} onClick={() => onRecommend(review, 'recommend')}
+            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-success/40 text-success text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
+            <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_RECOMMEND', 'Recommend benefit')}
+          </button>
+          <button disabled={disabled} onClick={() => onRecommend(review, 'do_not_recommend')}
+            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
+            <X className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_DO_NOT_RECOMMEND', 'Do not recommend')}
+          </button>
+          <button disabled={disabled} onClick={onReport}
+            className="col-span-2 flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-[11px] font-bold whitespace-nowrap disabled:opacity-50 sm:col-auto">
+            <MessageCircle className="w-3.5 h-3.5" />Monthly report
+          </button>
+        </div>
+
         {isFinancialAdmin && (
-          <div className="flex items-center gap-1.5 rounded-full border border-border px-2 py-1">
-            <Video className="w-3.5 h-3.5 text-muted-foreground" />
-            <label className="text-[10px] font-bold text-muted-foreground">
-              Videos
-              <input
-                type="number" min={0} max={50} step={1}
-                defaultValue={review.videos_verified ?? 0}
-                disabled={disabled}
-                onBlur={e => {
-                  const n = Number(e.target.value);
-                  if (Number.isFinite(n) && n !== (review.videos_verified ?? 0)) onVideos(review, n);
-                }}
-                className="ml-1 w-12 rounded border border-border bg-background px-1 py-0.5 text-center text-[11px] tabular-nums text-foreground"
-                aria-label="Videos verified this month" />
-            </label>
-          </div>
-        )}
-        {isFinancialAdmin && (
-          <>
+          <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-2 sm:flex sm:flex-wrap sm:items-center sm:border-0 sm:pt-0">
+            <div className="flex items-center justify-center gap-1.5 rounded-full border border-border px-2 py-1 whitespace-nowrap">
+              <Video className="w-3.5 h-3.5 text-muted-foreground" />
+              <label className="text-[10px] font-bold text-muted-foreground">
+                Videos
+                <input
+                  type="number" min={0} max={50} step={1}
+                  defaultValue={review.videos_verified ?? 0}
+                  disabled={disabled}
+                  onBlur={e => {
+                    const n = Number(e.target.value);
+                    if (Number.isFinite(n) && n !== (review.videos_verified ?? 0)) onVideos(review, n);
+                  }}
+                  className="ml-1 w-12 rounded border border-border bg-background px-1 py-0.5 text-center text-[11px] tabular-nums text-foreground"
+                  aria-label="Videos verified this month" />
+              </label>
+            </div>
             <button disabled={disabled} onClick={() => onDecide(review, 'approved')}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-success text-white text-[11px] font-bold">
+              className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-success text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
               <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_APPROVE_REVIEW', 'Approve review')}
             </button>
             <button disabled={disabled} onClick={() => onDecide(review, 'rejected')}
-              className="px-3 py-1.5 rounded-full border border-destructive/40 text-destructive text-[11px] font-bold">
+              className="px-3 py-1.5 rounded-full border border-destructive/40 text-destructive text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
               {msg('FE_ADMIN_AMBASSADOR_REJECT', 'Reject')}
             </button>
             <button disabled={disabled} onClick={onGrant}
-              className="flex items-center gap-1 ml-auto px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-bold">
+              className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50 sm:ml-auto">
               <Gift className="w-3.5 h-3.5" />Issue reward
             </button>
-          </>
+          </div>
         )}
       </div>
 

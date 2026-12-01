@@ -53,7 +53,11 @@ export const ADMIN_GROUPS: Array<{ label: string | null; items: AdminSection[] }
     { id: 'exclusivespin', label: 'Exclusive Spin', icon: Zap, desc: 'Leaderboard spin', keywords: ['spin', 'exclusive', 'wheel', 'prize pool', 'odds'] },
     { id: 'challenges', label: 'Challenges', icon: Target, desc: 'Milestones', keywords: ['challenge', 'milestone', 'badge', 'quest', 'grant'] },
     { id: 'performance', label: msg('FE_ADMIN_REWARDS_TITLE', 'Rewards & Performance'), icon: Trophy,
-      desc: msg('FE_ADMIN_REWARDS_DESC', 'What was issued, what it cost, and what is still owed — students, team and ambassadors'),
+      // Sidebar copy is a caption, not a description: every live entry is one
+      // short line, and this one ran 88 characters — a third longer than the
+      // next longest — so it truncated mid-word in the rail. The full sentence
+      // lives in the section header; the keywords below carry the search terms.
+      desc: msg('FE_ADMIN_REWARDS_DESC', 'Issued, redeemed and still owed'),
       keywords: ['reward', 'rewards', 'score', 'level', 'ledger', 'cost', 'spend', 'commitment', 'outstanding',
                  'team reward', 'voucher', 'free side', 'side credits', 'appreciation', 'expenditure',
                  'ambassador', 'student', 'expenditure ledger'],

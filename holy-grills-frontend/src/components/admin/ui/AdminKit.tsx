@@ -102,7 +102,12 @@ export function SectionTitle({ icon: Icon, title, sub, right }: {
   right?: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-3">
+    /* On a narrow screen the action drops below the words rather than being
+       squeezed beside them. Side by side, a button at 390px left the title and
+       its one-sentence sub about 150px of width: the title was truncated and the
+       sub broke into four lines, which reads as a broken card. The action owns
+       its own line until there is room for both. */
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-3">
       <div className="flex items-center gap-2 min-w-0">
         {Icon && (
           <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
@@ -111,10 +116,14 @@ export function SectionTitle({ icon: Icon, title, sub, right }: {
         )}
         <div className="min-w-0">
           <h3 className="font-heading font-extrabold text-sm text-foreground truncate">{title}</h3>
-          {sub && <p className="text-[11px] text-muted-foreground truncate">{sub}</p>}
+          {/* The sub wraps instead of truncating. These lines are sentences, and
+              at 390px a one-line clamp cut them mid-word — "Prepared from the
+              team w…" reads as broken layout, not as an abbreviation. Long
+              titles still truncate; a title is a label, a sub is a sentence. */}
+          {sub && <p className="text-[11px] text-muted-foreground leading-snug">{sub}</p>}
         </div>
       </div>
-      {right}
+      {right && <div className="shrink-0">{right}</div>}
     </div>
   );
 }

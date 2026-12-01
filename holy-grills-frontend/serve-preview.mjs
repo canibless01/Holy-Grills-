@@ -12,6 +12,7 @@
  */
 import { createServer } from 'vite';
 import { previewContextMocks } from './preview/vite-preview-plugins.ts';
+import { previewFixturePlugins, previewScreenshotMode } from './preview/vite-fixture-plugins.ts';
 
 /**
  * The app loads its wordmark and mascots from the asset CDN, which this sandbox
@@ -50,7 +51,11 @@ const brandAssetApi = {
 const server = await createServer({
   configFile: 'vite.config.ts',
   server: { port: 5199, host: '0.0.0.0', strictPort: true },
-  plugins: [previewContextMocks(), brandAssetApi],
+  // The third cuts the network: `apiClient` answers from fixtures, so the REAL
+  // screens load real payload shapes instead of being re-implemented here.
+  // Screenshot mode is on: the render check drives this same page and a
+  // skeleton proves nothing. It only removes the 40 ms fixture delay.
+  plugins: [previewContextMocks(), ...previewFixturePlugins(), previewScreenshotMode(), brandAssetApi],
 });
 await server.listen();
 server.printUrls();
