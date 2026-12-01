@@ -748,14 +748,36 @@ function MoneyFace() {
           <div className="border-b border-border px-4 py-3">
             <SectionTitle icon={Gift} title="Free sides — cost lives on the side" sub="One number per side. No ingredients list." />
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[380px] text-sm">
+          {/* At 390px four currency columns do not fit: a horizontal scroll here
+              sliced the headers into "REDEEME D" / "ACTUA L COS". Cards below md,
+              table above — the same pattern as every other table on this screen. */}
+          <div className="divide-y divide-border md:hidden">
+            {SIDES.map(s => (
+              <div key={s.name} className="px-4 py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold break-words">{s.name}</div>
+                    <div className="text-[10px] text-muted-foreground">{s.category}</div>
+                  </div>
+                  {s.ingredient_cost
+                    ? <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{naira(s.ingredient_cost)}/side</span>
+                    : <Pill tone="red">not costed</Pill>}
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-foreground">Redeemed <b className="tabular-nums text-foreground">{s.redeemed}</b></span>
+                  <span className="text-muted-foreground">Actual cost <b className="tabular-nums text-foreground">{s.ingredient_cost ? naira(s.actual) : '—'}</b></span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2">Side</th>
-                  <th className="px-2 py-2 text-right">Ingredient cost</th>
+                  <th className="px-2 py-2 text-right whitespace-nowrap">Ingredient cost</th>
                   <th className="px-2 py-2 text-right">Redeemed</th>
-                  <th className="px-4 py-2 text-right">Actual cost</th>
+                  <th className="px-4 py-2 text-right whitespace-nowrap">Actual cost</th>
                 </tr>
               </thead>
               <tbody>
@@ -765,11 +787,11 @@ function MoneyFace() {
                       <div className="font-bold">{s.name}</div>
                       <div className="text-[10px] text-muted-foreground">{s.category}</div>
                     </td>
-                    <td className="px-2 py-2 text-right tabular-nums">
+                    <td className="px-2 py-2 text-right tabular-nums whitespace-nowrap">
                       {s.ingredient_cost ? naira(s.ingredient_cost) : <Pill tone="red">not costed</Pill>}
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{s.redeemed}</td>
-                    <td className="px-4 py-2 text-right font-bold tabular-nums">
+                    <td className="px-4 py-2 text-right font-bold tabular-nums whitespace-nowrap">
                       {s.ingredient_cost ? naira(s.actual) : '—'}
                     </td>
                   </tr>
@@ -787,13 +809,30 @@ function MoneyFace() {
           <div className="border-b border-border px-4 py-3">
             <SectionTitle icon={Coins} title="Recent redemptions" sub="Who used what, and what it cost" />
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm">
+          <div className="divide-y divide-border md:hidden">
+            {REDEMPTIONS.map(r => (
+              <div key={r.id} className="px-4 py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold break-words">{r.who}</div>
+                    <div className="text-[10px] text-muted-foreground break-words">{r.source} · {r.kind}</div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-bold tabular-nums">{naira(r.cost)}</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-muted-foreground">{r.when}</span>
+                  <span className="font-bold tabular-nums">{r.amount}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2">Who</th>
                   <th className="px-2 py-2">Source</th>
-                  <th className="px-2 py-2 text-right">Given</th>
+                  <th className="px-2 py-2 text-right whitespace-nowrap">Given</th>
                   <th className="px-4 py-2 text-right">Cost</th>
                 </tr>
               </thead>
@@ -927,12 +966,30 @@ function TeamSection() {
         <div className="border-b border-border px-4 py-3">
           <SectionTitle icon={Users} title="Per member" sub="Even split of the approved proposal" />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
+        <div className="divide-y divide-border md:hidden">
+          {TEAM_MEMBERS.map(m => (
+            <div key={m.name} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold break-words">{m.name}</div>
+                  <div className="text-[10px] text-muted-foreground">{m.role}</div>
+                </div>
+                <span className="shrink-0 text-[11px] font-bold tabular-nums">{naira(m.cash)} cash</span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <span>KPI <b className="tabular-nums text-foreground">{m.kpis}</b></span>
+                <span>HP <b className="tabular-nums text-foreground">{m.hp}</b></span>
+                <span>Sides <b className="tabular-nums text-foreground">{m.sides}</b></span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2">Member</th>
-                <th className="px-2 py-2 text-right">KPI</th>
+                <th className="px-2 py-2 text-right whitespace-nowrap">KPI</th>
                 <th className="px-2 py-2 text-right">HP</th>
                 <th className="px-2 py-2 text-right">Sides</th>
                 <th className="px-4 py-2 text-right">Cash</th>
@@ -975,15 +1032,33 @@ function SettingsSection() {
           <div className="border-b border-border px-4 py-3">
             <SectionTitle icon={Trophy} title="Bands and packages" sub="The package follows the band. Nothing typed by hand." />
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm">
+          <div className="divide-y divide-border md:hidden">
+            {BANDS.map(b => {
+              const pkg = PACKAGE_TABLE[b.level];
+              return (
+                <div key={b.level} className="px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold tabular-nums">{b.min}–{b.max}</span>
+                    <Pill tone={TONE[b.level]}>{label(b.level)}</Pill>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span>HP <b className="tabular-nums text-foreground">{pkg.hp ? pkg.hp.toLocaleString() : '—'}</b></span>
+                    <span>Sides <b className="tabular-nums text-foreground">{pkg.sides || '—'}</b></span>
+                    <span>Meal off <b className="tabular-nums text-foreground">{pkg.naira ? naira(pkg.naira) : '—'}</b></span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-2">Score</th>
                   <th className="px-2 py-2">Level</th>
                   <th className="px-2 py-2 text-right">HP</th>
                   <th className="px-2 py-2 text-right">Sides</th>
-                  <th className="px-4 py-2 text-right">Meal off</th>
+                  <th className="px-4 py-2 text-right whitespace-nowrap">Meal off</th>
                 </tr>
               </thead>
               <tbody>

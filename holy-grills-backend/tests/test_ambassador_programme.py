@@ -1125,7 +1125,9 @@ class MigrationContractTests(unittest.TestCase):
         app.register_blueprint(routes.ambassadors_bp, url_prefix='/api/ambassadors')
         rules = [r.rule for r in app.url_map.iter_rules()
                  if r.endpoint.startswith('ambassadors.')]
-        self.assertEqual(len(rules), 30)
+        # 33 since the monthly views landed: the monthly reporting tab and the
+        # generated/sent monthly WhatsApp report.
+        self.assertEqual(len(rules), 33)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)
@@ -1142,6 +1144,12 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>', rules)
         self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/videos', rules)
         self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/recognition', rules)
+        # The monthly reporting tab and the monthly WhatsApp report. The report
+        # is generated and marked sent in two calls, because "generated" and
+        # "sent" are different facts about the same message.
+        self.assertIn('/api/ambassadors/staff/monthly-view', rules)
+        self.assertIn('/api/ambassadors/staff/monthly-report/<ambassador_id>', rules)
+        self.assertIn('/api/ambassadors/staff/monthly-report/sent', rules)
         self.assertIn('/api/ambassadors/me', rules)
 
     def test_module_does_not_import_wallet_or_referral_write_services(self):

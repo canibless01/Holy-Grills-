@@ -3,7 +3,7 @@
 **Short version: open [`reward-engine-complete.sql`](reward-engine-complete.sql),
 copy the whole thing, paste it into the Supabase SQL editor, run it once.**
 
-That single file is all twelve parts, in order, with nothing left out. Use it
+That single file is all fourteen parts, in order, with nothing left out. Use it
 unless you have a reason not to: the Supabase editor often runs only the first
 statement of a multi-statement paste, and the parts build on each other, so a
 partial run leaves a database that looks installed but is not.
@@ -25,9 +25,11 @@ at a time. They are generated from the dated files in `../` by
 | 7 | [`07_voucher_extension.sql`](07_voucher_extension.sql) | The vouchers already issued on the old 14-day default. Extends the still-active ones to `created_at + 60`, once each, logged. **Dry-run first.** |
 | 8 | [`08_monthly_levels.sql`](08_monthly_levels.sql) | **Starter / Active / Strong Impact / Exceptional, per month, never carried over.** Renames the threshold settings in place, adds `level` to the monthly review, drops `score_tier`, and **deletes the tier state table, its history and the anti-flap rule.** |
 | 9 | [`09_level_packages.sql`](09_level_packages.sql) | What each grade is worth: 250/500/1,000/1,500 HP with sides and meal value, editable without a deploy. Plus `hg_ambassador_reward_summary()` and the free-side cost basis. |
-| 10 | [`10_grant_stacking.sql`](10_grant_stacking.sql) | A reward is unique by ambassador + month + category + **reason**, so performance, video, recognition and a lifetime milestone can all pay in one month without a duplicate override. |
+| 10 | [`10_grant_stacking.sql`](10_grant_stacking.sql) | A reward is unique by ambassador + month + category + **reason**, so a package, a video milestone and a recognition can all pay in one month without a duplicate override. |
 | 11 | [`11_exceptional_activities.sql`](11_exceptional_activities.sql) | Video milestones (1→250, 2→500, 3→750, 4→1,000, monthly) and Best Creative / Outstanding Contribution, with a reason required to change a default. |
-| 12 | [`12_lifetime_milestones.sql`](12_lifetime_milestones.sql) | 3 / 5 / 10 / 15 customers, lifetime, once each ever. Extends the existing milestone table instead of adding a second one. |
+| 12 | [`12_automatic_issuance.sql`](12_automatic_issuance.sql) | **The package pays itself.** Fixed-rule rewards — the grade's package and the video milestone — issue automatically once a month is graded. Idempotent three ways, so a re-run pays once. |
+| 13 | [`13_remove_lifetime_milestones.sql`](13_remove_lifetime_milestones.sql) | **3 / 5 / 10 / 15 customers is withdrawn.** Deletes the definitions, claims and grants, drops the functions, narrows the source vocabulary, and refuses a lifetime milestone at insert time. |
+| 14 | [`14_monthly_reports_and_team_cash.sql`](14_monthly_reports_and_team_cash.sql) | The monthly WhatsApp message as generated *and* as sent, so an edit before sending stays visible. Plus cash as a team-compensation category, with approval and payment kept separate. |
 
 ## One deliberate omission
 
@@ -51,12 +53,32 @@ psql "$DATABASE_URL" -f migrations/reward-engine/08_monthly_levels.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/09_level_packages.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/10_grant_stacking.sql
 psql "$DATABASE_URL" -f migrations/reward-engine/11_exceptional_activities.sql
-psql "$DATABASE_URL" -f migrations/reward-engine/12_lifetime_milestones.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/12_automatic_issuance.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/13_remove_lifetime_milestones.sql
+psql "$DATABASE_URL" -f migrations/reward-engine/14_monthly_reports_and_team_cash.sql
 ```
 
 Run them **in that order**. Part 4 must come after anything that defined a
 birthday function before it; the monthly levels must come before the packages
-that price them, and both before anything that issues against a grade.
+that price them, and both before anything that issues against a grade. Part 13
+removes what an older part 12 added, and is written to be correct whether or not
+that older part was ever applied.
+
+## What issues automatically, and what still needs a person
+
+This is the line the engine draws, and part 12 is where it is enforced:
+
+| Reward | Who decides the amount | Who issues it |
+|---|---|---|
+| The grade's package (HP, free sides, meal discount) | The package table | **The rule, automatically** once the month is graded |
+| Video milestone | The step table | **The rule, automatically** when the count is recorded |
+| Best Creative / Outstanding Contribution | A named admin picks the person and award | Granted when the decision is recorded, with a reason |
+| Any adjustment, extra grant, or appreciation | A named admin | The admin, with a reason |
+| Team reward (HP, credits, meal, cash) | Prepared from KPIs; approved by a person | The approver |
+
+The distinction is not "automatic is risky". It is **fixed rule versus
+judgement**: anything whose amount comes from a table needs no name, and
+anything a person chose needs one.
 
 ## Why the permanent tier is gone
 

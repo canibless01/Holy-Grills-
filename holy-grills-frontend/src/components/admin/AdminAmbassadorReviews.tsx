@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, X, Gift, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, X, Gift, Loader2, ChevronDown, ChevronUp, MessageCircle, Video } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { Card, Field, TextInput, Modal, Pill } from './AdminShared';
 import StaffPanelSkeleton from '@/components/skeletons/StaffPanelSkeleton';
 import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
+import { MonthlyReportModal } from './MonthlyReportModal';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -17,6 +18,7 @@ export default function AdminAmbassadorReviews() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [grantFor, setGrantFor] = useState<any | null>(null);
+  const [reportFor, setReportFor] = useState<any | null>(null);
   const loadVersion = useRef(0);
   const monthRef = useRef(month);
   monthRef.current = month;
@@ -64,6 +66,34 @@ export default function AdminAmbassadorReviews() {
     finally{actionLock.current=false;setActionBusy(false);}
   };
 
+  /**
+   * Record the number of videos verified this month.
+   *
+   * The admin supplies the count — there is no portal, no tagging and no
+   * approval workflow, by instruction. The reward is looked up from the step
+   * table on the way through, so the admin never works out an amount.
+   */
+  const recordVideos = async (review: any, videos: number) => {
+    if (actionLock.current) return;
+    actionLock.current = true; setActionBusy(true);
+    try {
+      const res = await liveApi.ambassadors.recordVideos(review.ambassador_id, month, videos);
+      if (month !== monthRef.current) return;
+      const issued = (res?.issued || []).filter((i: any) => i.source === 'video_milestone');
+      setReviews(rows => rows.map(row => row.ambassador_id === review.ambassador_id
+        ? { ...row, videos_verified: videos } : row));
+      toast({
+        title: issued.length
+          ? `Video reward issued — ${issued[0].amount} HP`
+          : videos === 0 ? 'Videos cleared for this month' : 'Count saved',
+        description: issued.length
+          ? 'Looked up from the video steps, not calculated by hand.'
+          : videos > 0 ? 'No new reward: this month already has its video reward.' : undefined,
+      });
+    } catch (e: any) { toast({ title: e.message, variant: 'destructive' }); }
+    finally { actionLock.current = false; setActionBusy(false); }
+  };
+
   if (loading) return <StaffPanelSkeleton />;
 
   return (
@@ -87,7 +117,7 @@ export default function AdminAmbassadorReviews() {
         <ReviewCard key={`${r.ambassador_id}-${r.month}`} review={r}
           isFinancialAdmin={isFinancialAdmin} disabled={actionBusy||loadError}
           onRecommend={recommend} onDecide={decide}
-          onGrant={() => setGrantFor(r)} onChanged={load} />
+          onGrant={() => setGrantFor(r)} onReport={() => setReportFor(r)} onVideos={recordVideos} onChanged={load} />
       ))}
 
       {grantFor && (
@@ -95,11 +125,16 @@ export default function AdminAmbassadorReviews() {
           onClose={() => setGrantFor(null)}
           onSaved={() => { if (month !== monthRef.current) return; setGrantFor(null); void load(); }} />
       )}
+
+      {reportFor && (
+        <MonthlyReportModal ambassadorId={reportFor.ambassador_id} month={month}
+          onClose={() => setReportFor(null)} />
+      )}
     </div>
   );
 }
 
-function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onChanged, disabled=false }: any) {
+function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onReport, onVideos, onChanged, disabled=false }: any) {
   const [open, setOpen] = useState(false);
   const [grants, setGrants] = useState<any[]>([]);
   const [grantError,setGrantError]=useState(false);const [grantLoading,setGrantLoading]=useState(false);const [grantRetry,setGrantRetry]=useState(0);
@@ -161,6 +196,28 @@ function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, 
           className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-bold">
           <X className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_DO_NOT_RECOMMEND', 'Do not recommend')}
         </button>
+        <button disabled={disabled} onClick={onReport}
+          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-[11px] font-bold">
+          <MessageCircle className="w-3.5 h-3.5" />Monthly report
+        </button>
+        {isFinancialAdmin && (
+          <div className="flex items-center gap-1.5 rounded-full border border-border px-2 py-1">
+            <Video className="w-3.5 h-3.5 text-muted-foreground" />
+            <label className="text-[10px] font-bold text-muted-foreground">
+              Videos
+              <input
+                type="number" min={0} max={50} step={1}
+                defaultValue={review.videos_verified ?? 0}
+                disabled={disabled}
+                onBlur={e => {
+                  const n = Number(e.target.value);
+                  if (Number.isFinite(n) && n !== (review.videos_verified ?? 0)) onVideos(review, n);
+                }}
+                className="ml-1 w-12 rounded border border-border bg-background px-1 py-0.5 text-center text-[11px] tabular-nums text-foreground"
+                aria-label="Videos verified this month" />
+            </label>
+          </div>
+        )}
         {isFinancialAdmin && (
           <>
             <button disabled={disabled} onClick={() => onDecide(review, 'approved')}

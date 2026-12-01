@@ -1611,21 +1611,40 @@ const ambassadors = {
     const r = await apiClient.get('/ambassadors/staff/reviews', month ? { month } : {});
     return (r && r.reviews) || [];
   },
-  // --- Tier ladder (reward engine part 3) ---
-  // The ladder is automatic; a hold is a human override and asks for a reason.
-  async listTiers() { return apiClient.get('/ambassadors/staff/tiers'); },
-  async tierHistory(ambassadorId: string) {
-    const r = await apiClient.get(`/ambassadors/staff/tiers/${ambassadorId}/history`);
-    return (r && r.history) || [];
+  // --- Monthly grades (reward engine part 9) ---
+  // A grade belongs to a month. There is no "current" grade to hold or release:
+  // the old permanent tier ladder and its lifetime milestones were withdrawn.
+  async listLevels() { return apiClient.get('/ambassadors/staff/levels'); },
+  // Overrides one month's grade, with a reason. Judgment is allowed; silence is not.
+  async setMonthlyLevel(ambassadorId: string, body: { month: string; level: string; note: string }) {
+    return apiClient.post(`/ambassadors/staff/levels/${ambassadorId}`, body);
   },
-  async setTier(ambassadorId: string, body: { tier: string; note?: string }) {
-    return apiClient.post(`/ambassadors/staff/tiers/${ambassadorId}`, body);
+  // Scores the month AND grants the fixed-rule rewards. Idempotent: a second
+  // call pays nobody twice, so a button that runs twice is harmless.
+  async gradeMonth(month: string) {
+    return apiClient.post('/ambassadors/staff/levels/grade', { month });
   },
-  async releaseTier(ambassadorId: string) {
-    return apiClient.post(`/ambassadors/staff/tiers/${ambassadorId}/release`, {});
+  // The Monthly reporting tab. Reads the month as a whole, never summed weeks.
+  async monthlyView(month?: string) {
+    return apiClient.get('/ambassadors/staff/monthly-view', month ? { month } : {});
   },
-  async evaluateTiers(month?: string) {
-    return apiClient.post('/ambassadors/staff/tiers/evaluate', month ? { month } : {});
+  // The admin enters how many videos were verified this month. The reward is
+  // looked up from the step table, not calculated here — and it is granted on
+  // the same call, so the count and the reward can never drift apart.
+  async recordVideos(ambassadorId: string, month: string, videos: number) {
+    return apiClient.post(`/ambassadors/staff/rewards/${ambassadorId}/videos`, { month, videos });
+  },
+  // Best Creative / Outstanding Contribution. A person picks; the value is
+  // prefilled from the settings and may be adjusted, with a reason.
+  async awardRecognition(ambassadorId: string, body: { month: string; recognition: string; hp?: number; note?: string }) {
+    return apiClient.post(`/ambassadors/staff/rewards/${ambassadorId}/recognition`, body);
+  },
+  // One ambassador's monthly WhatsApp message, and the record of sending it.
+  async monthlyReport(ambassadorId: string, month: string) {
+    return apiClient.get(`/ambassadors/staff/monthly-report/${ambassadorId}`, { month });
+  },
+  async markMonthlyReportSent(body: { report_id: string; text: string; method?: string }) {
+    return apiClient.post('/ambassadors/staff/monthly-report/sent', body);
   },
   // --- Scores for the month ---
   async listScores(month?: string) {

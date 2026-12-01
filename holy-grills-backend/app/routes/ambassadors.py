@@ -364,15 +364,19 @@ def staff_set_level(ambassador_id):
 @ambassadors_bp.route("/staff/levels/grade", methods=["POST"])
 @require_role("admin")
 def staff_grade_month():
-    """Score and grade the month on demand. The Celery job does this on the 1st;
-    this exists so an admin can see the result without waiting for it.
+    """Score, grade and pay the month.
 
-    Grading issues nothing. It writes a number and a label onto each month.
+    The Celery job does this on the 1st; this route exists so an admin can run
+    it without waiting. Both go through the same service call, so the fixed-rule
+    rewards issue either way - there is no "grade only" path left to forget.
+
+    Grading itself moves nothing; the standard package and the video reward are
+    granted immediately afterwards, automatically, and only once.
     """
     data = _body() or {}
     try:
         month = svc.parse_month(data.get("month"))
-        result = svc.grade_month(get_db(), month)
+        result = svc.grade_month(get_db(), month, g.user_id)
     except svc.AmbassadorError as exc:
         return jsonify({"error": str(exc)}), exc.status
     except (TypeError, ValueError):
@@ -394,13 +398,11 @@ def staff_reward_summary(ambassador_id):
         month = svc.parse_month(month)
         summary = svc.reward_summary(get_db(), ambassador_id, month)
         exceptional = svc.exceptional_summary(get_db(), ambassador_id, month)
-        lifetime = svc.lifetime_milestones(get_db(), ambassador_id)
     except svc.AmbassadorError as exc:
         return jsonify({"error": str(exc)}), exc.status
     except (TypeError, ValueError):
         return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
-    return jsonify({**summary, "exceptional": exceptional,
-                    "lifetime": lifetime, "month": month}), 200
+    return jsonify({**summary, "exceptional": exceptional, "month": month}), 200
 
 
 @ambassadors_bp.route("/staff/rewards/<ambassador_id>/videos", methods=["POST"])
@@ -649,3 +651,64 @@ def staff_ambassador_whatsapp(ambassador_id):
 def staff_weekly_report():
     from app.services.ambassador_reports import weekly
     return jsonify(weekly(get_db(), g.user_id, _staff_scope(), request.args.get('week'))), 200
+
+
+@ambassadors_bp.route("/staff/monthly-report/<ambassador_id>", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_monthly_report(ambassador_id):
+    """One ambassador's month, as a message ready to send.
+
+    Read-only apart from storing what was generated. It issues nothing: the
+    rewards it describes were already granted automatically.
+    """
+    from app.services.ambassador_reports import monthly_report
+    try:
+        _guard_ambassador(ambassador_id)
+        month = svc.parse_month(request.args.get("month"))
+        return jsonify(monthly_report(get_db(), ambassador_id, month, g.user_id)), 200
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+
+
+@ambassadors_bp.route("/staff/monthly-report/sent", methods=["POST"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_monthly_report_sent():
+    """Record that a report was sent, and what words actually went out.
+
+    An admin may edit the message before sharing it. Both versions are kept:
+    the generated one as evidence of what the rules said, the sent one as
+    evidence of what the ambassador was told.
+    """
+    data = request.get_json(silent=True) or {}
+    report_id = str(data.get("report_id") or "").strip()
+    if not validate_uuid(report_id):
+        return jsonify({"error": MSG.INVALID_INPUT}), 400
+    method = str(data.get("method") or "whatsapp_share").strip()
+    if method not in ("whatsapp_share", "copied", "other"):
+        return jsonify({"error": MSG.INVALID_INPUT}), 400
+    text = str(data.get("text") or "")[:8000]
+    result = get_db().rpc("hg_mark_monthly_report_sent", {
+        "p_report": report_id, "p_actor": g.user_id,
+        "p_sent_text": text, "p_method": method})
+    if isinstance(result, dict) and result.get("error"):
+        return jsonify({"error": MSG.SERVICE_UNAVAILABLE}), 400
+    return jsonify(result or {}), 200
+
+
+@ambassadors_bp.route("/staff/monthly-view", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_monthly_view():
+    """Every active ambassador's month, for the reporting screen's Monthly tab.
+
+    Built from the monthly dataset only. Summing the weekly reports would give
+    a different, wrong answer for participation: four untouched weeks out of
+    twelve is 33.3% for the month, not 100% of the weeks that had activity.
+    """
+    from app.services.ambassador_reports import monthly_view
+    try:
+        month = svc.parse_month(request.args.get("month"))
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    return jsonify(monthly_view(get_db(), g.user_id, _staff_scope(), month)), 200

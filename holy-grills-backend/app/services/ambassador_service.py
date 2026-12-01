@@ -780,12 +780,17 @@ def level_label(level: str) -> str:
     return LEVEL_LABELS.get(level or "", LEVEL_LABELS["none"])
 
 
-def grade_month(db, month: str) -> dict:
-    """Score and grade every ambassador for one month.
+def grade_month(db, month: str, actor_id: str | None = None) -> dict:
+    """Score and grade every ambassador for one month, then pay them.
 
     One ambassador failing never stops the rest - the same lesson as the
     birthday job: a monthly run that aborts halfway leaves a month nobody can
     explain. Failures are logged after everybody else has been done.
+
+    Grading is followed immediately by the fixed-rule rewards, in the same call.
+    Splitting them would recreate the problem this replaces: a month that is
+    graded but unpaid, waiting for somebody to remember to press a second
+    button. The rewards are idempotent, so a re-run pays nobody twice.
     """
     month = parse_month(month)
     failed = []
@@ -799,7 +804,44 @@ def grade_month(db, month: str) -> dict:
             failed.append(amb["profile_id"])
     if failed:
         logger.error("monthly grading: %s ambassador(s) failed: %s", len(failed), failed)
-    return {"month": month, "graded": graded, "failed": failed}
+
+    issued = _issue_monthly_rewards(db, month, actor_id)
+    return {"month": month, "graded": graded, "failed": failed,
+            "issued": issued.get("issued", 0), "issues": issued}
+
+
+def _issue_monthly_rewards(db, month: str, actor_id: str | None) -> dict:
+    """Grant every fixed-rule reward for a graded month.
+
+    Best-effort by design: a month that has already been graded must not be
+    reported as ungraded because the payout step stumbled. The failure is
+    logged with its reason so it can be re-run, and the grants are idempotent,
+    so re-running is safe.
+    """
+    # An automatic grant still records who ran the run. A reward with nobody
+    # behind it is a reward nobody can be asked about, so there is no
+    # "system" actor: the caller falls back to the seed admin only if no
+    # person triggered this at all.
+    actor = actor_id
+    if not actor:
+        try:
+            admins = (db.table("profiles").select("id")
+                        .eq("role", "super_admin").limit(1).execute() or [])
+            actor = admins[0]["id"] if admins else None
+        except Exception:
+            actor = None
+    if not actor:
+        logger.warning("monthly rewards for %s not issued: no actor to record", month)
+        return {"month": month, "issued": 0, "error": "no_actor"}
+
+    try:
+        result = db.rpc("hg_apply_monthly_scores",
+                        {"p_month": month, "p_actor": actor})
+        if isinstance(result, dict):
+            return result
+    except Exception:
+        logger.error("monthly rewards for %s failed", month, exc_info=True)
+    return {"month": month, "issued": 0, "error": "issue_failed"}
 
 
 def set_monthly_level(db, actor_id: str, ambassador_id: str, month: str,
@@ -835,12 +877,37 @@ def reward_summary(db, ambassador_id: str, month: str) -> dict:
 
 def set_video_activity(db, actor_id: str, ambassador_id: str, month: str,
                        videos: int, note: str = "") -> dict:
-    """Record how many videos were made and verified this month."""
+    """Record how many videos were made and verified this month, and pay for them.
+
+    The count is the admin's; the amount is the rule's. Recording and granting
+    happen in one call so a count entered and forgotten cannot leave an
+    ambassador owed a reward nobody issued.
+
+    The grant itself is idempotent by source: re-entering a corrected count does
+    not stack a second reward on top of the first.
+    """
     month = parse_month(month)
     result = db.rpc("hg_set_video_activity", {
         "p_ambassador": ambassador_id, "p_month": month, "p_videos": int(videos),
         "p_actor": actor_id, "p_note": (note or "")[:500]})
-    return result if isinstance(result, dict) else {}
+    if not isinstance(result, dict):
+        return {}
+
+    # Pay the step this count reached. Attempted after the record, so a reward
+    # failure never loses the count — and the count alone is enough to re-run.
+    try:
+        issued = db.rpc("hg_issue_monthly_package", {
+            "p_ambassador": ambassador_id, "p_month": month, "p_actor": actor_id})
+    except Exception:
+        logger.warning("recording videos for %s %s succeeded but the reward was not issued",
+                       ambassador_id, month, exc_info=True)
+        issued = None
+
+    out = dict(result) if isinstance(result, dict) else {}
+    if isinstance(issued, dict):
+        out["issued"] = issued.get("issued") or []
+        out["skipped"] = issued.get("skipped") or []
+    return out
 
 
 def award_recognition(db, actor_id: str, recognition: str, ambassador_id: str,
@@ -853,7 +920,30 @@ def award_recognition(db, actor_id: str, recognition: str, ambassador_id: str,
         "p_actor": actor_id, "p_hp": hp,
         "p_adjustment_note": (adjustment_note or "")[:500] or None,
         "p_note": (note or "")[:500] or None})
-    return result if isinstance(result, dict) else {}
+    if not isinstance(result, dict):
+        return {}
+
+    # A recognition is a discretionary act: a person picked this person and this
+    # award, and the reason is recorded. The reward itself is still issued by the
+    # rule once the decision exists — so the person decides, and the ledger
+    # follows, rather than a second hand-grant being needed to make it real.
+    try:
+        grant = db.rpc("hg_issue_ambassador_grant_atomic", {
+            "p_actor_id": actor_id, "p_ambassador_id": ambassador_id,
+            "p_category": "hp", "p_amount": result.get("hp_awarded") or 0,
+            "p_month": month, "p_reason": result.get("label") or recognition,
+            "p_validity_days": 60, "p_uses": 1, "p_source": "recognition",
+            "p_claim_id": None, "p_override": False,
+            "p_intent": "recognition:%s:%s:%s" % (recognition, month, ambassador_id)})
+    except Exception:
+        logger.warning("recognition for %s %s recorded but not issued",
+                       ambassador_id, month, exc_info=True)
+        grant = None
+
+    out = dict(result)
+    if isinstance(grant, dict):
+        out["grant"] = grant
+    return out
 
 
 def exceptional_summary(db, ambassador_id: str, month: str) -> dict:
@@ -861,12 +951,6 @@ def exceptional_summary(db, ambassador_id: str, month: str) -> dict:
     month = parse_month(month)
     result = db.rpc("hg_ambassador_exceptional", {
         "p_ambassador": ambassador_id, "p_month": month})
-    return result if isinstance(result, dict) else {}
-
-
-def lifetime_milestones(db, ambassador_id: str) -> dict:
-    """Progress against 3 / 5 / 10 / 15 customers, and any pending claim."""
-    result = db.rpc("hg_evaluate_lifetime_milestones", {"p_ambassador": ambassador_id})
     return result if isinstance(result, dict) else {}
 
 

@@ -1384,6 +1384,8 @@ class MSG:
     FREE_SIDE_GRANT_INVALID = 'Choose 1–20 whole credits and a validity of 1–365 whole days.'
     FREE_SIDE_GRANTED = 'Free-side credits granted'
     FREE_SIDE_ITEM_NAME_REQUIRED = 'A free-side item name is required.'
+    # Ingredient cost is what the side costs to make, not what it sells for.
+    FREE_SIDE_COST_INVALID = 'Ingredient cost must be a number between 0 and 1,000,000 naira, or left blank.'
     FREE_SIDE_SELECTION_REQUIRED = 'Choose a free-side item.'
     FREE_SIDE_GRANT_REASON = 'Admin grant'
 
@@ -4973,6 +4975,17 @@ class MSG:
     AMBASSADOR_MONTHLY_THANKS = "Thank you for carrying the Holy Grills flag on campus. Your consistency is the reason people trust us."
     AMBASSADOR_MONTHLY_SIGNATURE = "— Holy Grills"
     AMBASSADOR_MONTHLY_NONE = "No monthly record for {month}."
+    # Added with the monthly report. The report names only what was actually
+    # earned, so it needs a way to say "nothing here" without inventing a zero.
+    # The recognition labels in the database already read as whole phrases
+    # ("Best Creative — 1st", "Outstanding Contribution"). Prefixing them
+    # here would print the name twice.
+    AMBASSADOR_MONTHLY_RECOGNITION = "{label}"
+    AMBASSADOR_MONTHLY_VIDEO_AWARD_ONLY = "{videos} video{plural} created — video reward credited"
+    AMBASSADOR_MONTHLY_VAGUE_LEVEL = "Level: {level}"
+    AMBASSADOR_MONTHLY_NO_ACTIVITY = "No recorded activity this month."
+    AMBASSADOR_MONTHLY_MISSING = "There is no record for {month} yet. Nothing was earned, and nothing was missed — the month has not been graded."
+    AMBASSADOR_MONTHLY_NOT_PAID = "This month earned no standard rewards. Your work still counted."
 
     AMBASSADOR_LEVEL_NONE = "No standard reward"
     AMBASSADOR_NOT_GRADED = "not yet graded"

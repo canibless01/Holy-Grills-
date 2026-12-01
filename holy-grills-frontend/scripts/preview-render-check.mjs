@@ -51,6 +51,18 @@ const nkem = m.monthlyNone;
 console.log('--- the weekly message still carries the month ---');
 ['Month to date (2026-11), measured whole', 'not by adding the weeks together',
  'score 100/100 · Exceptional'].forEach(s => check(s, m.weekly, s));
+
+// ── The things this round changed, checked against the real components ──────
+// A is only done if the ladder language is actually gone from the DOM, not
+// just from the SQL: the copy was the last place "two matching months" lived.
+console.log('--- the ladder is gone, and the month screen says what it does ---');
+[['ladder copy removed', !/two matching months/i.test(m.html)],
+ ['the costs face names its three figures', /Committed/.test(m.html) && /Actually spent/.test(m.html) && /Outstanding/.test(m.html)],
+ ['provenance is shown per cost', /Where each cost comes from/.test(m.html)],
+ ['lifetime milestones are not offered', !/lifetime milestone/i.test(m.html) || /withdrawn/i.test(m.html)],
+ ['no undefined or NaN in markup', !/undefined|NaN/.test(m.html)],
+].forEach(([name, ok]) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); });
+
 console.log(`\n${m.html.length} chars rendered, ${failed} missing`);
 if (failed) { console.error(`${failed} check(s) failed`); process.exit(1); }
 console.log('preview renders as expected');

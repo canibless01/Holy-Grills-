@@ -149,12 +149,22 @@ def test_the_reward_summary_only_reads():
 
 
 def test_recording_videos_is_one_number_not_a_portal():
+    """The admin types a count. The reward follows without a second decision.
+
+    There is no portal, no tagging and no approval workflow: one number in, and
+    the step table decides what it is worth. Recording and issuing happen on the
+    same call so a count cannot be saved and then forgotten unpaid.
+    """
     db = _db_with_ambassador(videos=3, hp=750)
     result = svc.set_video_activity(db, "aaaa0000-0000-4000-8000-000000000022",
                                     "aaaa0000-0000-4000-8000-000000000021",
                                     "2026-11", 3, "three clips")
     assert result["hp"] == 750
-    assert db.rpc.call_args[0][1]["p_videos"] == 3
+
+    calls = {c[0][0]: c[0][1] for c in db.rpc.call_args_list}
+    assert calls["hg_set_video_activity"]["p_videos"] == 3
+    # And the reward is issued on the same call, by the rule rather than by hand.
+    assert calls["hg_issue_monthly_package"]["p_month"] == "2026-11"
 
 
 # ---------------------------------------------------------------------------

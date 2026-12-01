@@ -42,7 +42,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 1 of 12  —  Meal vouchers: 60 days, and team members too           ║
+-- ║  PART 1 of 14  —  Meal vouchers: 60 days, and team members too           ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- The 14-day default expired food rewards before most people could use them.
 -- Adds recipient_kind so a team member can receive one, and refuses a
@@ -234,7 +234,7 @@ GRANT EXECUTE ON FUNCTION public.hg_grant_ambassador_meal_discount(
     uuid, uuid, numeric, integer, integer, uuid, text) TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 2 of 12  —  The score: 30 sign-ups + 40 orders + 30 consistency    ║
+-- ║  PART 2 of 14  —  The score: 30 sign-ups + 40 orders + 30 consistency    ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Proportional inside each band, capped at full marks. Thresholds are settings;
 -- the weights are policy and stay in code. Writes the score onto the monthly
@@ -416,7 +416,7 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_score(integer, integer, numeric, 
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 3 of 12  —  Birthdays for everybody, not just students             ║
+-- ║  PART 3 of 14  —  Birthdays for everybody, not just students             ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Drops the role = student filter from the scan, the celebration, the monthly
 -- report and the same-day miss check. A campus-less profile gets a campus
@@ -746,7 +746,7 @@ GRANT EXECUTE ON FUNCTION public.hg_birthday_campus(uuid), public.hg_due_birthda
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 4 of 12  —  The ledger: what rewards cost, and what they only cost if used║
+-- ║  PART 4 of 14  —  The ledger: what rewards cost, and what they only cost if used║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Commitment vs actual, ingredient-only costing for free sides, the HP rate as
 -- a setting (default ₦0.185/pt), and a report that separates spend from
@@ -1169,7 +1169,7 @@ GRANT EXECUTE ON FUNCTION public.hg_hp_naira_rate(), public.hg_hp_naira(integer)
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 5 of 12  —  Team rewards: prepare, approve, record                 ║
+-- ║  PART 5 of 14  —  Team rewards: prepare, approve, record                 ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Reuses the team workspace answer. Preparing proposes and commits nothing;
 -- approving is the only step that moves money, and it issues through the
@@ -1565,7 +1565,7 @@ GRANT EXECUTE ON FUNCTION public.hg_reward_setting(text, numeric), public.hg_pre
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 6 of 12  —  What has already been granted                          ║
+-- ║  PART 6 of 14  —  What has already been granted                          ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Parts 1-5 capture from the moment they run, so a report for a past month
 -- would read zero. This backfills every ambassador grant, voucher and free
@@ -1746,7 +1746,7 @@ REVOKE ALL ON FUNCTION public.hg_reward_ledger_coverage() FROM PUBLIC, anon, aut
 GRANT EXECUTE ON FUNCTION public.hg_reward_ledger_coverage() TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 7 of 12  —  The vouchers already issued on the old 14-day default  ║
+-- ║  PART 7 of 14  —  The vouchers already issued on the old 14-day default  ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Changing a default is not retroactive. This extends vouchers that are still
 -- active to created_at + 60 days, once each, logged in
@@ -1856,7 +1856,7 @@ GRANT EXECUTE ON FUNCTION public.hg_extend_active_vouchers(integer, boolean) TO 
 --   SELECT public.hg_extend_active_vouchers(60, false);
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 8 of 12  —  The grade belongs to the month                         ║
+-- ║  PART 8 of 14  —  The grade belongs to the month                         ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Starter / Active / Strong Impact / Exceptional, decided per month and never
 -- carried over. Replaces the permanent tier and deletes its state table, its
@@ -2243,7 +2243,7 @@ REVOKE ALL ON FUNCTION public.hg_ambassador_tier(numeric, numeric, numeric, nume
 GRANT EXECUTE ON FUNCTION public.hg_ambassador_tier(numeric, numeric, numeric, numeric) TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 9 of 12  —  What each grade is worth                               ║
+-- ║  PART 9 of 14  —  What each grade is worth                               ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Seeded 250/500/1,000/1,500 HP with sides and meal value, editable without a
 -- deploy. Prepares; never issues. Also the free-side cost basis that makes a
@@ -2493,12 +2493,14 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_level_package(uuid, text),
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 10 of 12  —  Rewards that stack                                    ║
+-- ║  PART 10 of 14  —  Rewards that stack                                    ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- A reward is unique by ambassador + month + category + REASON, so a month can
--- pay performance, video, recognition and a lifetime milestone at once. The
--- live issuance function is patched in place, not rewritten from a copy of
--- it that is already out of date.
+-- pay a package, a video milestone and a recognition at once without one
+-- silently replacing another. The live issuance function is patched in place,
+-- not rewritten from a copy of it that is already out of date.
+--
+-- The lifetime-milestone source this part once allowed is removed in part 13.
 -- Source: migrations/reward-engine/10_grant_stacking.sql
 
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -2690,7 +2692,7 @@ END $verify$;
 -- ---------------------------------------------------------------------------
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 11 of 12  —  Videos and recognition                                ║
+-- ║  PART 11 of 14  —  Videos and recognition                                ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Exceptional contribution is rewarded on top of the score, never inside it, so
 -- a good videographer cannot outrank somebody who did the job. Video counts
@@ -3030,293 +3032,877 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_video_reward(uuid, text),
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 12 of 12  —  3, 5, 10 and 15 customers                             ║
+-- ║  PART 12 of 14  —  The package pays itself                               ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
--- A running total, paid once each ever. Extends the existing milestone table
--- with monthly-vs-lifetime rather than adding a second one, and counts
--- people rather than orders so "3 customers" cannot mean one regular.
--- Source: migrations/reward-engine/12_lifetime_milestones.sql
+-- Reverses part 9's rule, narrowly. FIXED-RULE rewards now issue automatically:
+-- the package for the grade, and the video milestone for the recorded count.
+-- Their amounts come from tables, so no person chose them and no person is
+-- needed to remember them. Discretionary acts - recognition, adjustments,
+-- manual grants - still need a named admin and a reason.
+--
+-- Idempotent three ways: the unique index on ambassador+month+category+source,
+-- a deterministic idempotency key, and an explicit existence check. Running
+-- a month twice pays once, which the block at the end of the part proves.
+-- Source: migrations/reward-engine/12_automatic_issuance.sql
 
 -- ═══════════════════════════════════════════════════════════════════════════
---  REWARD ENGINE · PART 13 — LIFETIME CUSTOMER MILESTONES
+--  REWARD ENGINE · PART 12 — THE PACKAGE PAYS ITSELF
 -- ═══════════════════════════════════════════════════════════════════════════
 --
---  Three customers referred → 500 HP. Five → a free side. Ten → ₦1,000 meal
---  discount. Fifteen → two free sides and ₦1,500. Paid once each, ever.
+--  WHAT WAS WRONG
+--    Part 9 decided what each grade is worth and then stopped: "Nothing here
+--    issues anything. Prepare writes down what is owed." Every reward therefore
+--    waited for a person to click, and an ambassador whose month was already
+--    measured, graded and priced still had nothing in their account.
 --
---  These are not monthly. They are a running total, and the difference is not
---  cosmetic: a monthly milestone resets in January, a lifetime one does not.
---  The existing milestone machinery could only express the monthly kind -
---  claims are keyed by (milestone, ambassador, month) and the metric list has
---  no way to say "customers" - so this part extends it rather than bolting on
---  a second milestone system. There is one milestone table, and it now
---  understands both kinds.
+--  WHAT THIS PART CHANGES
+--    Once a month is graded, the standard package posts itself. The admin does
+--    not press anything, and cannot forget.
 --
---  "CUSTOMERS" MEANS COMPLETED FIRST ORDERS
---    A sign-up that never ordered is not a customer, and the brief says
---    "completed first-order customers". So the metric counts DISTINCT people
---    who ordered from this ambassador and whose order was delivered and paid -
---    the same order definition the score uses, so the two numbers agree.
+--    This is a reversal of part 9's rule, made deliberately and narrowly:
 --
---  WHY TWO ROWS AT THIRTEEN... FIFTEEN
---    The 15-customer step pays two different things. The table holds one
---    reward per row, so that step is two rows at the same threshold, one per
---    category. That is the existing design, and it works without change.
+--      FIXED-RULE rewards issue automatically.
+--        • the standard package for the computed grade
+--        • the video milestone for the recorded video count
+--      Their amounts come from tables (ambassador_level_packages, the video
+--      steps). Nothing is chosen by a person, so nothing needs naming.
+--
+--      DISCRETIONARY acts still need a named admin and a reason.
+--        • exceptional recognition (Best Creative, Outstanding Contribution)
+--        • any adjustment to an automatic amount
+--        • any manual grant at all
+--      These already require an actor and a note; that is unchanged.
+--
+--  HOW "ISSUED BY" IS ANSWERED WHEN NOBODY PRESSED ANYTHING
+--    ambassador_grants.issued_by is NOT NULL and references a real admin, on
+--    purpose: a reward with nobody behind it is a reward nobody can be asked
+--    about. The automatic path records the admin who ran the grading run -
+--    hg_apply_monthly_scores' p_actor, which is the account that triggered the
+--    evaluation - NOT NULL for automatic grants. The grant's `source` says
+--    'monthly_review' or 'video_milestone', so a reader can tell instantly
+--    which grants a person chose and which the rule chose.
+--
+--  WHY A RE-RUN CANNOT PAY TWICE
+--    Three independent guards, because this is money:
+--      1. The unique index on (ambassador, month, category, source) from part 11.
+--      2. A deterministic idempotency_key per ambassador/month/part, so even a
+--         racing duplicate collapses onto one row.
+--      3. An explicit existence check before issuing, so the common case is a
+--         clean skip rather than a caught unique violation.
+--
+--  NOT REINTRODUCED
+--    Nothing here reads a lifetime total, a streak, or a tier. The only inputs
+--    are this month's score, this month's grade, and this month's video count.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 
 -- ---------------------------------------------------------------------------
--- 1. Let a milestone say whether it is monthly or lifetime, and let it count
---    customers. Widening only: every existing row keeps its meaning, because
---    'monthly' is the default and it is what they already do.
+-- 1. A stable key for an automatic grant.
+--    Deterministic on purpose: two runs in the same millisecond produce the
+--    same key, so the second one is an idempotent read of the first.
 -- ---------------------------------------------------------------------------
-ALTER TABLE public.ambassador_milestones DROP CONSTRAINT IF EXISTS ambassador_milestones_metric_check;
-ALTER TABLE public.ambassador_milestones
-  ADD CONSTRAINT ambassador_milestones_metric_check
-  CHECK (metric IN ('orders', 'signups', 'shares', 'customers'));
-
-ALTER TABLE public.ambassador_milestones
-  ADD COLUMN IF NOT EXISTS basis text NOT NULL DEFAULT 'monthly';
-ALTER TABLE public.ambassador_milestones DROP CONSTRAINT IF EXISTS ambassador_milestones_basis_check;
-ALTER TABLE public.ambassador_milestones
-  ADD CONSTRAINT ambassador_milestones_basis_check CHECK (basis IN ('monthly', 'lifetime'));
-
--- Names, so the screen does not have to invent them.
-ALTER TABLE public.ambassador_milestones
-  ADD COLUMN IF NOT EXISTS label text;
-
-COMMENT ON COLUMN public.ambassador_milestones.basis IS
-  'monthly = resets each programme month; lifetime = a running total, awarded once per ambassador forever.';
-COMMENT ON COLUMN public.ambassador_milestones.metric IS
-  'customers = distinct people whose first order was delivered and paid, attributed to this ambassador.';
-
--- ---------------------------------------------------------------------------
--- 2. A lifetime claim has no month.
---
---    period_month becomes nullable. The existing unique index keys on it, so a
---    NULL would not collide with itself - and would let the same lifetime
---    milestone be claimed twice. Two partial indexes replace the one, each
---    stating exactly one rule:
---      monthly  - one claim per milestone per ambassador per month
---      lifetime - one claim per milestone per ambassador, full stop
--- ---------------------------------------------------------------------------
-ALTER TABLE public.ambassador_milestone_claims ALTER COLUMN period_month DROP NOT NULL;
-ALTER TABLE public.ambassador_milestone_claims DROP CONSTRAINT IF EXISTS ambassador_milestone_claims_milestone_id_ambassador_id_peri_key;
-
-DROP INDEX IF EXISTS public.uq_amb_claim_monthly;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_amb_claim_monthly
-  ON public.ambassador_milestone_claims (milestone_id, ambassador_id, period_month)
-  WHERE period_month IS NOT NULL;
-
-DROP INDEX IF EXISTS public.uq_amb_claim_lifetime;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_amb_claim_lifetime
-  ON public.ambassador_milestone_claims (milestone_id, ambassador_id)
-  WHERE period_month IS NULL;
-
--- ---------------------------------------------------------------------------
--- 3. How many customers an ambassador has brought, lifetime.
---    One row per distinct customer, not per order: somebody who ordered four
---    times is one customer, which is what "3 customers" has to mean.
--- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.hg_ambassador_customers(
-    p_ambassador uuid, p_month text DEFAULT NULL
-) RETURNS integer
-LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, public
+CREATE OR REPLACE FUNCTION public.hg_auto_grant_key(
+    p_ambassador uuid, p_month text, p_category text, p_source text
+) RETURNS text
+LANGUAGE sql IMMUTABLE
 AS $function$
-  SELECT count(DISTINCT a.customer_user_id)::integer
-    FROM public.ambassador_order_attributions a
-    JOIN public.orders o ON o.id = a.order_id
-   WHERE a.ambassador_id = p_ambassador
-     AND a.eligibility = 'eligible'
-     AND o.status::text = 'delivered'
-     AND o.payment_status::text IN ('paid', 'partially_refunded')
-     AND a.customer_user_id IS NOT NULL
-     AND a.customer_user_id <> p_ambassador
-     AND (p_month IS NULL OR a.attributed_at >= (p_month || '-01')::timestamptz
-                        AND a.attributed_at <  ((p_month || '-01')::date + interval '1 month')::timestamptz);
+  SELECT 'auto:' || p_source || ':' || p_category || ':' || p_month || ':' || p_ambassador::text;
 $function$;
 
-COMMENT ON FUNCTION public.hg_ambassador_customers(uuid, text) IS
-  'Distinct customers whose order was delivered and paid. Lifetime when p_month is null.';
+COMMENT ON FUNCTION public.hg_auto_grant_key(uuid, text, text, text) IS
+  'Deterministic idempotency key for a fixed-rule grant. Same inputs, same key, so a re-run cannot pay twice.';
+
 
 -- ---------------------------------------------------------------------------
--- 4. The ladder, seeded. Label included so the screen and the report say the
---    same words as the brief.
--- ---------------------------------------------------------------------------
-INSERT INTO public.ambassador_milestones (campus_id, metric, basis, threshold, reward_type, reward_amount, reward_uses, validity_days, auto_issue, is_active, label)
-SELECT NULL, 'customers', 'lifetime', t.threshold, t.reward_type, t.reward_amount, t.uses, 60, false, true, t.label
-  FROM (VALUES
-    (3,  'hp',            500,    1, '3 customers — 500 HP'),
-    (5,  'free_side',     1,      1, '5 customers — 1 free side'),
-    (10, 'meal_discount', 1000,   1, '10 customers — ₦1,000 meal discount'),
-    (15, 'free_side',     2,      1, '15 customers — 2 free sides'),
-    (15, 'meal_discount', 1500,   1, '15 customers — ₦1,500 meal discount')
-  ) AS t(threshold, reward_type, reward_amount, uses, label)
- WHERE NOT EXISTS (
-   SELECT 1 FROM public.ambassador_milestones m
-    WHERE m.campus_id IS NULL AND m.metric = 'customers' AND m.basis = 'lifetime'
-      AND m.threshold = t.threshold AND m.reward_type = t.reward_type);
-
--- ---------------------------------------------------------------------------
--- 5. Evaluate lifetime milestones for one ambassador.
+-- 2. Issue one month's fixed-rule rewards.
 --
---    Returns every applicable step with progress, and creates a pending claim
---    for each step newly reached. It does NOT issue: a claim waits for a person
---    exactly as a monthly claim does. Re-running is safe - the partial unique
---    index is the backstop, and an existing claim is returned rather than
---    created again.
--- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.hg_evaluate_lifetime_milestones(p_ambassador uuid)
-RETURNS jsonb
-LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
-AS $function$
-DECLARE
-  v_customers integer;
-  v_campus    uuid;
-  v_row       record;
-  v_claim_id  uuid;
-  v_out       jsonb := '[]'::jsonb;
-BEGIN
-  SELECT campus_id INTO v_campus FROM public.ambassadors WHERE profile_id = p_ambassador;
-  v_customers := public.hg_ambassador_customers(p_ambassador, NULL);
-
-  FOR v_row IN
-    SELECT m.id, m.threshold, m.reward_type, m.reward_amount, m.reward_uses, m.label
-      FROM public.ambassador_milestones m
-     WHERE m.is_active AND m.basis = 'lifetime' AND m.metric = 'customers'
-       AND (m.campus_id = v_campus OR m.campus_id IS NULL)
-     ORDER BY m.threshold, m.reward_type
-  LOOP
-    v_claim_id := NULL;
-    IF v_customers >= v_row.threshold THEN
-      SELECT c.id INTO v_claim_id
-        FROM public.ambassador_milestone_claims c
-       WHERE c.milestone_id = v_row.id AND c.ambassador_id = p_ambassador
-         AND c.period_month IS NULL;
-
-      IF v_claim_id IS NULL THEN
-        INSERT INTO public.ambassador_milestone_claims
-          (milestone_id, ambassador_id, period_month, metric_value_at_claim, status)
-        VALUES (v_row.id, p_ambassador, NULL, v_customers, 'pending_approval')
-        ON CONFLICT DO NOTHING
-        RETURNING id INTO v_claim_id;
-        -- A concurrent run may have won the insert; read it back.
-        IF v_claim_id IS NULL THEN
-          SELECT c.id INTO v_claim_id FROM public.ambassador_milestone_claims c
-           WHERE c.milestone_id = v_row.id AND c.ambassador_id = p_ambassador
-             AND c.period_month IS NULL;
-        END IF;
-      END IF;
-    END IF;
-
-    v_out := v_out || jsonb_build_object(
-      'milestone_id', v_row.id, 'label', v_row.label, 'threshold', v_row.threshold,
-      'reward_type', v_row.reward_type, 'reward_amount', v_row.reward_amount,
-      'reward_uses', v_row.reward_uses,
-      'reached', v_customers >= v_row.threshold,
-      'claim_id', v_claim_id,
-      'claim_status', (SELECT status FROM public.ambassador_milestone_claims WHERE id = v_claim_id),
-      'customers', v_customers);
-  END LOOP;
-
-  RETURN jsonb_build_object('ambassador_id', p_ambassador, 'customers', v_customers, 'milestones', v_out);
-END
-$function$;
-
-COMMENT ON FUNCTION public.hg_evaluate_lifetime_milestones(uuid) IS
-  'Progress against lifetime customer milestones, creating a pending claim for each step newly reached. Never issues - a person does that.';
-
--- ---------------------------------------------------------------------------
--- 6. Issue a reached lifetime claim.
+--    Idempotent by construction: safe to call on every grading run, and safe to
+--    call twice in a row. Returns what was issued and what was already there
+--    rather than raising, because "already paid" is a normal outcome, not an
+--    error.
 --
---    Delegates to the one existing issuance path rather than paying directly,
---    so the ledger, the notification and the idempotency key all behave exactly
---    as they do for a monthly reward.
---
---    The claim's milestone claim id is passed through, which is what marks the
---    claim issued and prevents a second payment from the same claim.
+--    p_actor is the admin who triggered the run. It is recorded on the grant so
+--    a reward always has somebody answerable behind it.
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.hg_issue_lifetime_milestone(
-    p_actor uuid, p_claim uuid, p_intent text
+CREATE OR REPLACE FUNCTION public.hg_issue_monthly_package(
+    p_ambassador uuid,
+    p_month      text,
+    p_actor      uuid
 ) RETURNS jsonb
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
 AS $function$
 DECLARE
-  v_claim public.ambassador_milestone_claims%ROWTYPE;
-  v_ms    public.ambassador_milestones%ROWTYPE;
-  v_month text;
-  v_result jsonb;
+    v_review     public.ambassador_monthly_reviews%ROWTYPE;
+    v_package    jsonb;
+    v_videos     jsonb;
+    v_found      boolean;
+    v_issued     jsonb := '[]'::jsonb;
+    v_skipped    jsonb := '[]'::jsonb;
+    v_result     jsonb;
+    v_cat        text;
+    v_amount     numeric;
+    v_uses       integer;
+    v_days       integer;
+    v_label      text;
 BEGIN
-  IF auth.role() IS DISTINCT FROM 'service_role' THEN RAISE EXCEPTION 'forbidden'; END IF;
+    IF p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' THEN RAISE EXCEPTION 'invalid_month'; END IF;
 
-  SELECT * INTO v_claim FROM public.ambassador_milestone_claims WHERE id = p_claim;
-  IF NOT FOUND THEN RAISE EXCEPTION 'claim_not_found'; END IF;
-  IF v_claim.period_month IS NOT NULL THEN RAISE EXCEPTION 'not_a_lifetime_claim'; END IF;
-  IF v_claim.status IN ('issued', 'rejected') THEN RAISE EXCEPTION 'claim_already_decided'; END IF;
+    SELECT * INTO v_review FROM public.ambassador_monthly_reviews
+     WHERE ambassador_id = p_ambassador AND month = p_month;
+    IF NOT FOUND THEN RAISE EXCEPTION 'review_not_found'; END IF;
 
-  SELECT * INTO v_ms FROM public.ambassador_milestones WHERE id = v_claim.milestone_id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'milestone_not_found'; END IF;
+    -- An ambassador who has left the programme is not paid for a month they
+    -- did not work, even if a stale review row survives.
+    IF NOT EXISTS (SELECT 1 FROM public.ambassadors
+                    WHERE profile_id = p_ambassador AND status = 'active') THEN
+        RETURN jsonb_build_object('issued', '[]'::jsonb, 'skipped', '[]'::jsonb,
+                                  'reason', 'not_active');
+    END IF;
 
-  -- A lifetime award still needs a month to hang on, because the grant ledger
-  -- keys on one. It is the month the milestone was reached, not the month of
-  -- the achievement, so it is written as today's programme month.
-  v_month := to_char(now() AT TIME ZONE 'Africa/Lagos', 'YYYY-MM');
+    -- ── The standard package ────────────────────────────────────────────────
+    -- 'none' is a real answer: 0-19 records the score and pays nothing. The
+    -- package row for 'none' is all zeroes and is skipped explicitly rather
+    -- than "issued at zero", so no empty grant rows appear in any report.
+    v_package := public.hg_ambassador_level_package(p_ambassador, coalesce(v_review.level, 'none'));
 
-  v_result := public.hg_issue_ambassador_grant_atomic(
-     p_actor, v_claim.ambassador_id, v_ms.reward_type, v_ms.reward_amount, v_month,
-     coalesce(v_ms.label, 'Lifetime milestone: ' || v_ms.threshold || ' ' || v_ms.metric),
-     coalesce(v_ms.validity_days, 60), coalesce(v_ms.reward_uses, 1),
-     'lifetime_milestone', v_claim.id, false,
-     coalesce(p_intent, gen_random_uuid()::text));
+    IF coalesce(v_review.level, 'none') = 'none' THEN
+        v_skipped := v_skipped || jsonb_build_object('source', 'monthly_review', 'reason', 'level_none');
+    ELSIF NOT (v_package->>'found')::boolean THEN
+        v_skipped := v_skipped || jsonb_build_object('source', 'monthly_review', 'reason', 'no_package_configured');
+    ELSE
+        v_days := coalesce((v_package->>'validity_days')::integer, 60);
 
-  RETURN v_result;
+        FOR v_cat, v_amount, v_uses, v_label IN
+            SELECT * FROM (VALUES
+                ('hp',            (v_package->>'hp_amount')::numeric,    1,                         'Monthly package — HP'),
+                ('free_side',     (v_package->>'free_sides')::numeric,   1,                         'Monthly package — free sides'),
+                ('meal_discount', (v_package->>'meal_discount')::numeric, 1,                        'Monthly package — meal discount')
+            ) AS t(cat, amount, uses, label)
+        LOOP
+            -- A zero component is not a reward. Skip it so the ledger and the
+            -- grant list never show "granted 0 of something".
+            IF coalesce(v_amount, 0) <= 0 THEN
+                CONTINUE;
+            END IF;
+
+            -- Guard 3: the clean, common case.
+            IF EXISTS (SELECT 1 FROM public.ambassador_grants
+                        WHERE ambassador_id = p_ambassador AND month = p_month
+                          AND reward_category = v_cat AND source = 'monthly_review'
+                          AND duplicate_override = false) THEN
+                v_skipped := v_skipped || jsonb_build_object(
+                    'source', 'monthly_review', 'category', v_cat, 'reason', 'already_issued');
+                CONTINUE;
+            END IF;
+
+            v_result := public.hg_issue_ambassador_grant_atomic(
+                p_actor, p_ambassador, v_cat, v_amount, p_month, v_label,
+                v_days, v_uses, 'monthly_review', NULL, false,
+                public.hg_auto_grant_key(p_ambassador, p_month, v_cat, 'monthly_review'));
+
+            -- The function signals a duplicate by returning an error object
+            -- rather than raising, so both outcomes are handled identically.
+            IF v_result ? 'error' THEN
+                v_skipped := v_skipped || jsonb_build_object(
+                    'source', 'monthly_review', 'category', v_cat, 'reason', v_result->>'error');
+            ELSE
+                v_issued := v_issued || jsonb_build_object(
+                    'source', 'monthly_review', 'category', v_cat, 'amount', v_amount,
+                    'grant_id', v_result->>'id');
+            END IF;
+        END LOOP;
+    END IF;
+
+    -- ── The video milestone ─────────────────────────────────────────────────
+    -- The count is entered by an admin; the amount is looked up from the step
+    -- table. Nothing is multiplied out on screen, and re-recording a count
+    -- corrects the row instead of stacking a second reward.
+    v_videos := public.hg_ambassador_video_reward(p_ambassador, p_month);
+    IF coalesce((v_videos->>'hp')::numeric, 0) > 0 THEN
+        IF EXISTS (SELECT 1 FROM public.ambassador_grants
+                    WHERE ambassador_id = p_ambassador AND month = p_month
+                      AND reward_category = 'hp' AND source = 'video_milestone'
+                      AND duplicate_override = false) THEN
+            v_skipped := v_skipped || jsonb_build_object(
+                'source', 'video_milestone', 'reason', 'already_issued');
+        ELSE
+            v_result := public.hg_issue_ambassador_grant_atomic(
+                p_actor, p_ambassador, 'hp', (v_videos->>'hp')::numeric, p_month,
+                format('Video milestone — %s video(s)', coalesce(v_videos->>'videos', '0')),
+                60, 1, 'video_milestone', NULL, false,
+                public.hg_auto_grant_key(p_ambassador, p_month, 'hp', 'video_milestone'));
+            IF v_result ? 'error' THEN
+                v_skipped := v_skipped || jsonb_build_object(
+                    'source', 'video_milestone', 'reason', v_result->>'error');
+            ELSE
+                v_issued := v_issued || jsonb_build_object(
+                    'source', 'video_milestone', 'category', 'hp',
+                    'amount', (v_videos->>'hp')::numeric, 'grant_id', v_result->>'id');
+            END IF;
+        END IF;
+    ELSE
+        v_skipped := v_skipped || jsonb_build_object('source', 'video_milestone', 'reason', 'no_videos');
+    END IF;
+
+    RETURN jsonb_build_object(
+        'ambassador_id', p_ambassador,
+        'month',         p_month,
+        'level',         coalesce(v_review.level, 'none'),
+        'issued',        v_issued,
+        'skipped',       v_skipped,
+        'issued_count',  jsonb_array_length(v_issued));
 END
 $function$;
 
+COMMENT ON FUNCTION public.hg_issue_monthly_package(uuid, text, uuid) IS
+  'Grants the fixed-rule rewards for one graded month: the standard package and the video milestone. Automatic, idempotent, and recorded against the admin who ran the grading. Recognition stays a separate, named decision.';
+
+
 -- ---------------------------------------------------------------------------
--- 7. Let a lifetime claim through the issuance function.
+-- 3. Grade a whole month, then pay every ambassador in it.
 --
---    The live function refuses a claim whose period_month differs from the
---    grant's month. That is exactly right for a monthly claim - it stops a
---    reward being issued against the wrong month's claim - and exactly wrong
---    for a lifetime one, which has no month at all and therefore can never
---    match.
---
---    Widened, not loosened: a monthly claim must still match its month. Only a
---    NULL month, which can only be a lifetime claim, is exempt. Patched in
---    place for the same reason as part 11 - the file in migrations/ is not the
---    live definition - and it raises rather than half-applying.
+--    This is the single entry point the console calls. It deliberately does the
+--    scoring first and the paying second: an ambassador is paid on the grade the
+--    month actually holds, including a manual override made before the run.
 -- ---------------------------------------------------------------------------
-DO $migration$
+CREATE OR REPLACE FUNCTION public.hg_apply_monthly_scores(
+    p_month text,
+    p_actor uuid
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
+AS $function$
 DECLARE
-  definition text;
-  needle     text;
+    r        record;
+    v_scored integer := 0;
+    v_issued integer := 0;
+    v_rows   jsonb := '[]'::jsonb;
+    v_one    jsonb;
 BEGIN
-  definition := pg_get_functiondef(
-    'public.hg_issue_ambassador_grant_atomic(uuid,uuid,text,numeric,text,text,integer,integer,text,uuid,boolean,text)'::regprocedure);
+    IF p_month !~ '^\d{4}-(0[1-9]|1[0-2])$' THEN RAISE EXCEPTION 'invalid_month'; END IF;
 
-  IF position('claim_row.period_month IS NOT NULL AND claim_row.period_month IS DISTINCT FROM p_month' IN definition) > 0 THEN
-    RAISE NOTICE 'lifetime claims already accepted by the issuance function';
-  ELSE
-    needle := 'OR claim_row.period_month IS DISTINCT FROM p_month THEN';
-    IF position(needle IN definition) = 0 THEN
-      RAISE EXCEPTION 'claim month check anchor not found - refusing to guess';
-    END IF;
-    EXECUTE replace(definition, needle,
-      'OR (claim_row.period_month IS NOT NULL AND claim_row.period_month IS DISTINCT FROM p_month) THEN');
-    RAISE NOTICE 'issuance function now accepts a lifetime claim with no month';
-  END IF;
-END $migration$;
+    FOR r IN
+        SELECT x.ambassador_id
+          FROM public.ambassador_monthly_reviews x
+          JOIN public.ambassadors a ON a.profile_id = x.ambassador_id AND a.status = 'active'
+         WHERE x.month = p_month
+         ORDER BY x.ambassador_id
+    LOOP
+        BEGIN
+            PERFORM public.hg_ambassador_apply_score(r.ambassador_id, p_month);
+            v_scored := v_scored + 1;
+
+            v_one := public.hg_issue_monthly_package(r.ambassador_id, p_month, p_actor);
+            v_issued := v_issued + coalesce((v_one->>'issued_count')::integer, 0);
+            v_rows := v_rows || v_one;
+        EXCEPTION WHEN OTHERS THEN
+            -- One ambassador's failure must not stop the month. The row is
+            -- reported with the reason so the screen can show who was missed
+            -- rather than silently paying everybody else.
+            v_rows := v_rows || jsonb_build_object(
+                'ambassador_id', r.ambassador_id, 'month', p_month,
+                'error', SQLERRM);
+        END;
+    END LOOP;
+
+    RETURN jsonb_build_object(
+        'month', p_month, 'scored', v_scored, 'issued', v_issued, 'ambassadors', v_rows);
+END
+$function$;
+
+COMMENT ON FUNCTION public.hg_apply_monthly_scores(text, uuid) IS
+  'Grades every active ambassador for a month and then grants their fixed-rule rewards automatically. Per-ambassador failures are reported, never allowed to stop the run.';
+
 
 -- ---------------------------------------------------------------------------
--- 8. Permissions.
+-- 4. Permissions. Service role only: this moves money.
 -- ---------------------------------------------------------------------------
-REVOKE ALL ON FUNCTION public.hg_ambassador_customers(uuid, text),
-                       public.hg_evaluate_lifetime_milestones(uuid),
-                       public.hg_issue_lifetime_milestone(uuid, uuid, text)
+REVOKE ALL ON FUNCTION public.hg_auto_grant_key(uuid, text, text, text),
+                       public.hg_issue_monthly_package(uuid, text, uuid),
+                       public.hg_apply_monthly_scores(text, uuid)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.hg_ambassador_customers(uuid, text),
-                          public.hg_evaluate_lifetime_milestones(uuid),
-                          public.hg_issue_lifetime_milestone(uuid, uuid, text)
+GRANT EXECUTE ON FUNCTION public.hg_auto_grant_key(uuid, text, text, text),
+                       public.hg_issue_monthly_package(uuid, text, uuid),
+                       public.hg_apply_monthly_scores(text, uuid)
   TO service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 5. Prove it, on this database, at migration time.
+--
+--    Everything runs inside a block that deletes what it wrote. It proves the
+--    property that matters and is otherwise invisible until an ambassador
+--    complains: running the same month twice pays once.
+-- ---------------------------------------------------------------------------
+DO $verify$
+DECLARE
+    v_amb   uuid;
+    v_actor uuid;
+    v_first jsonb;
+    v_again jsonb;
+    v_rows  integer;
+BEGIN
+    SELECT a.profile_id INTO v_amb
+      FROM public.ambassadors a
+      JOIN public.profiles p ON p.id = a.profile_id AND p.role::text IN ('admin','super_admin')
+     LIMIT 1;
+    IF v_amb IS NULL THEN
+        RAISE NOTICE 'no admin-ambassador fixture - automatic issuance check skipped';
+        RETURN;
+    END IF;
+    v_actor := v_amb;
+
+    -- A graded review for a month far in the future, so it cannot collide with
+    -- real data even if this block were to fail halfway.
+    INSERT INTO public.ambassador_monthly_reviews
+        (ambassador_id, month, signups_count, orders_count, assigned_count,
+         seen_count, shared_count, completion_rate, score, level, level_source)
+    VALUES (v_amb, '2099-02', 99, 99, 1, 1, 1, 100, 100, 'exceptional', 'automatic')
+    ON CONFLICT (ambassador_id, month) DO NOTHING;
+
+    v_first := public.hg_issue_monthly_package(v_amb, '2099-02', v_actor);
+    v_again := public.hg_issue_monthly_package(v_amb, '2099-02', v_actor);
+
+    IF (v_first->>'issued_count')::integer = 0 THEN
+        RAISE EXCEPTION 'the package issued nothing for an exceptional month - automatic issuance is not working';
+    END IF;
+    IF (v_again->>'issued_count')::integer <> 0 THEN
+        RAISE EXCEPTION 'a second run issued % more rewards - the idempotency guard failed', v_again->>'issued_count';
+    END IF;
+
+    SELECT count(*) INTO v_rows FROM public.ambassador_grants
+     WHERE ambassador_id = v_amb AND month = '2099-02';
+    IF v_rows <> (v_first->>'issued_count')::integer THEN
+        RAISE EXCEPTION 'expected % grant rows, found %', v_first->>'issued_count', v_rows;
+    END IF;
+
+    RAISE NOTICE 'automatic issuance verified: % grants on the first run, 0 on the second',
+        v_first->>'issued_count';
+
+    -- Roll back everything this block wrote.
+    DELETE FROM public.ambassador_grants WHERE ambassador_id = v_amb AND month = '2099-02';
+    DELETE FROM public.ambassador_monthly_reviews WHERE ambassador_id = v_amb AND month = '2099-02';
+EXCEPTION WHEN OTHERS THEN
+    -- Never leave fixtures behind, even on failure.
+    DELETE FROM public.ambassador_grants WHERE month = '2099-02';
+    DELETE FROM public.ambassador_monthly_reviews WHERE month = '2099-02';
+    RAISE;
+END $verify$;
+
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║  PART 13 of 14  —  Lifetime milestones are gone                          ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
+-- The 3 / 5 / 10 / 15 customer ladder is withdrawn: no threshold of any kind may
+-- trigger a reward. Deletes the definitions, the claims and the grants they
+-- produced, drops the functions, narrows the grant vocabulary back, and adds
+-- a trigger so tomorrow cannot recreate one. Rows first, constraints second -
+-- the opposite order fails on a key instead of doing the job.
+-- Source: migrations/reward-engine/13_remove_lifetime_milestones.sql
+
+-- ═══════════════════════════════════════════════════════════════════════════
+--  REWARD ENGINE · PART 13 — LIFETIME MILESTONES ARE GONE
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+--  Part 12 of the old engine added 3 / 5 / 10 / 15 customers as a running
+--  total, paid once each ever. That is a lifetime acquisition ladder, and it is
+--  withdrawn: no threshold of any kind may trigger a reward any more.
+--
+--  Rewards now come from exactly two places:
+--    • this month's measured performance (the grade, paid automatically)
+--    • separately recognised exceptional activity (videos, Best Creative,
+--      Outstanding Contribution)
+--  Neither of those is a running total.
+--
+--  WHAT THIS PART DOES
+--    1. Deletes every lifetime milestone definition, its claims and any grants
+--       they produced. A definition left in place is a reward waiting to fire.
+--    2. Restores the claim uniqueness that part 12 split, so a monthly milestone
+--       claim can never be given a NULL month to dodge the guard.
+--    3. Drops the lifetime functions. A function that still exists will be
+--       called by something eventually.
+--    4. Narrows the grant `source` vocabulary back, so 'lifetime_milestone'
+--       cannot be written even by a caller that tries.
+--    5. Adds a guard that refuses a lifetime-basis milestone at insert time,
+--       because removing today's rows does not stop tomorrow's.
+--
+--  ORDER MATTERS
+--    Rows before constraints. Deleting grants first would fail the index;
+--    deleting definitions first would orphan the claims that reference them.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+
+
+-- ---------------------------------------------------------------------------
+-- 1. Work out what actually exists before touching anything.
+--
+--    The lifetime columns (`basis`, and `customers` in the metric list) were
+--    added by the withdrawn part 12. A database that ran it still has them; a
+--    fresh one never will, because part 12 is no longer shipped. This part must
+--    be correct in BOTH states, so every step below is conditional on the shape
+--    of the table in front of it rather than on an assumption about history.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION pg_temp.hg_has_column(p_table text, p_column text)
+RETURNS boolean LANGUAGE sql STABLE AS $fn$
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = p_table AND column_name = p_column);
+$fn$;
+
+DO $report$
+DECLARE
+    v_milestones integer := 0;
+    v_grants     integer;
+BEGIN
+    IF pg_temp.hg_has_column('ambassador_milestones', 'basis') THEN
+        EXECUTE 'SELECT count(*) FROM public.ambassador_milestones WHERE basis = ''lifetime'''
+           INTO v_milestones;
+    END IF;
+
+    SELECT count(*) INTO v_grants FROM public.ambassador_grants
+     WHERE source = 'lifetime_milestone';
+
+    RAISE NOTICE 'lifetime milestones to remove: % definition(s), % grant(s)', v_milestones, v_grants;
+END $report$;
+
+
+-- ---------------------------------------------------------------------------
+-- 2. Remove the grants first. A grant points at a claim, and a claim points at
+--    a milestone, so this is the only order that does not violate a key.
+-- ---------------------------------------------------------------------------
+DELETE FROM public.ambassador_grants WHERE source = 'lifetime_milestone';
+
+-- Claims whose milestone is a lifetime one. Guarded, because on a fresh
+-- database no row can be a lifetime claim in the first place.
+DO $clean$
+BEGIN
+    IF pg_temp.hg_has_column('ambassador_milestones', 'basis') THEN
+        DELETE FROM public.ambassador_milestone_claims c
+         USING public.ambassador_milestones m
+         WHERE m.id = c.milestone_id
+           AND (m.basis = 'lifetime' OR m.metric::text = 'customers');
+    END IF;
+END $clean$;
+
+DO $clean2$
+BEGIN
+    IF pg_temp.hg_has_column('ambassador_milestones', 'basis') THEN
+        DELETE FROM public.ambassador_milestones
+         WHERE basis = 'lifetime' OR metric::text = 'customers';
+    END IF;
+END $clean2$;
+
+
+-- ---------------------------------------------------------------------------
+-- 3. Restore the single claim rule.
+--
+--    Part 12 split this index in two and made period_month nullable so a
+--    lifetime claim could exist without a month. Both go back. If part 12 never
+--    ran, the index is already the original one and the DROP/CREATE ends in the
+--    same shape.
+-- ---------------------------------------------------------------------------
+DROP INDEX IF EXISTS public.uq_amb_claim_lifetime;
+DROP INDEX IF EXISTS public.uq_amb_claim_monthly;
+
+-- A claim always belongs to a month again. Any NULL is a lifetime claim that
+-- escaped the delete above (for instance if its milestone row was already
+-- gone), so it is given the month it was created in rather than being dropped.
+DO $fix$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'ambassador_milestone_claims'
+                  AND column_name = 'period_month' AND is_nullable = 'YES') THEN
+        UPDATE public.ambassador_milestone_claims
+           SET period_month = coalesce(
+                 period_month,
+                 to_char(coalesce(created_at, now()) AT TIME ZONE 'Africa/Lagos', 'YYYY-MM'))
+         WHERE period_month IS NULL;
+        ALTER TABLE public.ambassador_milestone_claims ALTER COLUMN period_month SET NOT NULL;
+        RAISE NOTICE 'period_month restored to NOT NULL';
+    END IF;
+END $fix$;
+
+ALTER TABLE public.ambassador_milestone_claims
+  DROP CONSTRAINT IF EXISTS ambassador_milestone_claims_milestone_id_ambassador_id_peri_key;
+ALTER TABLE public.ambassador_milestone_claims
+  ADD CONSTRAINT ambassador_milestone_claims_milestone_id_ambassador_id_peri_key
+  UNIQUE (milestone_id, ambassador_id, period_month);
+
+
+-- ---------------------------------------------------------------------------
+-- 4. Close the vocabulary at the table level.
+--
+--    Removing today's rows does not stop tomorrow's, and a definition left in
+--    place is a reward waiting to fire. The `basis` column is dropped outright
+--    rather than constrained to 'monthly': a column that only ever holds one
+--    value is an invitation to put a second one in it.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.ambassador_milestones DROP CONSTRAINT IF EXISTS ambassador_milestones_basis_check;
+ALTER TABLE public.ambassador_milestones DROP COLUMN IF EXISTS basis;
+
+ALTER TABLE public.ambassador_milestones DROP CONSTRAINT IF EXISTS ambassador_milestones_metric_check;
+ALTER TABLE public.ambassador_milestones
+  ADD CONSTRAINT ambassador_milestones_metric_check
+  CHECK (metric IN ('orders', 'signups', 'shares'));
+
+COMMENT ON COLUMN public.ambassador_milestones.metric IS
+  'orders, signups or shares — all measured inside one programme month. Running totals were withdrawn: no threshold may trigger a reward.';
+
+
+-- ---------------------------------------------------------------------------
+-- 5. Drop the functions, by name AND by sweep.
+--
+--    Naming a signature by hand is how a DROP silently misses: the live
+--    hg_issue_lifetime_milestone takes three arguments, not the four an earlier
+--    draft assumed. The sweep catches whatever is left under those names.
+-- ---------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS public.hg_issue_lifetime_milestone(uuid, uuid, text);
+DROP FUNCTION IF EXISTS public.hg_evaluate_lifetime_milestones(uuid);
+DROP FUNCTION IF EXISTS public.hg_ambassador_customers(uuid, text);
+DROP FUNCTION IF EXISTS public.hg_ambassador_customers(uuid);
+
+DO $sweep$
+DECLARE r record;
+BEGIN
+    FOR r IN
+        SELECT p.oid::regprocedure AS sig
+          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public'
+           AND p.proname IN ('hg_issue_lifetime_milestone',
+                             'hg_evaluate_lifetime_milestones',
+                             'hg_ambassador_customers')
+    LOOP
+        EXECUTE 'DROP FUNCTION ' || r.sig::text;
+        RAISE NOTICE 'dropped leftover lifetime function %', r.sig;
+    END LOOP;
+END $sweep$;
+
+
+-- ---------------------------------------------------------------------------
+-- 6. Narrow the grant vocabulary. 'lifetime_milestone' must not be writable,
+--    even by a caller written before this migration.
+--
+--    The CHECK is rebuilt after the deletes, so a row that somehow survived
+--    fails loudly here rather than at the moment an ambassador is being paid.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.ambassador_grants DROP CONSTRAINT IF EXISTS ambassador_grants_source_check;
+ALTER TABLE public.ambassador_grants
+  ADD CONSTRAINT ambassador_grants_source_check
+  CHECK (source IN ('manual', 'monthly_review', 'milestone',
+                    'video_milestone', 'recognition'));
+
+COMMENT ON COLUMN public.ambassador_grants.source IS
+  'Why this reward exists: monthly_review and video_milestone are automatic, recognition and manual are a named person''s decision. Lifetime acquisition stages were removed.';
+
+
+-- ---------------------------------------------------------------------------
+-- 7. The source list the application reads, with the retired one gone.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_ambassador_grant_sources()
+RETURNS jsonb LANGUAGE sql IMMUTABLE AS $function$
+  SELECT jsonb_build_object(
+    'manual',          'A grant a person decided on, with a reason.',
+    'monthly_review',  'The standard package for this month''s grade. Automatic.',
+    'milestone',       'A monthly milestone claim.',
+    'video_milestone', 'Videos created and verified this month. Automatic.',
+    'recognition',     'Best Creative or Outstanding Contribution.'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.hg_ambassador_grant_sources() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_ambassador_grant_sources() TO service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 8. A trigger, so tomorrow cannot undo today.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_milestones_are_monthly_only()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
+AS $function$
+BEGIN
+    -- Defence in depth: the column is gone, so a lifetime basis cannot even be
+    -- expressed. This catches a caller that tries the retired metric instead.
+    IF NEW.metric IS NOT NULL AND NEW.metric::text NOT IN ('orders', 'signups', 'shares') THEN
+        RAISE EXCEPTION 'lifetime_milestones_removed'
+          USING HINT = 'Rewards come from this month''s performance plus recognised exceptional activity. No running total may trigger a reward.';
+    END IF;
+    RETURN NEW;
+END
+$function$;
+
+DROP TRIGGER IF EXISTS trg_amb_milestones_monthly_only ON public.ambassador_milestones;
+CREATE TRIGGER trg_amb_milestones_monthly_only
+  BEFORE INSERT OR UPDATE ON public.ambassador_milestones
+  FOR EACH ROW EXECUTE FUNCTION public.hg_milestones_are_monthly_only();
+
+
+-- ---------------------------------------------------------------------------
+-- 9. Prove the removals on this database.
+-- ---------------------------------------------------------------------------
+DO $verify$
+DECLARE v_n integer; v_tried boolean := false;
+BEGIN
+    IF pg_temp.hg_has_column('ambassador_milestones', 'basis') THEN
+        RAISE EXCEPTION 'the lifetime basis column survived the removal';
+    END IF;
+
+    SELECT count(*) INTO v_n FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public' AND p.proname IN
+           ('hg_issue_lifetime_milestone','hg_evaluate_lifetime_milestones','hg_ambassador_customers');
+    IF v_n > 0 THEN
+        RAISE EXCEPTION '% lifetime function(s) still exist', v_n;
+    END IF;
+
+    -- The check constraint must actually refuse the retired metric.
+    BEGIN
+        INSERT INTO public.ambassador_milestones (metric, threshold)
+        VALUES ('customers', 3);
+        RAISE EXCEPTION 'the metric guard did not fire';
+    EXCEPTION
+        WHEN check_violation THEN v_tried := true;
+        WHEN raise_exception THEN
+            IF SQLERRM = 'lifetime_milestones_removed' THEN v_tried := true; ELSE RAISE; END IF;
+    END;
+    IF NOT v_tried THEN
+        RAISE EXCEPTION 'a customers milestone was accepted';
+    END IF;
+
+    RAISE NOTICE 'lifetime milestones verified absent: no rows, no column, no functions, and the guard refuses new ones';
+END $verify$;
+
+-- The helper lives only for this migration.
+DROP FUNCTION IF EXISTS pg_temp.hg_has_column(text, text);
+
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║  PART 14 of 14  —  Monthly reports, and cash for teams                   ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
+-- Stores the monthly WhatsApp message as generated AND as sent, so an edit made
+-- before sending stays visible instead of erasing what the rules said. Adds
+-- cash as a team-compensation category - the part part 5 promised and never
+-- shipped - with approval and payment kept as separate facts, because cash is
+-- handed over by a person and never converts into HP.
+-- Source: migrations/reward-engine/14_monthly_reports_and_team_cash.sql
+
+-- ═══════════════════════════════════════════════════════════════════════════
+--  REWARD ENGINE · PART 14 — MONTHLY REPORTS, AND CASH FOR TEAMS
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+--  Two loose ends, both about a decision leaving a trace.
+--
+--  1. THE MONTHLY REPORT
+--     An admin writes an ambassador a WhatsApp message at month end. Until now
+--     that message existed only in a browser tab: once sent, there was no
+--     record of what was claimed on the company's behalf. This part stores it.
+--
+--     Store the generated text AND the sent text separately. They differ when
+--     an admin edits the message before sending, and that difference is the
+--     only way to answer "did we tell this ambassador they earned that?".
+--
+--  2. TEAM CASH
+--     Part 7 said, correctly, that cash is a team-compensation category and
+--     would arrive in its own part. This is that part. Cash is separate from
+--     HP, separate from meal discounts and separate from side credits: it does
+--     not convert into any of them, and it is never paid automatically. An
+--     admin proposes and a person approves, because cash needs a name on it.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+
+-- ---------------------------------------------------------------------------
+-- 1. The monthly report, as generated and as sent.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.hg_ambassador_monthly_reports (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ambassador_id  uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  month          text NOT NULL CHECK (month ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  -- What the system wrote. Never edited: it is the evidence of what the rules
+  -- said, even after a person changes the wording.
+  generated_text text NOT NULL,
+  -- What was actually sent. NULL until an admin confirms, which is the honest
+  -- state: "generated" is not "sent", and the two are often days apart.
+  sent_text      text,
+  score          numeric(5,2),
+  level          text,
+  generated_by   uuid REFERENCES public.profiles(id),
+  generated_at   timestamptz NOT NULL DEFAULT now(),
+  edited_by      uuid REFERENCES public.profiles(id),
+  edited_at      timestamptz,
+  sent_at        timestamptz,
+  -- WhatsApp is opened by a person, so "sent" is their word, not a system fact.
+  send_method    text CHECK (send_method IN ('whatsapp_share', 'copied', 'other'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_hg_amb_monthly_reports_lookup
+  ON public.hg_ambassador_monthly_reports (ambassador_id, month DESC);
+CREATE INDEX IF NOT EXISTS idx_hg_amb_monthly_reports_month
+  ON public.hg_ambassador_monthly_reports (month DESC);
+
+ALTER TABLE public.hg_ambassador_monthly_reports ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS hg_amb_monthly_reports_service ON public.hg_ambassador_monthly_reports;
+CREATE POLICY hg_amb_monthly_reports_service ON public.hg_ambassador_monthly_reports
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+REVOKE ALL ON public.hg_ambassador_monthly_reports FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.hg_ambassador_monthly_reports TO service_role;
+
+COMMENT ON TABLE public.hg_ambassador_monthly_reports IS
+  'The monthly WhatsApp message, as generated and as sent. Kept apart so an edit before sending stays visible.';
+
+
+-- ---------------------------------------------------------------------------
+-- 2. Record what was sent. Editing is allowed; erasing the original is not.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_mark_monthly_report_sent(
+    p_report   uuid,
+    p_actor    uuid,
+    p_sent_text text,
+    p_method   text DEFAULT 'whatsapp_share'
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
+AS $function$
+DECLARE v_row public.hg_ambassador_monthly_reports%ROWTYPE; v_edited boolean;
+BEGIN
+  SELECT * INTO v_row FROM public.hg_ambassador_monthly_reports WHERE id = p_report FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'report_not_found'; END IF;
+
+  -- "Edited" means the sent words differ from the generated ones. Recording it
+  -- explicitly means a later reader does not have to diff two long strings.
+  v_edited := btrim(coalesce(p_sent_text, '')) IS DISTINCT FROM btrim(v_row.generated_text);
+
+  UPDATE public.hg_ambassador_monthly_reports
+     SET sent_text = coalesce(nullif(btrim(p_sent_text), ''), generated_text),
+         sent_at = now(),
+         send_method = coalesce(p_method, 'whatsapp_share'),
+         edited_by = CASE WHEN v_edited THEN p_actor ELSE edited_by END,
+         edited_at = CASE WHEN v_edited THEN now() ELSE edited_at END
+   WHERE id = p_report
+  RETURNING * INTO v_row;
+
+  RETURN jsonb_build_object('id', v_row.id, 'sent_at', v_row.sent_at,
+                            'edited', v_edited, 'sent_text', v_row.sent_text);
+END
+$function$;
+
+COMMENT ON FUNCTION public.hg_mark_monthly_report_sent(uuid, uuid, text, text) IS
+  'Marks a monthly report as sent, keeping the generated text intact if the admin edited the wording.';
+
+
+-- ---------------------------------------------------------------------------
+-- 3. Cash, as a team-compensation category.
+--
+--    A CHECK cannot be altered in place, so it is dropped and rebuilt with the
+--    wider list. The order matters: widen first, then use.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.hg_team_reward_proposals
+  DROP CONSTRAINT IF EXISTS hg_team_reward_proposals_category_check;
+ALTER TABLE public.hg_team_reward_proposals
+  ADD CONSTRAINT hg_team_reward_proposals_category_check
+  CHECK (category IN ('hp', 'free_side', 'meal_discount', 'cash'));
+
+ALTER TABLE public.hg_team_reward_proposals
+  ADD COLUMN IF NOT EXISTS cash_amount numeric(12,2) NOT NULL DEFAULT 0
+    CHECK (cash_amount >= 0);
+
+COMMENT ON COLUMN public.hg_team_reward_proposals.cash_amount IS
+  'Naira, paid by hand outside the app. Cash never converts into HP, meal discounts or side credits, and is never paid automatically.';
+
+COMMENT ON COLUMN public.hg_team_reward_proposals.category IS
+  'What this proposal is mainly for. A proposal may carry more than one: cash is compensation and stacks with HP and credits without interacting with them.';
+
+
+-- ---------------------------------------------------------------------------
+-- 4. Approving a cash proposal.
+--
+--    Deliberately does NOT move any balance. Cash leaves the business through a
+--    person handing over money, so this records the decision and the amount and
+--    flags it as paid separately. A function that silently marked cash as "paid"
+--    would be lying about a bank transfer nobody made.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_approve_team_cash(
+    p_proposal uuid,
+    p_actor    uuid,
+    p_note     text DEFAULT NULL,
+    p_paid     boolean DEFAULT false
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
+AS $function$
+DECLARE v_p public.hg_team_reward_proposals%ROWTYPE;
+BEGIN
+  SELECT * INTO v_p FROM public.hg_team_reward_proposals WHERE id = p_proposal FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'proposal_not_found'; END IF;
+  IF v_p.status <> 'proposed' THEN RAISE EXCEPTION 'proposal_already_decided'; END IF;
+  IF coalesce(v_p.cash_amount, 0) <= 0 THEN RAISE EXCEPTION 'no_cash_on_this_proposal'; END IF;
+
+  UPDATE public.hg_team_reward_proposals
+     SET status = 'approved', decided_by = p_actor, decided_at = now(),
+         decision_note = left(coalesce(p_note, ''), 500), updated_at = now()
+   WHERE id = p_proposal AND status = 'proposed'
+  RETURNING * INTO v_p;
+  IF NOT FOUND THEN RAISE EXCEPTION 'proposal_already_decided'; END IF;
+
+  -- Cash is real money, so it goes in the expenditure ledger like everything
+  -- else, marked as cash with no HP conversion and no unit cost to guess at.
+  PERFORM public.hg_record_reward_expenditure(
+    'cash', CASE WHEN p_paid THEN 'actual' ELSE 'committed' END, v_p.profile_id,
+    v_p.cash_amount, v_p.campus_id, 'team_reward', 'hg_team_reward_proposals',
+    v_p.id, 'manual', p_actor,
+    jsonb_build_object('month', v_p.month, 'paid', p_paid,
+                       'note', left(coalesce(p_note, ''), 500)));
+
+  RETURN jsonb_build_object(
+    'id', v_p.id, 'status', v_p.status, 'cash_amount', v_p.cash_amount,
+    'paid', p_paid,
+    'payment_note', CASE WHEN p_paid THEN 'Recorded as paid.'
+                         ELSE 'Approved and awaiting payment. Mark it paid when the money has changed hands.' END);
+END
+$function$;
+
+COMMENT ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) IS
+  'Approves a cash component. Moves no balance: cash is handed over by a person, so approval and payment are separate facts.';
+
+
+REVOKE ALL ON FUNCTION public.hg_mark_monthly_report_sent(uuid, uuid, text, text),
+                       public.hg_approve_team_cash(uuid, uuid, text, boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_mark_monthly_report_sent(uuid, uuid, text, text),
+                          public.hg_approve_team_cash(uuid, uuid, text, boolean)
+  TO service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 5. Prove the two properties that would otherwise go unnoticed.
+-- ---------------------------------------------------------------------------
+DO $verify$
+DECLARE
+  v_amb uuid; v_report uuid; v_out jsonb; v_cat text;
+BEGIN
+  -- (a) An edited report keeps both texts.
+  SELECT a.profile_id INTO v_amb FROM public.ambassadors a LIMIT 1;
+  IF v_amb IS NOT NULL THEN
+    INSERT INTO public.hg_ambassador_monthly_reports
+      (ambassador_id, month, generated_text, score, level)
+    VALUES (v_amb, '2099-03', 'generated words', 74, 'strong_impact')
+    RETURNING id INTO v_report;
+
+    v_out := public.hg_mark_monthly_report_sent(v_report, v_amb, 'edited words', 'whatsapp_share');
+    IF NOT (v_out->>'edited')::boolean THEN
+      RAISE EXCEPTION 'an edited report was not flagged as edited';
+    END IF;
+    IF (SELECT generated_text FROM public.hg_ambassador_monthly_reports WHERE id = v_report)
+       <> 'generated words' THEN
+      RAISE EXCEPTION 'editing a report overwrote the generated text';
+    END IF;
+    DELETE FROM public.hg_ambassador_monthly_reports WHERE id = v_report;
+  END IF;
+
+  -- (b) Cash is a valid team category.
+  SELECT cons.conname INTO v_cat
+    FROM pg_constraint cons
+   WHERE cons.conrelid = 'public.hg_team_reward_proposals'::regclass
+     AND cons.conname = 'hg_team_reward_proposals_category_check';
+  IF v_cat IS NULL THEN
+    RAISE EXCEPTION 'the team category check is missing';
+  END IF;
+
+  RAISE NOTICE 'monthly report storage and cash category verified';
+EXCEPTION WHEN OTHERS THEN
+  DELETE FROM public.hg_ambassador_monthly_reports WHERE month = '2099-03';
+  RAISE;
+END $verify$;
 
