@@ -274,6 +274,22 @@ const teamQueue = () => ({
       month: MONTH,
       decision_note: 'Steady through the whole month.',
     },
+    // Cash arrives as its OWN proposal, which is how `hg_prepare_team_rewards`
+    // now writes it: one row per member per month per category. It carries no
+    // HP and no credits, so if the screen filtered on those it would hide the
+    // one row that needs a person to hand money over.
+    {
+      id: 'proposal-3',
+      name: TEAM_MEMBERS[2].name,
+      status: 'proposed',
+      basis: '96% coverage, at or above the 90% cash threshold. Amount is the scheme figure, not a calculation.',
+      hp_amount: 0,
+      free_side_credits: 0,
+      meal_value: 0,
+      cash_amount: 6250,
+      month: MONTH,
+      decision_note: null,
+    },
   ],
 });
 

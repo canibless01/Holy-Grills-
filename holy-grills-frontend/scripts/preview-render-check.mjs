@@ -162,6 +162,11 @@ const domChecks = [
     ['the month on screen matches the data', /Ambassador grades — November/i],
     ['no undefined or NaN on screen', (t) => !/undefined|NaN/.test(t)],
     ['no endpoint path leaked into the UI', (t) => !t.includes('/ambassadors/')],
+    // Cash arrives as its own proposal with no HP on it. A screen that filtered
+    // proposals by HP would drop the one row somebody has to pay by hand.
+    ['a cash-only proposal is still shown', /Sade Nwosu/],
+    ['its amount is on the row', /\u20a66,250 cash/],
+    ['the handover note is there', /handed over in person/i],
   ]],
   ['performance', 'rewards & performance', 'What it costs', [
     ['the costs face totals what is owed', /Outstanding/i],

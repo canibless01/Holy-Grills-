@@ -17,20 +17,28 @@
 -- on either run, then exercised behaviourally. See
 -- migrations/reward-engine/README.md for exactly what was checked.
 --
--- What it creates, in five parts:
---   1. meal vouchers     — 60 days, and team members can receive them
---   2. birthdays         — a job that cannot lose a celebrant
---   3. the score         — 30 sign-ups + 40 orders + 30 consistency = 100
---   4. tier movement     — the ladder moves on its own, humans can hold it
---   5. the cost ledger   — what rewards cost, and what they only cost if used
+-- What it creates, part by part, is listed in the banded sections below: meal
+-- vouchers, birthdays, the score, the cost ledger, team rewards, and then the
+-- monthly grade with the rewards that follow from it. Read the section headers
+-- rather than a summary that goes stale every time a part is added.
 --
--- NOTE ON WHO GETS A BIRTHDAY: as of part 5, everybody. The old scan and the
+-- Two rules run through all of it, and they are worth stating up front:
+--
+--   A grant is a COMMITMENT, not spend. A voucher nobody redeems costs nothing,
+--   and every ledger row carries a basis so "what did we spend" never reads a
+--   promise as money.
+--
+--   Measurement is automatic; judgement is not. A fixed table may issue a
+--   reward with nobody in the room. Anything discretionary - recognition, an
+--   adjustment, cash for a person - needs a named admin and a recorded reason.
+--
+-- NOTE ON WHO GETS A BIRTHDAY: since the birthday part, everybody. The old scan and the
 -- old celebration both filtered role = 'student', so team members, kitchen
 -- staff, riders, admins and community managers were never celebrated at all.
 -- That filter is gone, and a profile with no campus now resolves one through
 -- hg_birthday_campus(), so platform staff are celebrated rather than skipped.
 --
--- The rule that shapes part 5: a granted voucher is a COMMITMENT, not spend.
+-- The rule that shapes the ledger: a granted voucher is a COMMITMENT, not spend.
 -- A ₦2,000 meal discount nobody redeems costs ₦0. Every ledger row carries a
 -- basis ('commitment' | 'actual'), and anything answering "what did we spend"
 -- reads basis = 'actual'. Reading promises as spend makes a programme look

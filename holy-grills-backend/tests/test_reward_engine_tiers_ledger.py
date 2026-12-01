@@ -393,3 +393,95 @@ def test_a_team_reward_proposal_that_was_already_decided_is_a_conflict_not_a_cra
     source = inspect.getsource(admin_routes.team_reward_approve)
     assert "proposal_already_decided" in source
     assert "409" in source
+
+
+# ---------------------------------------------------------------------------
+# Team cash: one approval, two functions, chosen from the row itself
+# ---------------------------------------------------------------------------
+def _approve(cash_amount, category='hp', body=None, rpc=None):
+    """Drive team_reward_approve against a fake database and report what it did.
+
+    The route must pick the cash function for a cash row and the HP function
+    otherwise. Before this guard existed, an approval on a cash proposal went
+    through the HP path, recorded the decision, moved nothing and wrote no
+    expenditure — the money was marked approved and never accounted for.
+    """
+    from unittest.mock import patch
+    from app.routes import admin as admin_routes
+
+    class _Query:
+        def select(self, *a, **k): return self
+        def eq(self, *a, **k): return self
+        def maybe_single(self): return self
+        def execute(self):
+            row = {'id': 'p1', 'category': category, 'cash_amount': cash_amount}
+            return type('R', (), {'data': row})()
+
+    calls = []
+    app = Flask(__name__)
+
+    class _Db:
+        def table(self, name): return _Query()
+        def rpc(self, fn, args=None):
+            calls.append((fn, args))
+            return {'ok': True}
+
+    with app.test_request_context(method='POST', json=body or {}), \
+            patch.object(admin_routes, 'get_db', return_value=_Db()), \
+            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True):
+        _, status = admin_routes.team_reward_approve.__wrapped__(
+            '33333333-3333-4333-8333-333333333333')
+    return status, calls
+
+
+def test_a_cash_proposal_is_approved_through_the_cash_function():
+    status, calls = _approve(8000, category='cash')
+    assert status == 200
+    assert [c[0] for c in calls] == ['hg_approve_team_cash']
+    # Cash carries `paid`, because approval and payment are separate facts.
+    assert calls[0][1]['p_paid'] is False
+
+
+def test_cash_paid_is_carried_when_the_admin_says_so():
+    _, calls = _approve(8000, category='cash', body={'paid': True})
+    assert calls[0][1]['p_paid'] is True
+
+
+def test_an_hp_proposal_is_approved_through_the_hp_function():
+    status, calls = _approve(0, category='hp')
+    assert status == 200
+    assert [c[0] for c in calls] == ['hg_approve_team_reward']
+    # The HP path must never be handed a cash payment flag.
+    assert 'p_paid' not in calls[0][1]
+
+
+def test_cash_is_detected_by_amount_even_if_the_category_lags():
+    """A row with money on it is a cash row, whatever its category says."""
+    _, calls = _approve(500, category='hp')
+    assert [c[0] for c in calls] == ['hg_approve_team_cash']
+
+
+def test_the_database_guard_against_the_wrong_path_is_a_clean_conflict():
+    from unittest.mock import patch
+    from app.routes import admin as admin_routes
+    from app.routes.admin import SupabaseError
+
+    class _Query:
+        def select(self, *a, **k): return self
+        def eq(self, *a, **k): return self
+        def maybe_single(self): return self
+        def execute(self): return type('R', (), {'data': {'category': 'hp', 'cash_amount': 0}})()
+
+    class _Db:
+        def table(self, name): return _Query()
+        def rpc(self, fn, args=None):
+            raise SupabaseError('cash_needs_hg_approve_team_cash')
+
+    app = Flask(__name__)
+    with app.test_request_context(method='POST', json={}), \
+            patch.object(admin_routes, 'get_db', return_value=_Db()), \
+            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True):
+        payload, status = admin_routes.team_reward_approve.__wrapped__(
+            '33333333-3333-4333-8333-333333333333')
+    assert status == 409
+    assert 'cash' in payload.json['error'].lower()

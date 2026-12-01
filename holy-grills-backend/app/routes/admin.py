@@ -3453,15 +3453,37 @@ def team_reward_prepare():
 @admin_bp.route('/team-rewards/<proposal_id>/approve', methods=['POST'])
 @require_role('admin')
 def team_reward_approve(proposal_id):
-    """The one step that moves money. Refuses a proposal already decided."""
+    """The one step that moves money. Refuses a proposal already decided.
+
+    A cash proposal and an HP proposal are approved through different functions:
+    the HP one issues HP, side credits and a meal discount, the cash one records
+    an expenditure with no balance movement. This route picks the right one from
+    the proposal as stored, so the caller does not have to know which it is —
+    and an admin clicking Approve on a cash row does not silently pay nothing.
+
+    `paid` is carried only for cash: it separates "approved" from "the money has
+    changed hands", which are days apart and must not be conflated.
+    """
     if not validate_uuid(proposal_id):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
     data = request.get_json(silent=True) or {}
+    note = str(data.get('note') or '')[:500]
     try:
-        result = get_db().rpc('hg_approve_team_reward', {
-            'p_proposal': proposal_id, 'p_actor': g.user_id,
-            'p_note': str(data.get('note') or '')[:500],
-            'p_validity_days': int(data.get('validity_days') or 60)})
+        db = get_db()
+        row = (db.table('hg_team_reward_proposals').select('category,cash_amount')
+               .eq('id', proposal_id).maybe_single().execute())
+        proposal = getattr(row, 'data', None)
+        is_cash = bool(proposal) and (proposal.get('category') == 'cash'
+                                      or float(proposal.get('cash_amount') or 0) > 0)
+        if is_cash:
+            result = db.rpc('hg_approve_team_cash', {
+                'p_proposal': proposal_id, 'p_actor': g.user_id,
+                'p_note': note, 'p_paid': bool(data.get('paid'))})
+        else:
+            result = db.rpc('hg_approve_team_reward', {
+                'p_proposal': proposal_id, 'p_actor': g.user_id,
+                'p_note': note,
+                'p_validity_days': int(data.get('validity_days') or 60)})
         return jsonify({'proposal': result}), 200
     except (SupabaseError, requests.RequestException) as exc:
         # The database refuses a second approval on purpose; surface that as a
@@ -3471,6 +3493,10 @@ def team_reward_approve(proposal_id):
             return jsonify({'error': 'This reward has already been decided.'}), 409
         if 'proposal_not_found' in text:
             return jsonify({'error': 'No reward proposal with that id.'}), 404
+        if 'no_cash_on_this_proposal' in text:
+            return jsonify({'error': 'This reward has no cash on it.'}), 409
+        if 'cash_needs_hg_approve_team_cash' in text:
+            return jsonify({'error': 'Cash rewards are approved through the cash path.'}), 409
         return db_error_response(exc, 'team_rewards')
 
 

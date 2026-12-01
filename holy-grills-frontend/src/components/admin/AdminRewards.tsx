@@ -360,9 +360,12 @@ export default function AdminRewards() {
                           )}
                         </div>
                         {row.basis && <p className="mt-0.5 text-[11px] text-muted-foreground break-words">{row.basis}</p>}
+                        {/* Zeros are omitted. A cash proposal carries no HP and no
+                            credits by design, so printing "0 HP · 0 credit(s)" made a
+                            clean money row look like a broken one. */}
                         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
-                          <span className="font-bold tabular-nums">{row.hp_amount} HP</span>
-                          <span className="text-muted-foreground tabular-nums">{row.free_side_credits} credit(s)</span>
+                          {Number(row.hp_amount) > 0 && <span className="font-bold tabular-nums">{row.hp_amount} HP</span>}
+                          {Number(row.free_side_credits) > 0 && <span className="text-muted-foreground tabular-nums">{row.free_side_credits} credit(s)</span>}
                           {Number(row.meal_value) > 0 && <span className="text-muted-foreground tabular-nums">{formatNaira(row.meal_value)} meal</span>}
                           {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums">{formatNaira(row.cash_amount)} cash</span>}
                         </div>

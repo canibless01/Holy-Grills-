@@ -3,7 +3,7 @@
 **Short version: open [`reward-engine-complete.sql`](reward-engine-complete.sql),
 copy the whole thing, paste it into the Supabase SQL editor, run it once.**
 
-That single file is all fourteen parts, in order, with nothing left out. Use it
+That single file is every part, in order, with nothing left out. Use it
 unless you have a reason not to: the Supabase editor often runs only the first
 statement of a multi-statement paste, and the parts build on each other, so a
 partial run leaves a database that looks installed but is not.
