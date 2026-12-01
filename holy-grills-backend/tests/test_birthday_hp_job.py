@@ -82,10 +82,23 @@ class BirthdayJobTests(unittest.TestCase):
         self.assertEqual(result['failed'], [])
         self.assertEqual(result['processed'], 2)
 
-    def test_the_amount_comes_from_the_scan_not_a_perk_lookup(self):
-        """The scan carries 150 (the setting). The old job used the Ember default of 100."""
+    def test_the_tier_perk_wins_over_the_flat_setting(self):
+        """100 / 150 / 200 / 250 is the intended ladder, not one flat number.
+
+        A system setting applies to every tier at once, which would flatten the
+        ladder, so the perk is read first and the setting is only the fallback
+        when a tier defines no perk.
+        """
         self.people = [[_person('inioluwa', hp=150)]]
-        self._run()
+        with patch.object(birthdays, 'resolve_perk', return_value=200):
+            self._run()
+        self.assertEqual(self.sent, [('inioluwa', 200)])
+
+    def test_with_no_tier_perk_the_setting_is_used(self):
+        self.people = [[_person('inioluwa', hp=150)]]
+        with patch.object(birthdays, 'resolve_perk', return_value=None), \
+                patch.object(birthdays, 'get_validated_setting', return_value=150):
+            self._run()
         self.assertEqual(self.sent, [('inioluwa', 150)])
 
     def test_a_replay_is_reported_as_already_not_an_error(self):

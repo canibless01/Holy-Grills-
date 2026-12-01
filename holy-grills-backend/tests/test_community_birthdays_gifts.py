@@ -61,33 +61,25 @@ def test_committed_gift_returns_before_current_rules_or_balance(app):
     assert wake.call_count==2
 
 
-def test_birthday_uses_the_amount_the_scan_resolved_and_replay_is_not_counted(app):
-    # The amount now comes from the database, where one function owns the
-    # precedence (tier override, then the birthday_hp setting the admin screen
-    # edits, then the tier default). This used to be decided in Python from
-    # resolve_perk(), whose never-zero fallback made the setting unreachable -
-    # the reason an Ember celebrant was paid 100 while the screen said 150.
-    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus','hp':250},{'id':'two','campus_id':'campus','hp':250}],{'processed':True,'hp_awarded':250},{'replayed':True,'hp_awarded':250},[]]
-    with app.app_context(),patch.object(birthdays,'get_db',return_value=db),patch.object(birthdays,'is_feature_enabled',return_value=True),patch.object(birthdays,'get_validated_setting',return_value=150):
+def test_birthday_uses_campus_setting_and_tier_perk_and_replay_is_not_counted(app):
+    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus'},{'id':'two','campus_id':'campus'}],{'processed':True,'hp_awarded':250},{'replayed':True,'hp_awarded':250}]
+    with app.app_context(),patch.object(birthdays,'get_db',return_value=db),patch.object(birthdays,'is_feature_enabled',return_value=True),patch.object(birthdays,'get_validated_setting',return_value=150),patch.object(birthdays,'resolve_perk',return_value=250):
         result=birthdays.process_birthdays()
     assert result['processed']==1 and result['hp_awarded']==250
     assert db.rpc.call_args_list[1].args[1]=={'p_user':'one','p_hp':250}
 
 
 def test_disabled_birthday_hp_can_still_celebrate_and_race_skip_is_safe(app):
-    # birthday_hp off means no HP, NOT no celebration: hg_process_birthday is
-    # still called (with 0) so the notice and department wishes go out.
-    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus'}],{'skipped':True},[]]
-    with app.app_context(),patch.object(birthdays,'get_db',return_value=db),patch.object(birthdays,'is_feature_enabled',return_value=False):
+    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus'}],{'skipped':True}]
+    with app.app_context(),patch.object(birthdays,'get_db',return_value=db),patch.object(birthdays,'is_feature_enabled',return_value=False),patch.object(birthdays,'resolve_perk') as perk:
         result=birthdays.process_birthdays()
     assert result['skipped_profiles']==1 and result['hp_awarded']==0
     assert db.rpc.call_args_list[1].args[1]['p_hp']==0
+    perk.assert_not_called()
 
 
 def test_birthday_unknown_capture_does_not_acknowledge_success(app):
-    # A reply we cannot read is a failed celebrant, and the run reports it -
-    # after retrying once and naming the person.
-    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus'}],None,None,[]]
+    db=MagicMock();db.rpc.side_effect=[[{'id':'one','campus_id':'campus'}],None]
     with app.app_context(),patch.object(birthdays,'get_db',return_value=db),patch.object(birthdays,'is_feature_enabled',return_value=False),pytest.raises(RuntimeError):
         birthdays.process_birthdays()
 

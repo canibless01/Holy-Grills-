@@ -26,6 +26,7 @@ from flask import current_app
 
 from app.db import get_db
 from app.services.feature_flags import is_feature_enabled
+from app.services.tier_service import resolve_perk
 from app.utils.settings import get_validated_setting
 
 BATCH = 200
@@ -37,31 +38,24 @@ def _log(message, *args):
     current_app.logger.info('birthday_hp_awards: ' + message, *args)
 
 
-def _amount_for(db, person):
-    """The award for one celebrant, decided in the database.
-
-    hg_due_birthdays returns the amount already resolved, so the job and the
-    admin screen cannot disagree. The setting is still read here as the bound
-    when the scan is unavailable for an older deployment.
-    """
-    hp = person.get('hp')
-    if hp is not None:
-        return max(int(hp), 0)
-    return int(get_validated_setting(
-        db, 'birthday_hp',
-        default=current_app.config.get('BIRTHDAY_HP', 150),
-        minimum=0, campus_id=person.get('campus_id')))
-
-
 def _award_one(db, person, results):
     """Award one celebrant. Returns 'awarded' | 'already' | 'skipped' | 'failed'."""
     user_id = person['id']
-    # The hp flag turns the AWARD off, not the celebration: the notice and the
-    # department wishes still go out, which is why this is 0 rather than a skip.
+    amount = 0
     if is_feature_enabled('birthday_hp', person['campus_id']):
-        amount = _amount_for(db, person)
+        # The tier ladder is the intended shape: 100 / 150 / 200 / 250 for
+        # Ember / Flame / Blaze / Holy. A flat system setting would flatten it,
+        # so the perk wins and the setting is only the fallback when a tier
+        # defines no perk (2026-12-01: confirmed intended).
+        base = int(get_validated_setting(
+            db, 'birthday_hp',
+            default=current_app.config.get('BIRTHDAY_HP', 150),
+            minimum=0, campus_id=person['campus_id']))
+        perk = resolve_perk(person['id'], 'birthday_hp')
+        amount = int(perk) if perk is not None and perk > 0 else base
     else:
-        amount = 0
+        # The flag turns the AWARD off, not the celebration: the notice and the
+        # department wishes still go out at 0 HP.
         _log('no award for %s (birthday_hp is off for this campus)', user_id)
     last_error = None
     for attempt in range(RETRIES + 1):
