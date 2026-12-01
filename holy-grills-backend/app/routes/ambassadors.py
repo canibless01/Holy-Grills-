@@ -292,6 +292,40 @@ def staff_list_reviews():
     return jsonify({"reviews": rows, "month": month}), 200
 
 
+@ambassadors_bp.route("/staff/scores", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_scores():
+    """The month's scores, ranked, for the admin reward screen.
+
+    Read-only on purpose. The score decides a recommended tier; it never grants
+    anything by itself, because a grant is money and money is an explicit act.
+    """
+    month = svc.parse_month(request.args.get("month"))
+    rows = svc.list_monthly_reviews(get_db(), month, _staff_scope(), _is_super())
+    scored = []
+    for row in rows:
+        performance = row.get("performance") or {}
+        scored.append({
+            "ambassador_id": row.get("ambassador_id"),
+            "month": row.get("month"),
+            "profile": row.get("profile") or {},
+            "signups_count": row.get("signups_count") or 0,
+            "orders_count": row.get("orders_count") or 0,
+            "completion_rate": row.get("completion_rate") or 0,
+            "score": performance.get("score", 0),
+            "tier": performance.get("tier", "needs_support"),
+            "breakdown": performance,
+            "recommendation": row.get("recommendation") or "none",
+            "decision": row.get("decision") or "pending",
+        })
+    scored.sort(key=lambda r: (-float(r["score"] or 0),
+                               str((r["profile"] or {}).get("full_name") or "")))
+    return jsonify({"scores": scored, "month": month,
+                    "weights": {"signups": svc.WEIGHT_SIGNUPS,
+                                "orders": svc.WEIGHT_ORDERS,
+                                "consistency": svc.WEIGHT_CONSISTENCY}}), 200
+
+
 @ambassadors_bp.route("/staff/reviews/<ambassador_id>/recommendation", methods=["POST"])
 @require_role(COMMUNITY_MANAGER_ROLE, "admin")
 def staff_recommendation(ambassador_id):

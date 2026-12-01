@@ -504,6 +504,102 @@ def evaluate_milestones(db, ambassador_id: str, month: str | None = None) -> lis
 
 
 # ---------------------------------------------------------------------------
+# Performance score (Reward & Performance Engine, section 3)
+#
+# 30 sign-ups + 40 completed orders + 30 promotional consistency, proportional
+# within each band and capped at full marks. The thresholds are settings; the
+# weights are policy and stay in the code. This mirrors hg_ambassador_score()
+# so the review screen can show a number without a database round trip, and the
+# SQL function remains the single writer of the stored score.
+# ---------------------------------------------------------------------------
+WEIGHT_SIGNUPS, WEIGHT_ORDERS, WEIGHT_CONSISTENCY = 30, 40, 30
+DEFAULT_SCORE_TARGETS = {
+    "signups": 10, "orders": 5, "consistency": 100,
+    "growing_impact": 40, "solid_impact": 60, "strong_impact": 80,
+}
+TIER_ORDER = ("needs_support", "growing_impact", "solid_impact", "strong_impact")
+
+
+def _score_targets(db) -> dict:
+    """Thresholds from settings, falling back to the agreed defaults."""
+    targets = dict(DEFAULT_SCORE_TARGETS)
+    for name, bounds in (("signups", (1, 10000)), ("orders", (1, 10000)),
+                         ("consistency", (1, 100)),
+                         ("growing_impact", (0, 100)), ("solid_impact", (0, 100)),
+                         ("strong_impact", (0, 100))):
+        key = f"ambassador_score_{name}_target" if name in ("signups", "orders", "consistency") \
+            else f"ambassador_tier_{name}"
+        value = setting_or_config(db, key, None, minimum=bounds[0], maximum=bounds[1])
+        if value is not None:
+            try:
+                targets[name] = float(value) if name == "consistency" else int(value)
+            except (TypeError, ValueError):
+                logger.warning("setting '%s' is not a number — using %s", key, targets[name])
+    return targets
+
+
+def _band_points(value, target, weight: int) -> float:
+    """Proportional within the band, never negative, never above the weight."""
+    target = max(float(target or 0), 1.0)
+    ratio = min(1.0, max(0.0, float(value or 0)) / target)
+    return round(weight * ratio, 2)
+
+
+def score_performance(signups: int, orders: int, consistency, targets: dict | None = None) -> dict:
+    """The score itself. Pure: same input, same answer, no database, no clock."""
+    t = {**DEFAULT_SCORE_TARGETS, **(targets or {})}
+    signup_points = _band_points(signups, t["signups"], WEIGHT_SIGNUPS)
+    order_points = _band_points(orders, t["orders"], WEIGHT_ORDERS)
+    consistency_points = _band_points(consistency, t["consistency"], WEIGHT_CONSISTENCY)
+    score = round(signup_points + order_points + consistency_points, 2)
+    return {
+        "signup_points": signup_points,
+        "order_points": order_points,
+        "consistency_points": consistency_points,
+        "score": score,
+        "tier": tier_for_score(score, t),
+        "signups_target": t["signups"],
+        "orders_target": t["orders"],
+        "consistency_target": t["consistency"],
+    }
+
+
+def tier_for_score(score, targets: dict | None = None) -> str:
+    t = {**DEFAULT_SCORE_TARGETS, **(targets or {})}
+    score = float(score or 0)
+    if score >= t["strong_impact"]:
+        return "strong_impact"
+    if score >= t["solid_impact"]:
+        return "solid_impact"
+    if score >= t["growing_impact"]:
+        return "growing_impact"
+    return "needs_support"
+
+
+def score_breakdown(review: dict, targets: dict) -> dict:
+    """Score a built review row — the four counters it already carries."""
+    return score_performance(
+        review.get("signups_count") or 0,
+        review.get("orders_count") or 0,
+        review.get("completion_rate") or 0,
+        targets,
+    )
+
+
+def persist_review_score(db, ambassador_id: str, month: str) -> dict:
+    """Store the score on the review row. Best-effort: a scoring failure must
+    never cost a reviewer the ability to see the counters."""
+    try:
+        result = db.rpc("hg_ambassador_apply_score", {
+            "p_ambassador": ambassador_id, "p_month": month}).execute()
+        return result if isinstance(result, dict) else {}
+    except Exception:
+        logger.warning("could not store the performance score for %s %s",
+                       ambassador_id, month, exc_info=True)
+        return {}
+
+
+# ---------------------------------------------------------------------------
 # Monthly reviews
 # ---------------------------------------------------------------------------
 def build_review(db, ambassador_id: str, month: str) -> dict:
@@ -523,6 +619,7 @@ def build_review(db, ambassador_id: str, month: str) -> dict:
         "orders_count": len(orders),
         "milestones": evaluate_milestones(db, ambassador_id, month),
     })
+    review["performance"] = score_breakdown(review, _score_targets(db))
     return review
 
 
@@ -541,6 +638,11 @@ def persist_review_metrics(db, ambassador_id: str, month: str) -> dict:
         db.table("ambassador_monthly_reviews").insert({
             "ambassador_id": ambassador_id, "month": month, **payload,
         }).execute()
+    data["performance"] = (persist_review_score(db, ambassador_id, month)
+                          or data.get("performance")
+                          or score_performance(data.get("signups_count") or 0,
+                                               data.get("orders_count") or 0,
+                                               data.get("completion_rate") or 0))
     return data
 
 
