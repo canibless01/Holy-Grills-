@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Coins, Gift, TrendingUp, AlertCircle, Check, X, ArrowRight, Loader2,
-  RefreshCw, ShieldCheck, Flame, Wallet, Receipt, Video, CircleDollarSign,
+  Coins, Gift, TrendingUp, AlertCircle, Check, X, Loader2,
+  RefreshCw, ShieldCheck, Flame, Wallet, Receipt, CircleDollarSign,
 } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
