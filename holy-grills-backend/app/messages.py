@@ -4403,6 +4403,7 @@ class MSG:
     AMBASSADOR_INVALID_MONTH                = "Month must use the YYYY-MM format."
     AMBASSADOR_INVALID_STATUS               = "Status must be pending, seen or shared."
     AMBASSADOR_INVALID_RECOMMENDATION       = "Recommendation must be recommend or do_not_recommend."
+    AMBASSADOR_INVALID_TIER                 = "Tier must be needs_support, growing_impact, solid_impact or strong_impact."
     AMBASSADOR_INVALID_DECISION             = "Decision must be approved or rejected."
     AMBASSADOR_INVALID_METRIC               = "Milestone metric must be orders, signups or shares."
     AMBASSADOR_INVALID_GRANT_CATEGORY       = "Reward type must be hp, free_side or meal_discount."

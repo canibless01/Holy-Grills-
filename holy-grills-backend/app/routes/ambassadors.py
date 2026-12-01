@@ -326,6 +326,66 @@ def staff_scores():
                                 "consistency": svc.WEIGHT_CONSISTENCY}}), 200
 
 
+@ambassadors_bp.route("/staff/tiers", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_tiers():
+    """Who is on which tier, and why. Read-only."""
+    rows = svc.list_tier_states(get_db(), _staff_scope(), _is_super())
+    return jsonify({"tiers": rows, "labels": svc.TIER_LABELS,
+                    "order": list(svc.TIERS)}), 200
+
+
+@ambassadors_bp.route("/staff/tiers/<ambassador_id>/history", methods=["GET"])
+@require_role(COMMUNITY_MANAGER_ROLE, "admin")
+def staff_tier_history(ambassador_id):
+    _guard_ambassador(ambassador_id)
+    return jsonify({"history": svc.tier_history(get_db(), ambassador_id)}), 200
+
+
+@ambassadors_bp.route("/staff/tiers/<ambassador_id>", methods=["POST"])
+@require_role("admin")
+def staff_set_tier(ambassador_id):
+    """Override the ladder by hand. Financial-admin role only, because a tier
+    decides what gets granted later even though it grants nothing itself."""
+    data = _body() or {}
+    try:
+        _guard_ambassador(ambassador_id)
+        result = svc.set_tier_by_hand(
+            get_db(), g.user_id, ambassador_id,
+            str(data.get("tier") or "").strip(), str(data.get("note") or ""))
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    return jsonify({"tier": result}), 200
+
+
+@ambassadors_bp.route("/staff/tiers/<ambassador_id>/release", methods=["POST"])
+@require_role("admin")
+def staff_release_tier(ambassador_id):
+    try:
+        _guard_ambassador(ambassador_id)
+        result = svc.release_tier(get_db(), g.user_id, ambassador_id)
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    return jsonify({"tier": result}), 200
+
+
+@ambassadors_bp.route("/staff/tiers/evaluate", methods=["POST"])
+@require_role("admin")
+def staff_evaluate_tiers():
+    """Run the month's evaluation on demand. The Celery job does this on the 1st;
+    this exists so an admin can see the result without waiting for it."""
+    data = _body() or {}
+    try:
+        month = svc.parse_month(data.get("month"))
+        result = svc.evaluate_all_tiers(get_db(), month,
+                                        int(data.get("required_months") or 2))
+    except svc.AmbassadorError as exc:
+        return jsonify({"error": str(exc)}), exc.status
+    except (TypeError, ValueError):
+        return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
+    return jsonify({"evaluation": result, "month": month}), 200
+
+
 @ambassadors_bp.route("/staff/reviews/<ambassador_id>/recommendation", methods=["POST"])
 @require_role(COMMUNITY_MANAGER_ROLE, "admin")
 def staff_recommendation(ambassador_id):

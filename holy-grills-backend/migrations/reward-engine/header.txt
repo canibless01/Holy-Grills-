@@ -1,0 +1,43 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- HOLY GRILLS · REWARD & PERFORMANCE ENGINE — COMPLETE SCHEMA, ONE FILE
+-- ════════════════════════════════════════════════════════════════════════════
+--
+-- Paste this WHOLE file into the Supabase SQL editor and run it once. It is
+-- every part of the reward engine, in order, with nothing left out.
+--
+-- Paste all of it, not a selection: the parts build on each other, and the
+-- editor's "run selection" would only run the part you highlighted.
+--
+-- Safe to run twice, and safe to run on a database that already has the
+-- earlier ambassador or birthday migrations: every function is CREATE OR
+-- REPLACE, every trigger is dropped and recreated, every table and column is
+-- IF NOT EXISTS. It never drops a table and never deletes a row.
+--
+-- Verified on PostgreSQL 16: run twice from a fixture database with no errors
+-- on either run, then exercised behaviourally. See
+-- migrations/reward-engine/README.md for exactly what was checked.
+--
+-- What it creates, in five parts:
+--   1. meal vouchers     — 60 days, and team members can receive them
+--   2. birthdays         — a job that cannot lose a celebrant
+--   3. the score         — 30 sign-ups + 40 orders + 30 consistency = 100
+--   4. tier movement     — the ladder moves on its own, humans can hold it
+--   5. the cost ledger   — what rewards cost, and what they only cost if used
+--
+-- NOTE ON WHO GETS A BIRTHDAY: as of part 5, everybody. The old scan and the
+-- old celebration both filtered role = 'student', so team members, kitchen
+-- staff, riders, admins and community managers were never celebrated at all.
+-- That filter is gone, and a profile with no campus now resolves one through
+-- hg_birthday_campus(), so platform staff are celebrated rather than skipped.
+--
+-- The rule that shapes part 5: a granted voucher is a COMMITMENT, not spend.
+-- A ₦2,000 meal discount nobody redeems costs ₦0. Every ledger row carries a
+-- basis ('commitment' | 'actual'), and anything answering "what did we spend"
+-- reads basis = 'actual'. Reading promises as spend makes a programme look
+-- unaffordable in a month when nobody collected, and hides a real overspend in
+-- a month when everybody did.
+--
+-- Everything is granted to service_role only; nothing is exposed to anon or
+-- authenticated, so the API is the only door.
+-- ════════════════════════════════════════════════════════════════════════════
+

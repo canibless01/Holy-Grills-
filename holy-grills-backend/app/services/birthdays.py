@@ -13,10 +13,18 @@ Invisible, because a miss and a skip produced the same absence of output.
 
 So the loop no longer abandons the batch: a failed celebrant is retried once in
 the same run, then recorded as a named failure and the run carries on. Every
-celebrant gets a line, either way. The amount now comes from the database,
-where one function owns the precedence (tier override, then the birthday_hp
-setting the admin screen edits, then the tier default) instead of the job
-guessing from a perk lookup that could never fall through to the setting.
+celebrant gets a line, either way.
+
+Who is celebrated: everybody. Until part 5 of the reward engine the database
+scan (and the celebration itself) filtered role = 'student', so team members,
+kitchen staff, riders, admins and community managers were never on the list at
+all. That filter is gone, and a profile with no campus now resolves one through
+hg_birthday_campus, so platform staff are celebrated too rather than skipped.
+
+The amount still comes from the tier ladder, resolved here: resolve_perk() first
+(Ember 100 / Flame 150 / Blaze 200 / Holy 250), and the birthday_hp setting only
+as the fallback for a tier that defines no perk. A flat setting winning outright
+would flatten the ladder into one number for every tier.
 
 A second run on the same day is safe: hg_process_birthday builds its receipt
 from uuid5('…:birthday:<user>:<year>'), so a repeat is a replay, not a second

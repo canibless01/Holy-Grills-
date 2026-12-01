@@ -646,6 +646,128 @@ def persist_review_metrics(db, ambassador_id: str, month: str) -> dict:
     return data
 
 
+# ---------------------------------------------------------------------------
+# Tier movement (Reward & Performance Engine, section 6)
+#
+# The ladder moves on its own, because a tier is a description of measured
+# performance and costs nothing by itself. Everything that moves money - HP,
+# side credits, meal vouchers, team rewards - stays an explicit act by a person,
+# recorded against their name.
+#
+# The database owns the arithmetic and the state machine (hg_evaluate_*). These
+# four functions are the door the Flask layer uses, and they add the two things
+# SQL cannot do for itself: an audit trail of who overrode what, and a readable
+# summary for the admin screen.
+# ---------------------------------------------------------------------------
+TIER_LABELS = {
+    "needs_support": "Needs Support",
+    "growing_impact": "Growing Impact",
+    "solid_impact": "Solid Impact",
+    "strong_impact": "Strong Impact",
+}
+TIERS = tuple(TIER_LABELS)
+
+
+def tier_label(tier: str) -> str:
+    return TIER_LABELS.get(tier or "", "Needs Support")
+
+
+def _tier_row(db, ambassador_id: str) -> dict:
+    row = db.table("ambassador_tier_state").select("*").eq(
+        "profile_id", ambassador_id).single().execute()
+    return row or {}
+
+
+def evaluate_tier(db, ambassador_id: str, month: str,
+                  required_months: int = 2) -> dict:
+    """Evaluate one ambassador. Safe to re-run: it compares against state."""
+    month = parse_month(month)
+    _active_ambassador(db, ambassador_id)
+    result = db.rpc("hg_evaluate_ambassador_tier", {
+        "p_ambassador": ambassador_id, "p_month": month,
+        "p_required_months": max(1, int(required_months or 2))})
+    return result if isinstance(result, dict) else {}
+
+
+def evaluate_all_tiers(db, month: str, required_months: int = 2) -> dict:
+    """The monthly run. One ambassador failing never stops the rest."""
+    month = parse_month(month)
+    result = db.rpc("hg_evaluate_all_ambassador_tiers", {
+        "p_month": month, "p_required_months": max(1, int(required_months or 2))})
+    result = result if isinstance(result, dict) else {}
+    if result.get("failed"):
+        # Loud, but after everybody has been evaluated: the same lesson as the
+        # birthday job in section 2.
+        logger.error("tier evaluation: %s ambassador(s) failed: %s",
+                     len(result["failed"]), [f.get("profile_id") for f in result["failed"]])
+    return result
+
+
+def set_tier_by_hand(db, actor_id: str, ambassador_id: str, tier: str,
+                     note: str = "") -> dict:
+    """A human overriding the ladder. Allowed - judgement is part of the job -
+    and held until released, so the next automatic run cannot quietly undo it."""
+    if tier not in TIERS:
+        raise AmbassadorError(MSG.AMBASSADOR_INVALID_TIER)
+    _active_ambassador(db, ambassador_id)
+    before = _tier_row(db, ambassador_id)
+    result = db.rpc("hg_set_ambassador_tier", {
+        "p_ambassador": ambassador_id, "p_tier": tier,
+        "p_actor": actor_id, "p_note": (note or "")[:500]})
+    audit(actor_id, "ambassador_tier_manual", ambassador_id,
+          after={"tier": tier, "note": (note or "")[:500]},
+          before={"tier": before.get("tier")})
+    return result if isinstance(result, dict) else {}
+
+
+def release_tier(db, actor_id: str, ambassador_id: str) -> dict:
+    """Hand the ambassador back to the ladder."""
+    _active_ambassador(db, ambassador_id)
+    result = db.rpc("hg_release_ambassador_tier", {
+        "p_ambassador": ambassador_id, "p_actor": actor_id})
+    audit(actor_id, "ambassador_tier_released", ambassador_id)
+    return result if isinstance(result, dict) else {}
+
+
+def list_tier_states(db, campus_id: str | None, is_super: bool) -> list[dict]:
+    """Every ambassador's current tier, with the ladder's own reading.
+
+    Tolerant of a database that has not run section 6 yet: the programme must
+    keep working while a migration is pending, so a missing table is an empty
+    list with a warning, not a 500 on the reviews screen.
+    """
+    try:
+        rows = db.table("ambassador_tier_state").select("*").execute() or []
+    except Exception:
+        logger.warning("tier state is unavailable (has section 6 been applied?): %s",
+                       "falling back to an empty ladder", exc_info=True)
+        return []
+    if campus_id or not is_super:
+        rows = [r for r in rows if r.get("campus_id") == campus_id]
+    profiles = _profile_basics(db, [r["profile_id"] for r in rows])
+    out = []
+    for row in rows:
+        profile = profiles.get(row["profile_id"], {})
+        out.append({
+            **row,
+            "profile": profile,
+            "label": tier_label(row.get("tier")),
+            "manual_label": tier_label(row.get("manual_tier")) if row.get("manual_tier") else None,
+        })
+    # Best score first; the tier is already implied by the score, and sorting
+    # twice would just hide that.
+    out.sort(key=lambda r: (-float(r.get("score") or 0),
+                            str((r.get("profile") or {}).get("full_name") or "")))
+    return out
+
+
+def tier_history(db, ambassador_id: str, limit: int = 50) -> list[dict]:
+    """Why somebody is on their tier, in order, forever."""
+    rows = db.table("ambassador_tier_history").select("*").eq(
+        "profile_id", ambassador_id).order("created_at", ascending=False).execute() or []
+    return [{**r, "label": tier_label(r.get("to_tier"))} for r in rows[:limit]]
+
+
 def list_monthly_reviews(db, month: str, campus_id: str | None,
                          is_super: bool) -> list[dict]:
     month = parse_month(month)

@@ -307,6 +307,25 @@ def birthday_hp_awards(self):
     return process_birthdays()
 
 
+@celery_app.task(name="app.tasks.scheduled.ambassador_tier_evaluation", bind=True, max_retries=2)
+@with_cron_logging("ambassador-tier-evaluation")
+def ambassador_tier_evaluation(self):
+    """Monthly at 06:00 WAT, for the month just ended.
+
+    Automatic on purpose: the score and the tier it implies cost nothing by
+    themselves, so they move without an admin keystroke. Two consecutive months
+    at a new tier before it changes, and a manual override is held, never
+    overwritten. Everything that moves money stays a human act.
+    """
+    from app.services.ambassador_service import evaluate_all_tiers
+
+    # Previous month: the job runs on the 1st, for the month that just closed.
+    # It must not score the day it happens to wake up on.
+    today = datetime.now(timezone.utc)
+    month = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    return evaluate_all_tiers(get_db(), month)
+
+
 @celery_app.task(name="app.tasks.scheduled.monthly_birthday_report", bind=True, max_retries=2)
 @with_cron_logging("monthly-birthday-report")
 def monthly_birthday_report(self):

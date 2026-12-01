@@ -3311,3 +3311,99 @@ def operations_emails(mail_id=None):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
     except (SupabaseError, requests.RequestException) as exc:
         return db_error_response(exc, 'operations_emails')
+
+
+# ---------------------------------------------------------------------------
+# Reward & Performance Engine — the cost ledger (section 7)
+#
+# Read-only except for the manual entry, which is the one thing a machine
+# cannot infer: a reward a person decided to give. It always records who
+# approved it.
+# ---------------------------------------------------------------------------
+@admin_bp.route('/rewards/ledger', methods=['GET'])
+@require_role('admin')
+def reward_ledger_report():
+    from app.services import reward_ledger
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(request.args.get('campus_id')))
+        return jsonify({
+            'report': reward_ledger.cost_report(get_db(), request.args.get('month'), campus),
+            'outstanding': reward_ledger.outstanding(get_db(), campus),
+            'uncosted_items': reward_ledger.pending_ingredient_costs(get_db()),
+            'entries': reward_ledger.ledger_entries(
+                get_db(), request.args.get('month'), request.args.get('category'),
+                request.args.get('recipient_id'), int(request.args.get('limit') or 200)),
+            'hp_rate': reward_ledger.hp_rate(get_db()),
+        }), 200
+    except reward_ledger.LedgerError as exc:
+        return jsonify({'error': str(exc)}), exc.status
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'reward_ledger')
+
+
+@admin_bp.route('/rewards/ledger', methods=['POST'])
+@require_role('admin')
+def reward_ledger_record():
+    """Record a reward a person approved — a team reward, an appreciation grant."""
+    from app.services import reward_ledger
+    data = request.get_json(silent=True) or {}
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(data.get('campus_id')))
+        recipient = str(data.get('recipient_id') or '').strip()
+        if not validate_uuid(recipient):
+            return jsonify({'error': MSG.INVALID_INPUT}), 400
+        entry = reward_ledger.record_manual(
+            get_db(), g.user_id,
+            category=str(data.get('category') or '').strip(),
+            recipient_id=recipient,
+            basis=str(data.get('basis') or 'actual').strip(),
+            amount=data.get('amount') or 0,
+            hp=data.get('hp') or 0,
+            quantity=data.get('quantity') or 0,
+            note=str(data.get('note') or ''),
+            campus_id=campus,
+            metadata={'approved_by': g.user_id, 'source': 'admin_screen'})
+        return jsonify({'entry': entry}), 201
+    except reward_ledger.LedgerError as exc:
+        return jsonify({'error': str(exc)}), exc.status
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'reward_ledger')
+
+
+@admin_bp.route('/rewards/free-side-costs', methods=['PUT'])
+@require_role('admin')
+def reward_free_side_costs():
+    """Set the ingredient cost of free-side items.
+
+    Ingredient cost only — no margin, no menu price. Until an item is costed the
+    cost report shows a gap rather than a reassuring zero.
+    """
+    data = request.get_json(silent=True) or {}
+    items = data.get('items')
+    if not isinstance(items, list) or not items:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    db = get_db()
+    updated, rejected = [], []
+    for item in items:
+        item_id = str((item or {}).get('id') or '').strip()
+        raw = (item or {}).get('ingredient_cost')
+        try:
+            cost = float(raw)
+        except (TypeError, ValueError):
+            rejected.append({'id': item_id, 'reason': 'not_a_number'})
+            continue
+        if not validate_uuid(item_id) or cost < 0:
+            rejected.append({'id': item_id, 'reason': 'invalid'})
+            continue
+        try:
+            db.table('free_side_items').eq('id', item_id).update(
+                {'ingredient_cost': round(cost, 2)}).execute()
+            updated.append(item_id)
+        except (SupabaseError, requests.RequestException) as exc:
+            rejected.append({'id': item_id, 'reason': str(exc)})
+    return jsonify({'updated': updated, 'rejected': rejected}), 200
+

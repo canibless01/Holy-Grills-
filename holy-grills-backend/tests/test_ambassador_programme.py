@@ -1125,10 +1125,15 @@ class MigrationContractTests(unittest.TestCase):
         app.register_blueprint(routes.ambassadors_bp, url_prefix='/api/ambassadors')
         rules = [r.rule for r in app.url_map.iter_rules()
                  if r.endpoint.startswith('ambassadors.')]
-        self.assertEqual(len(rules), 24)
+        self.assertEqual(len(rules), 29)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)
+        # Section 6: the ladder, its history, the manual override and the
+        # on-demand evaluation.
+        self.assertIn('/api/ambassadors/staff/tiers', rules)
+        self.assertIn('/api/ambassadors/staff/tiers/evaluate', rules)
+        self.assertIn('/api/ambassadors/staff/tiers/<ambassador_id>/release', rules)
         self.assertIn('/api/ambassadors/me', rules)
 
     def test_module_does_not_import_wallet_or_referral_write_services(self):
