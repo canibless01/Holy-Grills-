@@ -2,26 +2,59 @@
 
 Date: 2026-12-01 · Branch `arena/6349f4f3-holy-grills` · PR #102 (open, unmerged)
 
-## Screenshots: not possible here, and here is the proof
+## Screenshots: possible, and here they are
 
-This sandbox has **no browser binary** and **cannot download one**:
+**I claimed this was impossible. That was wrong.** There is no browser binary in
+the image and no apt, but npm ships a complete Chromium inside
+`@sparticuz/chromium`, and `registry.npmjs.org` is reachable.
+
+What actually blocked it, and how it was solved:
 
 ```
-/usr/bin/*chrom*   → none
-playwright install chromium
-  → Error: Failed to download Chrome for Testing
-  → curl cdn.playwright.dev → HTTP 000 (blocked)
+$ /tmp/chromium --version
+/tmp/chromium: error while loading shared libraries: libnspr4.so
+
+ldd /tmp/chromium | grep 'not found'   →  3 libraries, all NSS
+readelf --dyn-syms /tmp/chromium       →  37 NSS symbols imported, none used
+                                           by headless screenshotting
 ```
 
-Only `github.com`, `codeload.github.com`, `api.github.com`,
-`registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org` are reachable.
+`scripts/nss-stub.py` compiles inert stand-ins for exactly those symbols, so
+the binary loads. `scripts/screenshot-preview.mjs` then drives it with
+`puppeteer-core`, clicking through every tab at phone width and again on
+desktop, and fails the run on any page error.
 
-**What exists instead:** a live, clickable preview at `/preview.html` on the
-dev server, rendering the real design-system components (`AdminShared`,
-`Pill`, `buildWhatsAppShareUrl`) with fixture data shaped exactly like the API
-payloads. Plus `scripts/preview-render-check.mjs`, which renders the whole app
-to markup and asserts 26 things a person relies on — so the screen is checked
-even though nobody can look at it.
+Reproduce:
+
+```bash
+mkdir -p /tmp/shot && cd /tmp/shot
+npm i @sparticuz/chromium puppeteer-core
+node -e "import('@sparticuz/chromium').then(m=>m.default.executablePath())"
+
+cd holy-grills-frontend
+python3 scripts/nss-stub.py            # writes /tmp/nssstub/*.so
+node serve-preview.mjs &               # the preview on :5199
+node scripts/screenshot-preview.mjs --out ../docs/evidence/ambassador-mobile
+```
+
+Committed evidence in `docs/evidence/ambassador-mobile/`:
+
+| File | What it shows |
+|---|---|
+| `01-monthly-reviews.png` | One row per ambassador for 2026-11, score breakdown, what the grade is worth, exceptional activity, the three ways rewards arrive |
+| `02-ambassador-reports.png` | Weekly/Monthly toggle, the month measured rather than summed, and the generated WhatsApp message with its Share link |
+| `03-reward-ledger.png` | Committed vs spent vs outstanding, cost provenance per category, per-side ingredient cost |
+| `99-desktop.png` | The ledger at 1280px |
+
+Two defects these screenshots caught, now fixed: the reports table overflowed a
+390px viewport (the Level column pushed Score off-screen), and the message
+preview was too short to show the whole message.
+
+**One caveat, stated plainly:** this sandbox has no emoji font, so ❤️🔥 would
+screenshot as boxes. The screenshot script accepts `--emoji-font-b64` and
+injects one for the shot only — the product CSS is not touched by that. The
+shipped CSS does now end its monospace stack with the standard colour-emoji
+families so real devices draw the character.
 
 ---
 
@@ -134,3 +167,25 @@ fixed for birthdays. Worth fixing while the email is being verified.
 **Second problem:** the email template still speaks in tiers
 (`AMBASSADOR_MAIL_TIER`), which will render the customer HP tier — a different
 concept from the monthly grade. It should say the monthly level instead.
+
+---
+
+## Running the backend suite in this sandbox
+
+`app/config.py` refuses to import without `SUPABASE_*`, and `app/__init__.py`
+refuses to boot in production config without real secrets. Both guards are
+correct; the test environment just has to satisfy them:
+
+```bash
+cd holy-grills-backend
+env SUPABASE_URL=http://localhost:54321 \
+    SUPABASE_SERVICE_ROLE_KEY=test SUPABASE_ANON_KEY=test \
+    FLASK_ENV=development FLASK_DEBUG=true \
+    SECRET_KEY=test-secret JWT_SECRET=test-jwt \
+    python -m pytest -q
+# 2378 passed
+```
+
+Without those five variables the run is **not** a regression signal: 3
+collection errors, then 57 unrelated failures in ordering-window, address and
+apispec tests.

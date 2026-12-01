@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buildWhatsAppShareUrl } from '../src/lib/whatsappShare';
 import { Card, Pill, SectionHeader } from '../src/components/admin/AdminShared';
 import {
@@ -190,7 +190,11 @@ function ReportTab() {
   const [view, setView] = useState<'week' | 'month'>('month');
   const [who, setWho] = useState(AMBASSADORS[0].profile_id);
   const person = AMBASSADORS.find(a => a.profile_id === who) || AMBASSADORS[0];
-  const text = view === 'week' ? WEEK_REPORT.share_text : monthlyShareText(person);
+  const generated = view === 'week' ? WEEK_REPORT.share_text : monthlyShareText(person);
+  // An admin can edit before sending; regenerating (different person/month) resets the draft.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? generated;
+  useEffect(() => { setDraft(null); }, [generated]);
 
   return (
     <div className="space-y-4">
@@ -209,36 +213,38 @@ function ReportTab() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3">Ambassador</th>
-                <th className="py-2 pr-3 text-right">Sign-ups</th>
-                <th className="py-2 pr-3 text-right">Orders</th>
-                <th className="py-2 pr-3 text-right">Assignments</th>
-                <th className="py-2 pr-3 text-right">Shares</th>
-                {view === 'month' && <th className="py-2 pr-3 text-right">Score</th>}
-                {view === 'month' && <th className="py-2">Level</th>}
+                <th className="py-2 pr-2">Ambassador</th>
+                <th className="py-2 pr-2 text-right">Sign-<br />ups</th>
+                <th className="py-2 pr-2 text-right">Orders</th>
+                <th className="py-2 text-right">Shared /<br />assigned</th>
+                {view === 'month' && <th className="py-2 text-right">Score</th>}
               </tr>
             </thead>
             <tbody>
               {view === 'week'
                 ? WEEK_REPORT.ambassadors.map(r => (
                     <tr key={r.ambassador_id} className="border-b border-border/60">
-                      <td className="py-2 pr-3 font-bold">{r.name}</td>
-                      <td className="py-2 pr-3 text-right">{r.signups}</td>
-                      <td className="py-2 pr-3 text-right">{r.orders}</td>
-                      <td className="py-2 pr-3 text-right">{r.assigned_count}</td>
-                      <td className="py-2 pr-3 text-right">{r.shared_count}</td>
+                      <td className="py-2 pr-2 font-bold">{r.name}</td>
+                      <td className="py-2 pr-2 text-right">{r.signups}</td>
+                      <td className="py-2 pr-2 text-right">{r.orders}</td>
+                      <td className="py-2 text-right whitespace-nowrap">
+                        <b>{r.shared_count}</b><span className="text-muted-foreground">/{r.assigned_count}</span>
+                      </td>
                     </tr>
                   ))
                 : WEEK_REPORT.month_rows.map((r, i) => (
                     <tr key={r.ambassador_id} onClick={() => setWho(r.ambassador_id)}
                       className={`border-b border-border/60 cursor-pointer hover:bg-muted/50 ${r.ambassador_id === who ? 'bg-muted/60' : ''}`}>
-                      <td className="py-2 pr-3 font-bold">{r.name}</td>
-                      <td className="py-2 pr-3 text-right">{r.signups}</td>
-                      <td className="py-2 pr-3 text-right">{r.orders}</td>
-                      <td className="py-2 pr-3 text-right">{r.assigned_count}</td>
-                      <td className="py-2 pr-3 text-right">{r.shared_count}</td>
-                      <td className="py-2 pr-3 text-right font-bold">{r.score}</td>
-                      <td className="py-2"><Pill tone={TONE[AMBASSADORS[i].level]}>{r.level_label}</Pill></td>
+                      <td className="py-2 pr-2 font-bold">
+                        {r.name}
+                        <div className="mt-1"><Pill tone={TONE[AMBASSADORS[i].level]}>{r.level_label}</Pill></div>
+                      </td>
+                      <td className="py-2 pr-2 text-right">{r.signups}</td>
+                      <td className="py-2 pr-2 text-right">{r.orders}</td>
+                      <td className="py-2 pr-2 text-right whitespace-nowrap">
+                        <b>{r.shared_count}</b><span className="text-muted-foreground">/{r.assigned_count}</span>
+                      </td>
+                      <td className="py-2 text-right text-base font-bold">{r.score}</td>
                     </tr>
                   ))}
             </tbody>
@@ -252,19 +258,46 @@ function ReportTab() {
       </Card>
 
       <Card>
-        <SectionHeader title={view === 'week' ? 'Weekly report' : `Monthly report — ${person.full_name}`}
+        <SectionHeader title={view === 'week' ? 'Weekly report' : 'Monthly report'}
           action={<Pill tone="outline">{view === 'week' ? WEEK_REPORT.week_start : MONTH}</Pill>} />
-        <textarea readOnly value={text} rows={view === 'week' ? 12 : 20}
-          className="w-full rounded-xl border border-border bg-muted/40 p-3 text-sm font-mono whitespace-pre-wrap" />
-        <div className="mt-3 flex flex-wrap gap-3 text-xs font-bold">
-          <button onClick={() => navigator.clipboard?.writeText(text)}
-            className="underline">Copy {view === 'week' ? 'report' : 'message'}</button>
+
+        {/* The four steps the admin actually takes, in order. */}
+        <ol className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+          <li className="whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 font-bold text-background">
+            1 &nbsp;Ambassador: {person.nickname}
+          </li>
+          <li aria-hidden className="hidden sm:inline">→</li>
+          <li className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 font-bold">2 &nbsp;Month: {MONTH}</li>
+          <li aria-hidden className="hidden sm:inline">→</li>
+          <li className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 font-bold">3 &nbsp;Generate</li>
+          <li aria-hidden className="hidden sm:inline">→</li>
+          <li className="whitespace-nowrap rounded-full bg-muted px-2.5 py-1 font-bold">4 &nbsp;Edit, then share</li>
+        </ol>
+
+        <p className="mb-2 text-[11px] font-bold uppercase text-muted-foreground">
+          Preview — edit anything before sending
+        </p>
+        <textarea value={text} onChange={e => setDraft(e.target.value)}
+          rows={Math.min(40, Math.max(12, text.split('\n').length + 3))}
+          aria-label="Message to send"
+          className="w-full rounded-xl border border-border bg-muted/40 p-3 text-sm whitespace-pre-wrap" />
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <a href={buildWhatsAppShareUrl(text, person.whatsapp_phone)} target="_blank" rel="noopener noreferrer"
-            className="underline">Share on WhatsApp → opens {person.nickname}'s chat</a>
+            className="rounded-full bg-foreground px-3 py-1.5 text-xs font-bold text-background no-underline">
+            Share on WhatsApp → opens {person.nickname}'s chat
+          </a>
+          <button onClick={() => navigator.clipboard?.writeText(text)}
+            className="rounded-full border border-border px-3 py-1.5 text-xs font-bold">
+            Copy {view === 'week' ? 'report' : 'message'}
+          </button>
         </div>
+
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Same mechanism as promotional sharing: <code>buildWhatsAppShareUrl(caption, phone)</code> builds a
-          {' '}<code>wa.me</code> link to the ambassador's own number with the message already in it.
+          Only what {person.nickname} actually earned this month is in the message — zero and unearned
+          categories are left out rather than printed as nil. Same mechanism as promotional sharing:
+          {' '}<code>buildWhatsAppShareUrl(caption, phone)</code> builds a <code>wa.me</code> link to the
+          ambassador's own number with the message already in it.
         </p>
       </Card>
     </div>
