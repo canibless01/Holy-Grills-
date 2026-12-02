@@ -199,9 +199,16 @@ BEGIN
     v_unit := NEW.unit_cost;
     v_cost := round(coalesce(v_unit, 0) * coalesce(NEW.credits_remaining, 0), 2);
     PERFORM public.hg_record_reward_expenditure(
-      'free_side', 'commitment', NEW.user_id, v_cost, 0,
-      coalesce(NEW.credits_remaining, 0), v_unit,
-      'free_side_credits', NEW.id, coalesce(NEW.source, 'free side credit'), NEW.campus_id);
+      p_category        => 'free_side',
+      p_basis           => 'commitment',
+      p_recipient       => NEW.user_id,
+      p_amount          => v_cost,
+      p_quantity        => coalesce(NEW.credits_remaining, 0),
+      p_unit_cost       => v_unit,
+      p_reference_table => 'free_side_credits',
+      p_reference_id    => NEW.id,
+      p_label           => coalesce(NEW.source, 'free side credit'),
+      p_campus          => NEW.campus_id);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the free side issue %: %', NEW.id, SQLERRM;
   END;
@@ -249,10 +256,16 @@ BEGIN
     -- Ingredient cost only. A side that has not been costed records as
     -- unit_cost NULL and amount 0, and the report counts it as a gap.
     PERFORM public.hg_record_reward_expenditure(
-      'free_side', 'actual', NULL,
-      round(coalesce(v_item.ingredient_cost, 0) * coalesce(NEW.quantity, 1), 2), 0,
-      coalesce(NEW.quantity, 1), v_item.ingredient_cost,
-      'order_items', NEW.id, coalesce(v_item.name, NEW.name_snapshot), v_campus);
+      p_category        => 'free_side',
+      p_basis           => 'actual',
+      p_recipient       => NULL,
+      p_amount          => round(coalesce(v_item.ingredient_cost, 0) * coalesce(NEW.quantity, 1), 2),
+      p_quantity        => coalesce(NEW.quantity, 1),
+      p_unit_cost       => v_item.ingredient_cost,
+      p_reference_table => 'order_items',
+      p_reference_id    => NEW.id,
+      p_label           => coalesce(v_item.name, NEW.name_snapshot),
+      p_campus          => v_campus);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the free side redemption on order item %: %',
       NEW.id, SQLERRM;
@@ -272,9 +285,17 @@ BEGIN
   IF NEW.reference_type NOT IN ('birthday', 'ambassador_grant') THEN RETURN NEW; END IF;
   BEGIN
     PERFORM public.hg_record_reward_expenditure(
-      'hp', 'actual', NEW.user_id, public.hg_hp_naira(NEW.amount), NEW.amount, NEW.amount,
-      public.hg_hp_naira_rate(), 'hp_transactions', NEW.id,
-      NEW.reference_type, NEW.campus_id);
+      p_category        => 'hp',
+      p_basis           => 'actual',
+      p_recipient       => NEW.user_id,
+      p_amount          => public.hg_hp_naira(NEW.amount),
+      p_hp              => NEW.amount,
+      p_quantity        => NEW.amount,
+      p_unit_cost       => public.hg_hp_naira_rate(),
+      p_reference_table => 'hp_transactions',
+      p_reference_id    => NEW.id,
+      p_label           => NEW.reference_type,
+      p_campus          => NEW.campus_id);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record birthday/grant HP %: %', NEW.id, SQLERRM;
   END;
@@ -292,28 +313,37 @@ BEGIN
   BEGIN
     IF TG_OP = 'INSERT' THEN
       PERFORM public.hg_record_reward_expenditure(
-        'meal_discount', 'commitment', NEW.ambassador_id,
-        round(coalesce(NEW.max_meal_value, 0) * coalesce(NEW.uses_total, 1), 2), 0,
-        coalesce(NEW.uses_total, 1), NEW.max_meal_value,
-        'ambassador_meal_discounts', NEW.id, coalesce(NEW.code, 'meal discount'),
-        NULL, 'automatic', NULL,
+        p_category        => 'meal_discount',
+        p_basis           => 'commitment',
+        p_recipient       => NEW.ambassador_id,
+        p_amount          => round(coalesce(NEW.max_meal_value, 0) * coalesce(NEW.uses_total, 1), 2),
+        p_quantity        => coalesce(NEW.uses_total, 1),
+        p_unit_cost       => NEW.max_meal_value,
+        p_reference_table => 'ambassador_meal_discounts',
+        p_reference_id    => NEW.id,
+        p_label           => coalesce(NEW.code, 'meal discount'),
+        p_origin          => 'automatic',
         -- Read through to_jsonb: recipient_kind is added by part 1, and a
         -- database that has not run part 1 must still be able to record the
         -- discount rather than silently dropping it.
-        jsonb_build_object('code', NEW.code, 'recipient_kind',
-                           coalesce(to_jsonb(NEW) ->> 'recipient_kind', 'ambassador')));
+        p_metadata        => jsonb_build_object('code', NEW.code, 'recipient_kind',
+                               coalesce(to_jsonb(NEW) ->> 'recipient_kind', 'ambassador')));
       RETURN NEW;
     END IF;
 
     v_used := coalesce(OLD.uses_remaining, 0) - coalesce(NEW.uses_remaining, 0);
     IF v_used <= 0 THEN RETURN NEW; END IF;
     PERFORM public.hg_record_reward_expenditure(
-      'meal_discount', 'actual', NEW.ambassador_id,
-      round(coalesce(NEW.max_meal_value, 0) * v_used, 2), 0,
-      v_used, NEW.max_meal_value,
-      'ambassador_meal_discounts', NEW.id,
-      'redeemed:' || coalesce(OLD.uses_remaining, 0) || '->' || coalesce(NEW.uses_remaining, 0),
-      NULL, 'automatic');
+      p_category        => 'meal_discount',
+      p_basis           => 'actual',
+      p_recipient       => NEW.ambassador_id,
+      p_amount          => round(coalesce(NEW.max_meal_value, 0) * v_used, 2),
+      p_quantity        => v_used,
+      p_unit_cost       => NEW.max_meal_value,
+      p_reference_table => 'ambassador_meal_discounts',
+      p_reference_id    => NEW.id,
+      p_label           => 'redeemed:' || coalesce(OLD.uses_remaining, 0) || '->' || coalesce(NEW.uses_remaining, 0),
+      p_origin          => 'automatic');
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the meal discount: %', SQLERRM;
   END;

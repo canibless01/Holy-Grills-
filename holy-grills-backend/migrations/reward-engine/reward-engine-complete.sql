@@ -50,7 +50,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 1 of 15  —  Meal vouchers: 60 days, and team members too           ║
+-- ║  PART 1 of 16  —  Meal vouchers: 60 days, and team members too           ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- The 14-day default expired food rewards before most people could use them.
 -- Adds recipient_kind so a team member can receive one, and refuses a
@@ -242,7 +242,7 @@ GRANT EXECUTE ON FUNCTION public.hg_grant_ambassador_meal_discount(
     uuid, uuid, numeric, integer, integer, uuid, text) TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 2 of 15  —  The score: 30 sign-ups + 40 orders + 30 consistency    ║
+-- ║  PART 2 of 16  —  The score: 30 sign-ups + 40 orders + 30 consistency    ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Proportional inside each band, capped at full marks. Thresholds are settings;
 -- the weights are policy and stay in code. Writes the score onto the monthly
@@ -424,7 +424,7 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_score(integer, integer, numeric, 
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 3 of 15  —  Birthdays for everybody, not just students             ║
+-- ║  PART 3 of 16  —  Birthdays for everybody, not just students             ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Drops the role = student filter from the scan, the celebration, the monthly
 -- report and the same-day miss check. A campus-less profile gets a campus
@@ -754,7 +754,7 @@ GRANT EXECUTE ON FUNCTION public.hg_birthday_campus(uuid), public.hg_due_birthda
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 4 of 15  —  The ledger: what rewards cost, and what they only cost if used║
+-- ║  PART 4 of 16  —  The ledger: what rewards cost, and what they only cost if used║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Commitment vs actual, ingredient-only costing for free sides, the HP rate as
 -- a setting (default ₦0.185/pt), and a report that separates spend from
@@ -963,9 +963,16 @@ BEGIN
     v_unit := NEW.unit_cost;
     v_cost := round(coalesce(v_unit, 0) * coalesce(NEW.credits_remaining, 0), 2);
     PERFORM public.hg_record_reward_expenditure(
-      'free_side', 'commitment', NEW.user_id, v_cost, 0,
-      coalesce(NEW.credits_remaining, 0), v_unit,
-      'free_side_credits', NEW.id, coalesce(NEW.source, 'free side credit'), NEW.campus_id);
+      p_category        => 'free_side',
+      p_basis           => 'commitment',
+      p_recipient       => NEW.user_id,
+      p_amount          => v_cost,
+      p_quantity        => coalesce(NEW.credits_remaining, 0),
+      p_unit_cost       => v_unit,
+      p_reference_table => 'free_side_credits',
+      p_reference_id    => NEW.id,
+      p_label           => coalesce(NEW.source, 'free side credit'),
+      p_campus          => NEW.campus_id);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the free side issue %: %', NEW.id, SQLERRM;
   END;
@@ -1013,10 +1020,16 @@ BEGIN
     -- Ingredient cost only. A side that has not been costed records as
     -- unit_cost NULL and amount 0, and the report counts it as a gap.
     PERFORM public.hg_record_reward_expenditure(
-      'free_side', 'actual', NULL,
-      round(coalesce(v_item.ingredient_cost, 0) * coalesce(NEW.quantity, 1), 2), 0,
-      coalesce(NEW.quantity, 1), v_item.ingredient_cost,
-      'order_items', NEW.id, coalesce(v_item.name, NEW.name_snapshot), v_campus);
+      p_category        => 'free_side',
+      p_basis           => 'actual',
+      p_recipient       => NULL,
+      p_amount          => round(coalesce(v_item.ingredient_cost, 0) * coalesce(NEW.quantity, 1), 2),
+      p_quantity        => coalesce(NEW.quantity, 1),
+      p_unit_cost       => v_item.ingredient_cost,
+      p_reference_table => 'order_items',
+      p_reference_id    => NEW.id,
+      p_label           => coalesce(v_item.name, NEW.name_snapshot),
+      p_campus          => v_campus);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the free side redemption on order item %: %',
       NEW.id, SQLERRM;
@@ -1036,9 +1049,17 @@ BEGIN
   IF NEW.reference_type NOT IN ('birthday', 'ambassador_grant') THEN RETURN NEW; END IF;
   BEGIN
     PERFORM public.hg_record_reward_expenditure(
-      'hp', 'actual', NEW.user_id, public.hg_hp_naira(NEW.amount), NEW.amount, NEW.amount,
-      public.hg_hp_naira_rate(), 'hp_transactions', NEW.id,
-      NEW.reference_type, NEW.campus_id);
+      p_category        => 'hp',
+      p_basis           => 'actual',
+      p_recipient       => NEW.user_id,
+      p_amount          => public.hg_hp_naira(NEW.amount),
+      p_hp              => NEW.amount,
+      p_quantity        => NEW.amount,
+      p_unit_cost       => public.hg_hp_naira_rate(),
+      p_reference_table => 'hp_transactions',
+      p_reference_id    => NEW.id,
+      p_label           => NEW.reference_type,
+      p_campus          => NEW.campus_id);
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record birthday/grant HP %: %', NEW.id, SQLERRM;
   END;
@@ -1056,28 +1077,37 @@ BEGIN
   BEGIN
     IF TG_OP = 'INSERT' THEN
       PERFORM public.hg_record_reward_expenditure(
-        'meal_discount', 'commitment', NEW.ambassador_id,
-        round(coalesce(NEW.max_meal_value, 0) * coalesce(NEW.uses_total, 1), 2), 0,
-        coalesce(NEW.uses_total, 1), NEW.max_meal_value,
-        'ambassador_meal_discounts', NEW.id, coalesce(NEW.code, 'meal discount'),
-        NULL, 'automatic', NULL,
+        p_category        => 'meal_discount',
+        p_basis           => 'commitment',
+        p_recipient       => NEW.ambassador_id,
+        p_amount          => round(coalesce(NEW.max_meal_value, 0) * coalesce(NEW.uses_total, 1), 2),
+        p_quantity        => coalesce(NEW.uses_total, 1),
+        p_unit_cost       => NEW.max_meal_value,
+        p_reference_table => 'ambassador_meal_discounts',
+        p_reference_id    => NEW.id,
+        p_label           => coalesce(NEW.code, 'meal discount'),
+        p_origin          => 'automatic',
         -- Read through to_jsonb: recipient_kind is added by part 1, and a
         -- database that has not run part 1 must still be able to record the
         -- discount rather than silently dropping it.
-        jsonb_build_object('code', NEW.code, 'recipient_kind',
-                           coalesce(to_jsonb(NEW) ->> 'recipient_kind', 'ambassador')));
+        p_metadata        => jsonb_build_object('code', NEW.code, 'recipient_kind',
+                               coalesce(to_jsonb(NEW) ->> 'recipient_kind', 'ambassador')));
       RETURN NEW;
     END IF;
 
     v_used := coalesce(OLD.uses_remaining, 0) - coalesce(NEW.uses_remaining, 0);
     IF v_used <= 0 THEN RETURN NEW; END IF;
     PERFORM public.hg_record_reward_expenditure(
-      'meal_discount', 'actual', NEW.ambassador_id,
-      round(coalesce(NEW.max_meal_value, 0) * v_used, 2), 0,
-      v_used, NEW.max_meal_value,
-      'ambassador_meal_discounts', NEW.id,
-      'redeemed:' || coalesce(OLD.uses_remaining, 0) || '->' || coalesce(NEW.uses_remaining, 0),
-      NULL, 'automatic');
+      p_category        => 'meal_discount',
+      p_basis           => 'actual',
+      p_recipient       => NEW.ambassador_id,
+      p_amount          => round(coalesce(NEW.max_meal_value, 0) * v_used, 2),
+      p_quantity        => v_used,
+      p_unit_cost       => NEW.max_meal_value,
+      p_reference_table => 'ambassador_meal_discounts',
+      p_reference_id    => NEW.id,
+      p_label           => 'redeemed:' || coalesce(OLD.uses_remaining, 0) || '->' || coalesce(NEW.uses_remaining, 0),
+      p_origin          => 'automatic');
   EXCEPTION WHEN OTHERS THEN
     RAISE WARNING 'reward ledger: could not record the meal discount: %', SQLERRM;
   END;
@@ -1177,7 +1207,7 @@ GRANT EXECUTE ON FUNCTION public.hg_hp_naira_rate(), public.hg_hp_naira(integer)
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 5 of 15  —  Team rewards: prepare, approve, record                 ║
+-- ║  PART 5 of 16  —  Team rewards: prepare, approve, record                 ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Reuses the team workspace answer. Preparing proposes and commits nothing;
 -- approving is the only step that moves money, and it issues through the
@@ -1498,14 +1528,22 @@ BEGIN
 
   -- One ledger row for the decision, clearly manual and clearly attributed.
   v_ledger := public.hg_record_reward_expenditure(
-    'hp', 'actual', p.profile_id,
-    public.hg_hp_naira(p.hp_amount) + coalesce(p.meal_value, 0),
-    p.hp_amount, p.hp_amount, public.hg_hp_naira_rate(),
-    'team_reward_proposals', p.id,
-    coalesce(nullif(btrim(p_note), ''), 'Team reward ' || p.month),
-    v_campus, 'manual', p_actor,
-    jsonb_build_object('credits', p.free_side_credits, 'meal_value', p.meal_value,
-                       'month', p.month, 'basis', p.basis));
+    p_category        => 'hp',
+    p_basis           => 'actual',
+    p_recipient       => p.profile_id,
+    p_amount          => public.hg_hp_naira(p.hp_amount) + coalesce(p.meal_value, 0),
+    p_hp              => p.hp_amount,
+    p_quantity        => p.hp_amount,
+    p_unit_cost       => public.hg_hp_naira_rate(),
+    p_reference_table => 'team_reward_proposals',
+    p_reference_id    => p.id,
+    p_label           => coalesce(nullif(btrim(p_note), ''), 'Team reward ' || p.month),
+    p_campus          => v_campus,
+    p_origin          => 'manual',
+    p_actor           => p_actor,
+    p_metadata        => jsonb_build_object('credits', p.free_side_credits,
+                                            'meal_value', p.meal_value,
+                                            'month', p.month, 'basis', p.basis));
 
   UPDATE public.hg_team_reward_proposals
      SET issued_hp = p.hp_amount, issued_credits = p.free_side_credits,
@@ -1573,7 +1611,7 @@ GRANT EXECUTE ON FUNCTION public.hg_reward_setting(text, numeric), public.hg_pre
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 6 of 15  —  What has already been granted                          ║
+-- ║  PART 6 of 16  —  What has already been granted                          ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Parts 1-5 capture from the moment they run, so a report for a past month
 -- would read zero. This backfills every ambassador grant, voucher and free
@@ -1754,7 +1792,7 @@ REVOKE ALL ON FUNCTION public.hg_reward_ledger_coverage() FROM PUBLIC, anon, aut
 GRANT EXECUTE ON FUNCTION public.hg_reward_ledger_coverage() TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 7 of 15  —  The vouchers already issued on the old 14-day default  ║
+-- ║  PART 7 of 16  —  The vouchers already issued on the old 14-day default  ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Changing a default is not retroactive. This extends vouchers that are still
 -- active to created_at + 60 days, once each, logged in
@@ -1864,7 +1902,7 @@ GRANT EXECUTE ON FUNCTION public.hg_extend_active_vouchers(integer, boolean) TO 
 --   SELECT public.hg_extend_active_vouchers(60, false);
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 8 of 15  —  The grade belongs to the month                         ║
+-- ║  PART 8 of 16  —  The grade belongs to the month                         ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Starter / Active / Strong Impact / Exceptional, decided per month and never
 -- carried over. Replaces the permanent tier and deletes its state table, its
@@ -2251,7 +2289,7 @@ REVOKE ALL ON FUNCTION public.hg_ambassador_tier(numeric, numeric, numeric, nume
 GRANT EXECUTE ON FUNCTION public.hg_ambassador_tier(numeric, numeric, numeric, numeric) TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 9 of 15  —  What each grade is worth                               ║
+-- ║  PART 9 of 16  —  What each grade is worth                               ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Seeded 250/500/1,000/1,500 HP with sides and meal value, editable without a
 -- deploy. Prepares; never issues. Also the free-side cost basis that makes a
@@ -2501,7 +2539,7 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_level_package(uuid, text),
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 10 of 15  —  Rewards that stack                                    ║
+-- ║  PART 10 of 16  —  Rewards that stack                                    ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- A reward is unique by ambassador + month + category + REASON, so a month can
 -- pay a package, a video milestone and a recognition at once without one
@@ -2700,7 +2738,7 @@ END $verify$;
 -- ---------------------------------------------------------------------------
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 11 of 15  —  Videos and recognition                                ║
+-- ║  PART 11 of 16  —  Videos and recognition                                ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Exceptional contribution is rewarded on top of the score, never inside it, so
 -- a good videographer cannot outrank somebody who did the job. Video counts
@@ -3040,7 +3078,7 @@ GRANT EXECUTE ON FUNCTION public.hg_ambassador_video_reward(uuid, text),
   TO service_role;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 12 of 15  —  The package pays itself                               ║
+-- ║  PART 12 of 16  —  The package pays itself                               ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Reverses part 9's rule, narrowly. FIXED-RULE rewards now issue automatically:
 -- the package for the grade, and the video milestone for the recorded count.
@@ -3397,7 +3435,7 @@ EXCEPTION WHEN OTHERS THEN
 END $verify$;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 13 of 15  —  Lifetime milestones are gone                          ║
+-- ║  PART 13 of 16  —  Lifetime milestones are gone                          ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- The 3 / 5 / 10 / 15 customer ladder is withdrawn: no threshold of any kind may
 -- trigger a reward. Deletes the definitions, the claims and the grants they
@@ -3680,7 +3718,7 @@ END $verify$;
 DROP FUNCTION IF EXISTS pg_temp.hg_has_column(text, text);
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 14 of 15  —  Monthly reports, and cash for teams                   ║
+-- ║  PART 14 of 16  —  Monthly reports, and cash for teams                   ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Stores the monthly WhatsApp message as generated AND as sent, so an edit made
 -- before sending stays visible instead of erasing what the rules said. Adds
@@ -3846,12 +3884,27 @@ BEGIN
 
   -- Cash is real money, so it goes in the expenditure ledger like everything
   -- else, marked as cash with no HP conversion and no unit cost to guess at.
+  -- Named arguments. The positional version of this call was one slot out from
+  -- the fifth parameter onward, so no such function existed and every cash
+  -- approval raised before it read a value. Part 16 corrects it on databases
+  -- that already ran this file; the list is right here so a fresh install never
+  -- sees the broken shape at all.
   PERFORM public.hg_record_reward_expenditure(
-    'cash', CASE WHEN p_paid THEN 'actual' ELSE 'committed' END, v_p.profile_id,
-    v_p.cash_amount, v_p.campus_id, 'team_reward', 'hg_team_reward_proposals',
-    v_p.id, 'manual', p_actor,
-    jsonb_build_object('month', v_p.month, 'paid', p_paid,
-                       'note', left(coalesce(p_note, ''), 500)));
+    p_category        => 'cash',
+    p_basis           => CASE WHEN p_paid THEN 'actual' ELSE 'commitment' END,
+    p_recipient       => v_p.profile_id,
+    p_amount          => v_p.cash_amount,
+    p_hp              => 0,
+    p_quantity        => 0,
+    p_unit_cost       => NULL,
+    p_reference_table => 'hg_team_reward_proposals',
+    p_reference_id    => v_p.id,
+    p_label           => 'Team cash ' || coalesce(v_p.month, ''),
+    p_campus          => v_p.campus_id,
+    p_origin          => 'manual',
+    p_actor           => p_actor,
+    p_metadata        => jsonb_build_object('month', v_p.month, 'paid', p_paid,
+                                            'note', left(coalesce(p_note, ''), 500)));
 
   RETURN jsonb_build_object(
     'id', v_p.id, 'status', v_p.status, 'cash_amount', v_p.cash_amount,
@@ -3899,14 +3952,25 @@ BEGIN
     DELETE FROM public.hg_ambassador_monthly_reports WHERE id = v_report;
   END IF;
 
-  -- (b) Cash is a valid team category.
-  SELECT cons.conname INTO v_cat
-    FROM pg_constraint cons
-   WHERE cons.conrelid = 'public.hg_team_reward_proposals'::regclass
-     AND cons.conname = 'hg_team_reward_proposals_category_check';
-  IF v_cat IS NULL THEN
-    RAISE EXCEPTION 'the team category check is missing';
-  END IF;
+  -- (b) Cash is a valid team category — proved by USING it, not by checking
+  --     that a constraint this file created thirty lines ago still exists.
+  --     That check was true by construction and proved nothing: it passed
+  --     while the expenditure table next door still refused a cash row, which
+  --     is exactly the failure it was meant to catch. See part 16.
+  BEGIN
+    INSERT INTO public.hg_team_reward_proposals
+      (profile_id, month, category, cash_amount, status)
+    SELECT p.id, '2099-04', 'cash', 1.00, 'proposed'
+      FROM public.profiles p WHERE p.is_active LIMIT 1;
+    IF NOT FOUND THEN
+      RAISE NOTICE 'cash category not exercised: no active profile to test with';
+    ELSE
+      RAISE NOTICE 'cash is a valid team category (inserted and rolled back)';
+    END IF;
+    DELETE FROM public.hg_team_reward_proposals WHERE month = '2099-04';
+  EXCEPTION WHEN check_violation THEN
+    RAISE EXCEPTION 'the proposals table still refuses a cash category';
+  END;
 
   RAISE NOTICE 'monthly report storage and cash category verified';
 EXCEPTION WHEN OTHERS THEN
@@ -3915,7 +3979,7 @@ EXCEPTION WHEN OTHERS THEN
 END $verify$;
 
 -- ╔══════════════════════════════════════════════════════════════════════════╗
--- ║  PART 15 of 15  —  Cash is proposed, not only approved                   ║
+-- ║  PART 15 of 16  —  Cash is proposed, not only approved                   ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
 -- Part 14 gave cash an approval path and no proposer: prepare only ever wrote
 -- HP rows, so approving cash meant inserting a proposal by hand. Prepare now
@@ -4292,6 +4356,248 @@ BEGIN
   IF v_count = 0 THEN RAISE EXCEPTION 'cash is not an allowed category'; END IF;
 
   RAISE NOTICE 'team cash proposals verified: disabled by default, threshold %', v_min;
+END
+$verify$;
+
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║  PART 16 of 16  —  Cash approval could never succeed                     ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
+-- The cash approval passed eleven positional arguments to a fourteen-argument
+-- function, one slot out from the fifth onward, so Postgres resolved no such
+-- function and every approval raised before reading a value. The proposal
+-- stayed pending, so it read as a button that did nothing. Two more faults
+-- sat behind it: the unpaid basis was spelled committed where the table and
+-- its totals both say commitment, and the ledger table had never been told
+-- cash is a category it may hold. Named arguments now, and the migration
+-- calls the function on a real proposal and checks the ledger row, because
+-- compiling is not running and that is exactly what was mistaken for proof.
+-- Source: migrations/reward-engine/16_cash_approval_runs.sql
+
+-- ═══════════════════════════════════════════════════════════════════════════
+--  PART 16 — CASH APPROVAL COULD NEVER SUCCEED
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+--  `hg_approve_team_cash` called `hg_record_reward_expenditure` with eleven
+--  POSITIONAL arguments, one slot out of step from the fifth onward:
+--
+--    position      the function wants        the cash path passed
+--        1         p_category text           'cash'
+--        2         p_basis text              'actual' / 'committed'
+--        3         p_recipient uuid          v_p.profile_id
+--        4         p_amount numeric          v_p.cash_amount
+--        5         p_hp integer              v_p.campus_id   ← a uuid
+--        6         p_quantity numeric        'team_reward'   ← text
+--        ...
+--
+--  Postgres therefore resolved no such function and raised
+--  `function public.hg_record_reward_expenditure(...) does not exist` before it
+--  ever looked at a single value. Every cash approval failed. The proposal had
+--  already been marked 'approved' by the UPDATE above the call, all inside one
+--  function, so the whole thing rolled back and the row stayed 'proposed'.
+--
+--  The result was a loop with no exit: approve, error, still pending, approve
+--  again. Nothing in the ledger, nothing paid, and — because the route turned
+--  the Postgres error into a 500 — no screen could tell you why.
+--
+--  Why the tests did not catch it: the Python tests mock `db.rpc`, so they
+--  proved the route ASKS for the right function, never that the function runs.
+--  The SQL harness proved proposing worked (`hg_prepare_team_rewards`) and that
+--  the queue returns `cash_amount`, and never called the approval at all.
+--
+--  Two changes, both about making the next one impossible:
+--
+--    1. Named arguments, so the meaning of each value is on the line that
+--       passes it. A positional list this long is a trap that reads fine.
+--
+--    2. 'committed' becomes 'commitment'. The expenditure table's CHECK allows
+--       only ('commitment', 'actual'), and the ledger totals filter
+--       `basis = 'commitment'`. Even with the argument order fixed, an unpaid
+--       approval would have violated the constraint, and once fixed it must
+--       land in the column the report reads.
+--
+--    3. `hg_reward_expenditure.category` gains 'cash'. Part 14 widened the
+--       PROPOSALS table's category check to include cash and left the
+--       EXPENDITURE table's at ('hp','free_side','meal_discount'), so the
+--       ledger refused the row the approval was about to write. Part 14 also
+--       "verified" this by asserting that a constraint it had created four
+--       lines earlier still existed — true by construction, and it proved
+--       nothing. That check is corrected here to insert a real cash row.
+--
+--  Approval and payment stay one act here. Splitting them needs a payment
+--  column and a second transition; the screen already offers "mark as already
+--  handed over" at approval time, and pretending otherwise would be a bigger
+--  claim than the code can currently support. Stated plainly rather than left
+--  for a reader to discover.
+--
+--  Re-runnable: one CREATE OR REPLACE.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- ---------------------------------------------------------------------------
+-- 1. Let the ledger hold a cash row at all.
+--
+--    A CHECK cannot be altered in place, so it is dropped and rebuilt with the
+--    wider list, exactly as part 14 did for the proposals table. Widen first,
+--    then use — otherwise the approval below violates the old constraint.
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.hg_reward_expenditure
+  DROP CONSTRAINT IF EXISTS hg_reward_expenditure_category_check;
+ALTER TABLE public.hg_reward_expenditure
+  ADD CONSTRAINT hg_reward_expenditure_category_check
+  CHECK (category IN ('hp', 'free_side', 'meal_discount', 'cash'));
+
+COMMENT ON COLUMN public.hg_reward_expenditure.category IS
+  'What the spend was for. hp, free_side and meal_discount are the reward programmes; cash is money handed to a person by hand, converted from nothing.';
+
+
+-- ---------------------------------------------------------------------------
+-- 2. The approval itself.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_approve_team_cash(
+    p_proposal uuid,
+    p_actor    uuid,
+    p_note     text DEFAULT NULL,
+    p_paid     boolean DEFAULT false
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, public
+AS $function$
+DECLARE v_p public.hg_team_reward_proposals%ROWTYPE; v_ledger uuid;
+BEGIN
+  SELECT * INTO v_p FROM public.hg_team_reward_proposals WHERE id = p_proposal FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'proposal_not_found'; END IF;
+  IF v_p.status <> 'proposed' THEN RAISE EXCEPTION 'proposal_already_decided'; END IF;
+  IF coalesce(v_p.cash_amount, 0) <= 0 THEN RAISE EXCEPTION 'no_cash_on_this_proposal'; END IF;
+
+  UPDATE public.hg_team_reward_proposals
+     SET status = 'approved', decided_by = p_actor, decided_at = now(),
+         decision_note = left(coalesce(p_note, ''), 500), updated_at = now()
+   WHERE id = p_proposal AND status = 'proposed'
+  RETURNING * INTO v_p;
+  IF NOT FOUND THEN RAISE EXCEPTION 'proposal_already_decided'; END IF;
+
+  -- Cash is real money, so it goes in the expenditure ledger like everything
+  -- else, marked as cash with no HP conversion and no unit cost to guess at.
+  --
+  -- Named arguments on purpose: the positional version of this call was one
+  -- slot out and could never have run. `basis` is 'actual' when the money has
+  -- changed hands and 'commitment' when it has not — 'commitment' is the only
+  -- spelling the CHECK accepts and the only one the totals count.
+  v_ledger := public.hg_record_reward_expenditure(
+    p_category      => 'cash',
+    p_basis         => CASE WHEN p_paid THEN 'actual' ELSE 'commitment' END,
+    p_recipient     => v_p.profile_id,
+    p_amount        => v_p.cash_amount,
+    p_hp            => 0,          -- cash is not HP; it converts to nothing
+    p_quantity      => 0,
+    p_unit_cost     => NULL,
+    p_reference_table => 'hg_team_reward_proposals',
+    p_reference_id  => v_p.id,
+    p_label         => 'Team cash ' || coalesce(v_p.month, ''),
+    p_campus        => v_p.campus_id,
+    p_origin        => 'manual',
+    p_actor         => p_actor,
+    p_metadata      => jsonb_build_object(
+                         'month', v_p.month, 'paid', p_paid,
+                         'amount_naira', v_p.cash_amount,
+                         'note', left(coalesce(p_note, ''), 500)));
+
+  RETURN jsonb_build_object(
+    'id', v_p.id, 'status', v_p.status, 'cash_amount', v_p.cash_amount,
+    'paid', p_paid, 'ledger_id', v_ledger,
+    'payment_note', CASE WHEN p_paid THEN 'Recorded as paid.'
+                         ELSE 'Approved and awaiting payment. Approve it again as paid, or mark it paid, once the money has changed hands.' END);
+END
+$function$;
+
+COMMENT ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) IS
+  'Approves a cash component and records it in the expenditure ledger. Moves no balance: cash is handed over by a person. basis is actual when p_paid, commitment otherwise.';
+
+REVOKE ALL ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) TO service_role;
+
+
+-- ---------------------------------------------------------------------------
+--  Proof at apply time. The bug was that the call was never executed, so the
+--  assertion that matters is that this function RUNS, not that it compiles.
+--
+--  It is called here inside a transaction that is rolled back: a real proposal
+--  is approved and the ledger row checked, then everything is undone. If the
+--  argument list is ever wrong again, this migration fails instead of shipping
+--  a function that raises on every call.
+-- ---------------------------------------------------------------------------
+DO $verify$
+DECLARE
+  v_recipient uuid; v_actor uuid; v_campus uuid; v_proposal uuid;
+  v_result jsonb; v_ledger uuid; v_basis text; v_amount numeric;
+BEGIN
+  -- Anything to approve? A database with no people at all cannot be tested
+  -- this way, and saying so is better than a passing check that ran nothing.
+  SELECT p.id, p.campus_id INTO v_recipient, v_campus
+    FROM public.profiles p WHERE p.is_active ORDER BY p.id LIMIT 1;
+  SELECT p.id INTO v_actor FROM public.profiles p
+   WHERE p.is_active AND p.role::text IN ('admin','super_admin')
+   ORDER BY (p.role::text <> 'super_admin'), p.id LIMIT 1;
+
+  IF v_recipient IS NULL OR v_actor IS NULL THEN
+    RAISE NOTICE 'cash approval not exercised: this database has no admin and active profile to test with';
+    RETURN;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.hg_team_reward_proposals
+      (profile_id, campus_id, month, category, cash_amount, status)
+    VALUES (v_recipient, v_campus, to_char(now() AT TIME ZONE 'Africa/Lagos','YYYY-MM'),
+            'cash', 1234.56, 'proposed')
+    RETURNING id INTO v_proposal;
+
+    -- The call that used to raise "function ... does not exist".
+    v_result := public.hg_approve_team_cash(v_proposal, v_actor, 'preflight check', false);
+    v_ledger := (v_result->>'ledger_id')::uuid;
+
+    IF v_ledger IS NULL THEN
+      RAISE EXCEPTION 'cash approval returned no ledger row — it would have recorded nothing';
+    END IF;
+
+    SELECT basis, amount_naira INTO v_basis, v_amount
+      FROM public.hg_reward_expenditure WHERE id = v_ledger;
+
+    IF v_basis <> 'commitment' THEN
+      RAISE EXCEPTION 'unpaid cash recorded as %, but the totals only count commitment and actual', v_basis;
+    END IF;
+    IF v_amount <> 1234.56 THEN
+      RAISE EXCEPTION 'cash ledger recorded % instead of the proposed amount', v_amount;
+    END IF;
+
+    -- The paid path too. A second month, because the one-live-proposal-per-
+    -- member-per-month rule would otherwise reject this insert — and because a
+    -- different month also proves the ON CONFLICT guard on the ledger does not
+    -- swallow the second row and make this look like it worked.
+    INSERT INTO public.hg_team_reward_proposals
+      (profile_id, campus_id, month, category, cash_amount, status)
+    VALUES (v_recipient, v_campus,
+            to_char((now() AT TIME ZONE 'Africa/Lagos') - interval '1 month','YYYY-MM'),
+            'cash', 987.65, 'proposed')
+    RETURNING id INTO v_proposal;
+
+    v_result := public.hg_approve_team_cash(v_proposal, v_actor, 'preflight paid check', true);
+    SELECT basis, amount_naira INTO v_basis, v_amount
+      FROM public.hg_reward_expenditure WHERE id = (v_result->>'ledger_id')::uuid;
+
+    IF v_basis <> 'actual' THEN
+      RAISE EXCEPTION 'paid cash recorded as % instead of actual', v_basis;
+    END IF;
+    IF v_amount <> 987.65 THEN
+      RAISE EXCEPTION 'paid cash recorded % instead of 987.65', v_amount;
+    END IF;
+
+    RAISE EXCEPTION 'rollback: the checks passed';
+  EXCEPTION
+    WHEN raise_exception THEN
+      IF SQLERRM LIKE 'rollback: the checks passed%' THEN
+        RAISE NOTICE 'cash approval runs and records the amount: commitment when unpaid, actual when paid';
+      ELSE
+        RAISE;  -- a real failure, including the old "function does not exist"
+      END IF;
+  END;
 END
 $verify$;
 

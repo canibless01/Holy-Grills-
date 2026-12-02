@@ -114,6 +114,17 @@ PARTS = [
      '-- HP approval would accept a cash row and account for none of it, and makes\n'
      '-- the queue actually return cash_amount - it lists its columns, so a new\n'
      '-- table column had never reached the screen.'),
+    ('20261203100000_reward_engine_part18_cash_approval_runs.sql',
+     'cash_approval_runs.sql', 'PART 16 of {total}  —  Cash approval could never succeed',
+     'The cash approval passed eleven positional arguments to a fourteen-argument\n'
+     '-- function, one slot out from the fifth onward, so Postgres resolved no such\n'
+     '-- function and every approval raised before reading a value. The proposal\n'
+     '-- stayed pending, so it read as a button that did nothing. Two more faults\n'
+     '-- sat behind it: the unpaid basis was spelled committed where the table and\n'
+     '-- its totals both say commitment, and the ledger table had never been told\n'
+     '-- cash is a category it may hold. Named arguments now, and the migration\n'
+     '-- calls the function on a real proposal and checks the ledger row, because\n'
+     '-- compiling is not running and that is exactly what was mistaken for proof.'),
 ]
 
 # The copy's number is its position, so deleting or inserting a part cannot

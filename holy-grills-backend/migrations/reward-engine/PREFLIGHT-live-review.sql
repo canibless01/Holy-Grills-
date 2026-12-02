@@ -44,7 +44,7 @@ WITH expected(name) AS (
     ('hg_prepare_team_reward'), ('hg_approve_team_reward'),
     ('hg_issue_team_reward'), ('hg_approve_team_cash'),
     ('hg_team_reward_queue'), ('hg_ambassador_insights'),
-    ('hg_ambassador_mail_data')
+    ('hg_ambassador_mail_data'), ('hg_level_label')
 )
 SELECT e.name AS function,
        coalesce(string_agg(p.oid::regprocedure::text, ', '), '—') AS existing_signature,
@@ -68,7 +68,7 @@ DECLARE
     'ambassador_milestones','ambassador_monthly_reviews','ambassador_recognition_awards',
     'ambassador_recognition_types','free_side_credits','free_side_items',
     'profiles','system_settings','campuses'];
-  bad_grades text; frozen bigint; tier_state_rows bigint; tier_history_rows bigint;
+  bad_grades text; frozen bigint; tier_state_rows bigint; tier_history_rows bigint; v_cat_def text;
   has_level boolean; has_tier_col boolean;
 BEGIN
   RAISE NOTICE '--- tables this migration alters ---';
@@ -140,6 +140,20 @@ BEGIN
     RAISE NOTICE '--- profiles carrying a frozen tier: % (left in place; nothing reads them any more)', frozen;
   ELSE
     RAISE NOTICE '--- profiles.current_tier_id not present, nothing frozen';
+  END IF;
+
+  -- Does the ledger accept a cash row? Part 16 widens this; on a database that
+  -- ran part 14 but not part 16 it is still missing, and cash approval fails.
+  SELECT pg_get_constraintdef(cons.oid) INTO v_cat_def
+    FROM pg_constraint cons
+   WHERE cons.conrelid = 'public.hg_reward_expenditure'::regclass
+     AND cons.conname = 'hg_reward_expenditure_category_check';
+  IF v_cat_def IS NULL THEN
+    RAISE NOTICE '--- ledger category constraint not found (table may not exist yet)';
+  ELSIF position('''cash''' IN v_cat_def) > 0 THEN
+    RAISE NOTICE '--- ledger accepts cash; cash approval can record';
+  ELSE
+    RAISE NOTICE '--- ledger does NOT accept cash yet (part 16 widens it): %', v_cat_def;
   END IF;
 
   RAISE NOTICE '';

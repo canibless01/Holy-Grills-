@@ -311,14 +311,22 @@ BEGIN
 
   -- One ledger row for the decision, clearly manual and clearly attributed.
   v_ledger := public.hg_record_reward_expenditure(
-    'hp', 'actual', p.profile_id,
-    public.hg_hp_naira(p.hp_amount) + coalesce(p.meal_value, 0),
-    p.hp_amount, p.hp_amount, public.hg_hp_naira_rate(),
-    'team_reward_proposals', p.id,
-    coalesce(nullif(btrim(p_note), ''), 'Team reward ' || p.month),
-    v_campus, 'manual', p_actor,
-    jsonb_build_object('credits', p.free_side_credits, 'meal_value', p.meal_value,
-                       'month', p.month, 'basis', p.basis));
+    p_category        => 'hp',
+    p_basis           => 'actual',
+    p_recipient       => p.profile_id,
+    p_amount          => public.hg_hp_naira(p.hp_amount) + coalesce(p.meal_value, 0),
+    p_hp              => p.hp_amount,
+    p_quantity        => p.hp_amount,
+    p_unit_cost       => public.hg_hp_naira_rate(),
+    p_reference_table => 'team_reward_proposals',
+    p_reference_id    => p.id,
+    p_label           => coalesce(nullif(btrim(p_note), ''), 'Team reward ' || p.month),
+    p_campus          => v_campus,
+    p_origin          => 'manual',
+    p_actor           => p_actor,
+    p_metadata        => jsonb_build_object('credits', p.free_side_credits,
+                                            'meal_value', p.meal_value,
+                                            'month', p.month, 'basis', p.basis));
 
   UPDATE public.hg_team_reward_proposals
      SET issued_hp = p.hp_amount, issued_credits = p.free_side_credits,

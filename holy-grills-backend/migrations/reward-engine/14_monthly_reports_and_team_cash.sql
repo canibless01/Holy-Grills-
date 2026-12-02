@@ -155,12 +155,27 @@ BEGIN
 
   -- Cash is real money, so it goes in the expenditure ledger like everything
   -- else, marked as cash with no HP conversion and no unit cost to guess at.
+  -- Named arguments. The positional version of this call was one slot out from
+  -- the fifth parameter onward, so no such function existed and every cash
+  -- approval raised before it read a value. Part 16 corrects it on databases
+  -- that already ran this file; the list is right here so a fresh install never
+  -- sees the broken shape at all.
   PERFORM public.hg_record_reward_expenditure(
-    'cash', CASE WHEN p_paid THEN 'actual' ELSE 'committed' END, v_p.profile_id,
-    v_p.cash_amount, v_p.campus_id, 'team_reward', 'hg_team_reward_proposals',
-    v_p.id, 'manual', p_actor,
-    jsonb_build_object('month', v_p.month, 'paid', p_paid,
-                       'note', left(coalesce(p_note, ''), 500)));
+    p_category        => 'cash',
+    p_basis           => CASE WHEN p_paid THEN 'actual' ELSE 'commitment' END,
+    p_recipient       => v_p.profile_id,
+    p_amount          => v_p.cash_amount,
+    p_hp              => 0,
+    p_quantity        => 0,
+    p_unit_cost       => NULL,
+    p_reference_table => 'hg_team_reward_proposals',
+    p_reference_id    => v_p.id,
+    p_label           => 'Team cash ' || coalesce(v_p.month, ''),
+    p_campus          => v_p.campus_id,
+    p_origin          => 'manual',
+    p_actor           => p_actor,
+    p_metadata        => jsonb_build_object('month', v_p.month, 'paid', p_paid,
+                                            'note', left(coalesce(p_note, ''), 500)));
 
   RETURN jsonb_build_object(
     'id', v_p.id, 'status', v_p.status, 'cash_amount', v_p.cash_amount,
@@ -208,14 +223,25 @@ BEGIN
     DELETE FROM public.hg_ambassador_monthly_reports WHERE id = v_report;
   END IF;
 
-  -- (b) Cash is a valid team category.
-  SELECT cons.conname INTO v_cat
-    FROM pg_constraint cons
-   WHERE cons.conrelid = 'public.hg_team_reward_proposals'::regclass
-     AND cons.conname = 'hg_team_reward_proposals_category_check';
-  IF v_cat IS NULL THEN
-    RAISE EXCEPTION 'the team category check is missing';
-  END IF;
+  -- (b) Cash is a valid team category — proved by USING it, not by checking
+  --     that a constraint this file created thirty lines ago still exists.
+  --     That check was true by construction and proved nothing: it passed
+  --     while the expenditure table next door still refused a cash row, which
+  --     is exactly the failure it was meant to catch. See part 16.
+  BEGIN
+    INSERT INTO public.hg_team_reward_proposals
+      (profile_id, month, category, cash_amount, status)
+    SELECT p.id, '2099-04', 'cash', 1.00, 'proposed'
+      FROM public.profiles p WHERE p.is_active LIMIT 1;
+    IF NOT FOUND THEN
+      RAISE NOTICE 'cash category not exercised: no active profile to test with';
+    ELSE
+      RAISE NOTICE 'cash is a valid team category (inserted and rolled back)';
+    END IF;
+    DELETE FROM public.hg_team_reward_proposals WHERE month = '2099-04';
+  EXCEPTION WHEN check_violation THEN
+    RAISE EXCEPTION 'the proposals table still refuses a cash category';
+  END;
 
   RAISE NOTICE 'monthly report storage and cash category verified';
 EXCEPTION WHEN OTHERS THEN
