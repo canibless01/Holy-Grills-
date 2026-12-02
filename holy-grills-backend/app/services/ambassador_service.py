@@ -602,7 +602,7 @@ def persist_review_score(db, ambassador_id: str, month: str) -> dict:
     never cost a reviewer the ability to see the counters."""
     try:
         result = db.rpc("hg_ambassador_apply_score", {
-            "p_ambassador": ambassador_id, "p_month": month}).execute()
+            "p_ambassador": ambassador_id, "p_month": month})
         return result if isinstance(result, dict) else {}
     except Exception:
         logger.warning("could not store the performance score for %s %s",

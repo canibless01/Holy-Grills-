@@ -12,7 +12,7 @@ Baseline: `8ddba5a`. This is a bounded automated regression and security review,
 
 ## Automated verification
 
-- Baseline backend: 2,424 passed. After fixes: 2,457 passed, including 33 new regressions using the actual query class with mocked HTTP.
+- Baseline backend: 2,424 passed. After fixes: 2,458 passed, including 34 new regressions using the actual query class with mocked HTTP.
 - Baseline frontend typecheck, lint, full production client/SSR/prerender build and native adapter/manifest contracts passed.
 - Backend tests use fake credentials and a network guard that blocks external connections. No real payment, reward grant or customer-wide campaign was executed.
 
@@ -30,7 +30,7 @@ Baseline npm production scan reports six affected package entries (four high, tw
 
 Updated PyJWT to 2.15.0 and python-dotenv to 1.2.2; scanning those two installed versions reports no advisories. The original Python scan included duplicate identifiers and local development/installer tooling. This two-package result does not claim all Python tooling was upgraded.
 
-Only selected compatible npm packages were changed. Their release dates were checked against the repository's seven-day cooldown; broad audit-fix updates were discarded. An isolated npm clean install, typecheck, lint, complete production build and native contracts pass after the selected updates. All 2,457 backend tests also pass with the patched Python packages.
+Only selected compatible npm packages were changed. Their release dates were checked against the repository's seven-day cooldown; broad audit-fix updates were discarded. An isolated npm clean install, typecheck, lint, complete production build and native contracts pass after the selected updates. All 2,458 backend tests also pass with the patched Python packages.
 
 ## Provider/device verification
 
@@ -47,3 +47,5 @@ The additive migration introduces a backend-only recipient lookup. Existing conf
 Financial daily/weekly reports and paid-order alerts are not automatically extended to community managers. Abandoned-cart mail retains customer contact details and no longer directs non-admin recipients to an admin-only page.
 
 Verified against an empty disposable PostgreSQL database: scoped recipients, inactive/foreign/student exclusion, shared-address deduplication, duplicate queue/claim/begin protection, role revocation, disabled alerts and backend-only lookup permissions. SQL test: `holy-grills-backend/tests/sql/operations_recipients_acceptance.sql`. Migration applied to Test Two. Read-only live verification found two active manager profiles and both eligible for their campus cart alerts, neither automatically added to financial reports. No test emails were sent and actual inbox receipt remains unverified.
+
+A further real-client contract regression fixes the ambassador score writer discarding its successful RPC receipt by calling `.execute()` on an already returned dictionary. The database call had already occurred; this corrects the return/recovery reporting rather than inventing a second score write. An AST scan found no other direct RPC-to-execute chains in application Python.
