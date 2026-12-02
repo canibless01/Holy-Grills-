@@ -2619,6 +2619,7 @@ class MSG:
     SESSION_INVALID                = "Your session has expired — please log in again"
     SESSION_MALFORMED              = "Please log in again"
     # ── Centralized consumer-facing error messages ───────────────────────────
+    OPERATIONS_CART_CONTACT = "Reach out privately using the customer contact details above."
     REWARD_AMOUNTS_FINITE = "Reward amounts must be finite numbers."
     REWARD_REPORT_UNAVAILABLE = "The reward report is temporarily unavailable. Please try again."
     RESOURCE_ACCESS_DENIED = "You don't have permission to access this resource"
