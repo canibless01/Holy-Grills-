@@ -107,3 +107,6 @@ def test_abandoned_cart_mail_contains_contact_details_without_repeated_checkout_
         _,html=operations_email.render(db,{'campus_id':C,'kind':'abandoned_cart','payload':{'cart_id':'cart'}})
     assert '08012345678' in html and 'guest@example.invalid' in html
     assert 'before contacting' not in html and 'Super-admin' not in html
+
+    assert 'https://holygrills.online/admin' not in html
+    assert 'Reach out privately' in html

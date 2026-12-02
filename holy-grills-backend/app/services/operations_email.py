@@ -2,6 +2,7 @@
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
 from app.db import get_db
+from app.messages import MSG
 from app.utils.email import _build_html, send_email_routed
 from app.services.notification_service import get_email_provider
 from app.utils.logger import get_logger
@@ -42,7 +43,6 @@ def render(db, row):
     kind = row['kind']
     payload = row.get('payload') or {}
     if kind == 'catering_status':
-        from app.messages import MSG
         request = db.table('catering_requests').select('id,email,organizer_name,status,quoted_amount,campus_id').eq('id', payload['request_id']).single().execute()
         if not request or request.get('status') != payload.get('status') or str(request.get('email') or '').strip().lower() != row['recipient'] or request.get('campus_id') != row['campus_id']:
             return None
@@ -112,7 +112,10 @@ def render(db, row):
             lines += [f"{item.get('quantity', 1)} × {item.get('name') or item.get('name_snapshot') or 'Meal'}" for item in items]
             lines.append('Final price and delivery location: available after checkout details are entered.')
         subject = prefix + ' · Cart awaiting payment'
-    lines += ['', 'Manage: https://holygrills.online/admin']
+    if kind == 'abandoned_cart':
+        lines += ['', MSG.OPERATIONS_CART_CONTACT]
+    else:
+        lines += ['', 'Manage: https://holygrills.online/admin']
     return subject, _build_html('Campus team', '\n'.join(lines))
 
 

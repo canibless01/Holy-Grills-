@@ -148,3 +148,14 @@ def test_manual_reward_rejects_nonfinite_amount_before_writing(amount):
     with pytest.raises(reward_ledger.LedgerError):
         reward_ledger.record_manual(db,ACTOR,category='hp',recipient_id=RECIPIENT,amount=amount)
     db.rpc.assert_not_called()
+
+
+def test_persisted_ambassador_score_returns_the_real_rpc_receipt():
+    from app.services import ambassador_service
+    db=SupabaseClient('https://example.invalid','test-service','test-anon')
+    receipt={'score':75,'level':'strong_impact'}
+    response=Mock(status_code=200,content=b'{}');response.json.return_value=receipt
+    db._session.post=Mock(return_value=response)
+    assert ambassador_service.persist_review_score(db,ACTOR,'2026-12')==receipt
+    db._session.post.assert_called_once()
+    assert db._session.post.call_args.kwargs['json']=={'p_ambassador':ACTOR,'p_month':'2026-12'}
