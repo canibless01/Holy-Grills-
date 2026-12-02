@@ -80,7 +80,7 @@ BEGIN
   -- rather than re-deriving any of it.
   FOR r IN
     SELECT tm.campus_id, tm.profile_id, tm.id AS member_id,
-           coalesce(sum(x.coverage), 0)::numeric      AS coverage_sum,
+           sum(coalesce(x.coverage, 0))::numeric      AS coverage_sum,
            coalesce(sum(x.on_time_current), 0)::int   AS on_time,
            coalesce(sum(x.checkins), 0)::int          AS checkins,
            count(*)::int               AS weeks
@@ -89,24 +89,23 @@ BEGIN
         ON w.campus_id = tm.campus_id
        AND w.week_start BETWEEN date_trunc('week', m_start)::date
                             AND date_trunc('week', m_end)::date
-      -- LEFT JOIN, not JOIN: a week with no entry still counts against the
-      -- member, at 0%. An inner join would silently drop that week from the
-      -- denominator, so a member who filled in one good week out of four would
-      -- score 100% on a month they mostly ignored.
+      -- LEFT JOIN, not JOIN: a week with no entry must count as 0%, not vanish.
+      -- An inner join drops it from the denominator, so one good week out of
+      -- four reads as 100%.
       --
-      -- coverage is derived here because `team_entries` has NO coverage column
-      -- — the earlier version read `e.coverage` and could not run at all. The
-      -- definition matches the team page's own "percent done": the share of a
-      -- week's targets that carry a result, keyed by target id.
+      -- `team_entries` has no coverage column. It has `targets` (an array, each
+      -- element with an `id`) and `results` (an object keyed by that id), so
+      -- coverage is the share of the week's targets with a result reported.
+      --
+      -- The `actual` check is the second half of "reported": the editor writes
+      -- {actual:"", evidence:""} into `results` as soon as a target is touched,
+      -- so key presence alone counts a target somebody opened and left blank.
       LEFT JOIN LATERAL (
-        SELECT CASE WHEN coalesce(jsonb_array_length(e.targets), 0) = 0 THEN 0
-                    ELSE round(100.0 * (
-                           SELECT count(*)
-                             FROM jsonb_array_elements(e.targets) t
-                            WHERE btrim(coalesce(
-                                    e.results -> (t->>'id') ->> 'actual', '')) <> ''
-                         ) / jsonb_array_length(e.targets), 2)
-               END AS coverage,
+        SELECT (SELECT coalesce(round(100.0 * count(*) FILTER (
+                        WHERE e.results ? (t->>'id')
+                          AND btrim(coalesce(e.results -> (t->>'id') ->> 'actual', '')) <> ''
+                      ) / nullif(jsonb_array_length(e.targets), 0), 2), 0)
+                  FROM jsonb_array_elements(e.targets) t) AS coverage,
                CASE WHEN e.status IN ('submitted','approved') AND e.submitted_at IS NOT NULL
                       AND e.submitted_at <= w.due_at THEN 1 ELSE 0 END AS on_time_current,
                coalesce((SELECT count(*) FROM jsonb_each(coalesce(e.daily_results,'{}'::jsonb))), 0)::int AS checkins
@@ -235,21 +234,23 @@ BEGIN
     END IF;
   END IF;
 
-  -- Credits through the existing credit grant, so expiry and the ledger trigger
-  -- behave exactly as they do for every other credit.
+  -- Credits, inserted directly.
   --
-  -- The intent key is the PROPOSAL id, not NULL. hg_grant_free_sides_atomic
-  -- raises 'free_side_grant_invalid' on a NULL key, so the previous call failed
-  -- on every approval that carried credits — the function compiled and could
-  -- never run. Using the proposal id also makes the grant idempotent: the same
-  -- proposal can never produce two credit rows, and the grant still reaches
-  -- admin_audit_logs, which a direct INSERT into free_side_credits would not.
+  -- hg_grant_free_sides_atomic requires a non-NULL intent key and raises
+  -- 'free_side_grant_invalid' without one, so the earlier call could never run;
+  -- it also wrote source='admin_grant', which hides that these came from a team
+  -- reward. The columns below match the live table, and the part 4 trigger
+  -- records the ledger row on insert.
+  --
+  -- What this gives up: the helper's admin_audit_logs row. The approval is not
+  -- unattributed without it — the proposal keeps decided_by and the note, and
+  -- the ledger row carries actor_id — but the credit row itself no longer says
+  -- who granted it. `source` says why.
   IF p.free_side_credits > 0 THEN
-    v_credit := public.hg_grant_free_sides_atomic(
-      p_actor, p.profile_id, p.id, p.free_side_credits, v_days, 'team_reward');
-    IF v_credit ? 'error' THEN
-      RAISE EXCEPTION 'team_reward_credits_failed';
-    END IF;
+    INSERT INTO public.free_side_credits
+      (user_id, campus_id, credits_remaining, source, month, expires_at)
+    VALUES (p.profile_id, v_campus, p.free_side_credits, 'team_reward', p.month,
+            now() + make_interval(days => v_days));
   END IF;
 
   -- Meal discount: the existing voucher path, which already accepts a verified

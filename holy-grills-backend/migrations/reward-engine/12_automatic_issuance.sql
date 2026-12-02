@@ -294,6 +294,12 @@ DECLARE
     v_again jsonb;
     v_rows  integer;
 BEGIN
+    -- The package path authorises through auth.uid(), which is NULL unless a
+    -- request claim is set. The backend always arrives as service_role, so the
+    -- check emulates that; without it this exercises a different code path from
+    -- the one production uses. `true` scopes it to this transaction.
+    PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
     SELECT a.profile_id INTO v_amb
       FROM public.ambassadors a
       JOIN public.profiles p ON p.id = a.profile_id AND p.role::text IN ('admin','super_admin')
@@ -303,12 +309,6 @@ BEGIN
         RETURN;
     END IF;
     v_actor := v_amb;
-    -- The package path authorises through auth.uid(), which is NULL unless a
-    -- request claim is set. The backend always arrives as service_role, so the
-    -- check emulates that; without it this block exercises a different code
-    -- path from the one production uses.
-    PERFORM set_config('request.jwt.claims',
-                       json_build_object('role', 'service_role', 'sub', v_actor)::text, true);
 
     -- A graded review for a month far in the future, so it cannot collide with
     -- real data even if this block were to fail halfway.

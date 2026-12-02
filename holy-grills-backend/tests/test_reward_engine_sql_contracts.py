@@ -171,16 +171,44 @@ def test_coverage_counts_weeks_with_no_entry():
         'inflates coverage for anyone who skipped a week')
 
 
-def test_the_credit_grant_never_receives_a_null_intent_key():
-    """hg_grant_free_sides_atomic raises 'free_side_grant_invalid' on a NULL key."""
-    text = (ENGINE / '05_team_rewards.sql').read_text()   # comments kept: the note explains why
-    call = re.search(r'hg_grant_free_sides_atomic\s*\((.*?)\);', text, re.S)
-    assert call, 'the credit grant call was not found'
-    args = [a.strip() for a in call.group(1).split(',')]
-    assert args[2] != 'NULL', (
-        'a NULL intent key makes the grant raise, so every approval carrying '
-        'credits fails; use the proposal id so the grant is idempotent too')
-    assert args[2] == 'p.id', f'intent key is {args[2]!r}, expected the proposal id'
+def test_team_credits_are_inserted_with_columns_the_table_actually_has():
+    """The credit grant is a direct INSERT into free_side_credits.
+
+    The previous call went through hg_grant_free_sides_atomic, which requires a
+    non-NULL intent key and raises without one — so every approval carrying
+    credits failed, and it recorded the grant as 'admin_grant', hiding that it
+    came from a team reward.
+
+    A direct INSERT is only safe if every column exists. Each one below is used
+    by another insert already in this repository, so the list is checked against
+    those rather than against the comment that describes it.
+    """
+    team = (ENGINE / '05_team_rewards.sql').read_text()
+    body = re.search(r'FUNCTION public\.hg_approve_team_reward.*?\$function\$;', team, re.S).group(0)
+    # The comment above the insert explains why the helper was dropped, so the
+    # check reads code only — prose naming a mistake is not the mistake.
+    code = '\n'.join(re.sub(r'--.*$', '', line) for line in body.splitlines())
+
+    assert 'hg_grant_free_sides_atomic' not in code, (
+        'the helper raises on a NULL intent key; if it is used again the key '
+        'must be supplied')
+    call = re.search(r'INSERT INTO public\.free_side_credits\s*\((.*?)\)\s*VALUES', body, re.S)
+    assert call, 'no direct insert into free_side_credits found'
+    columns = [c.strip() for c in call.group(1).split(',')]
+
+    # Every column must appear in at least one other insert into this table,
+    # which is the only evidence available here that it exists live.
+    others = ''.join(
+        path.read_text() for path in MIGRATIONS.glob('*.sql')
+        if path.name != '20261202094000_reward_engine_part7_team_rewards.sql')
+    for column in columns:
+        assert re.search(rf'free_side_credits[^;]*?\b{column}\b', others, re.S | re.I), (
+            f'{column} is not used by any other insert into free_side_credits; '
+            'confirm it exists before shipping')
+
+    assert "source" in columns and "'team_reward'" in body, (
+        'the credit row should say why it was granted')
+    assert 'expires_at' in columns, 'credits must expire like every other grant'
 
 
 def test_the_hp_trigger_treats_null_reference_type_as_not_a_reward():
