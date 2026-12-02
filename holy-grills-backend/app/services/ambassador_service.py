@@ -954,21 +954,188 @@ def exceptional_summary(db, ambassador_id: str, month: str) -> dict:
     return result if isinstance(result, dict) else {}
 
 
+_REVIEW_ID_CHUNK = 100
+
+
+def _in_chunks(ids, size=_REVIEW_ID_CHUNK):
+    """PostgREST takes the filter in the URL, so a long id list is a 414."""
+    for start in range(0, len(ids), size):
+        yield ids[start:start + size]
+
+
+def _stored_reviews(db, month: str, ids: list[str]) -> dict:
+    """The decisions and notes already on record, in one query per 100 people."""
+    found: dict = {}
+    for chunk in _in_chunks(ids):
+        rows = db.table("ambassador_monthly_reviews").select("*").eq(
+            "month", month).in_("ambassador_id", chunk).execute() or []
+        for row in rows:
+            found[row.get("ambassador_id")] = row
+    return found
+
+
+def _claims_by_ambassador(db, month: str, ids: list[str]) -> dict:
+    found: dict = {}
+    for chunk in _in_chunks(ids):
+        rows = db.table("ambassador_milestone_claims").select("*").eq(
+            "period_month", month).in_("ambassador_id", chunk).execute() or []
+        for row in rows:
+            found.setdefault(row.get("ambassador_id"), []).append(row)
+    return found
+
+
+def _milestone_progress(db, month: str, rows: list[dict], metrics: dict,
+                        claims: dict) -> dict:
+    """Live progress with NO writes.
+
+    evaluate_milestones() creates claims and can auto-grant when a threshold is
+    first crossed. That is correct on an explicit open of one ambassador, and
+    completely wrong inside a list call: it would write for every person on the
+    page, every time the page is loaded. This reads the same numbers and leaves
+    the claims to the routes that are allowed to make them.
+    """
+    definitions: dict = {}
+    progress: dict = {}
+    for row in rows:
+        profile_id = row["ambassador_id"]
+        campus = row["campus_id"]
+        if campus not in definitions:
+            definitions[campus] = list_milestones(db, campus)
+        values = metrics.get(profile_id) or {}
+        claimed = {c.get("milestone_id"): c for c in claims.get(profile_id, [])}
+        items = []
+        for ms in definitions[campus]:
+            value = values.get(ms.get("metric"), 0)
+            items.append({
+                "milestone": ms,
+                "metric_value": value,
+                "reached": value >= int(ms.get("threshold") or 0),
+                "claim": claimed.get(ms["id"]),
+            })
+        progress[profile_id] = items
+    return progress
+
+
 def list_monthly_reviews(db, month: str, campus_id: str | None,
-                         is_super: bool) -> list[dict]:
+                         is_super: bool, actor_id: str | None = None) -> list[dict]:
+    """The month's reviews for the admin screen: one pass, and nothing written.
+
+    This used to call persist_review_metrics() for every active ambassador, one
+    after another. That is roughly thirteen sequential round-trips each — the
+    review row, the assignments, the orders, the sign-ups, the milestones, the
+    score — and several of them are writes. Twenty ambassadors meant about two
+    hundred and sixty calls behind a twelve second browser timeout, so the page
+    timed out every time and the server kept going after the user had given up.
+
+    Two things were wrong with that, and the timeout was the gentler one: a GET
+    was writing review rows and creating milestone claims, including auto-granting
+    any milestone with auto_issue set. Opening a list is not a decision.
+
+    Now the measurements come from hg_ambassador_insights, a single set-based
+    call that the weekly and monthly reports already depend on, and the decisions
+    and notes are read from the stored review rows. Recomputing one ambassador
+    still happens on the detail route, and for the whole month it is the grading
+    job's work, not a page load's.
+
+    If the insights call is unavailable the stored counters are used and each row
+    says so, rather than paying for a full recompute or showing zeros.
+    """
     month = parse_month(month)
-    q = db.table(AMBASSADOR_TABLE).select("*").eq("status", "active")
-    if campus_id or not is_super:
-        q = q.eq("campus_id", campus_id)
-    ambassadors = q.execute() or []
-    if not is_super:
-        ambassadors = [a for a in ambassadors if a.get("campus_id") == campus_id]
-    profiles = _profile_basics(db, [amb["profile_id"] for amb in ambassadors])
+    if actor_id is None and has_request_context():
+        actor_id = getattr(g, "user_id", None)
+
+    measured: list[dict] = []
+    source = "live"
+    if actor_id:
+        try:
+            from app.services.ambassador_reports import insights
+            payload = insights(db, actor_id, campus_id, month)
+            measured = payload.get("ambassadors") or []
+            # The RPC scopes by the actor's own campus; the caller's scope is
+            # still honoured here so a super admin filtering by campus sees one.
+            if campus_id:
+                measured = [r for r in measured
+                            if (r.get("ambassador") or {}).get("campus_id") == campus_id]
+        except Exception:
+            logger.warning("ambassador insights unavailable; serving stored review counters",
+                           exc_info=True)
+            measured, source = [], "stored"
+
+    if measured:
+        roster = [{
+            "ambassador_id": (row.get("ambassador") or {}).get("profile_id"),
+            "campus_id": (row.get("ambassador") or {}).get("campus_id"),
+            "profile": row.get("profile") or {},
+            "metrics": row.get("month") or {},
+        } for row in measured if (row.get("ambassador") or {}).get("profile_id")]
+    else:
+        source = "stored"
+        q = db.table(AMBASSADOR_TABLE).select("*").eq("status", "active")
+        if campus_id or not is_super:
+            q = q.eq("campus_id", campus_id)
+        ambassadors = [a for a in (q.execute() or [])
+                       if is_super or a.get("campus_id") == campus_id]
+        profiles = _profile_basics(db, [a["profile_id"] for a in ambassadors])
+        roster = [{
+            "ambassador_id": a["profile_id"],
+            "campus_id": a.get("campus_id"),
+            "profile": profiles.get(a["profile_id"], {}),
+            "metrics": {},
+        } for a in ambassadors]
+
+    ids = [row["ambassador_id"] for row in roster]
+    stored = _stored_reviews(db, month, ids)
+    claims = _claims_by_ambassador(db, month, ids)
+    targets = _score_targets(db)
+
     reviews = []
-    for amb in ambassadors:
-        review = persist_review_metrics(db, amb["profile_id"], month)
-        review["profile"] = profiles.get(amb["profile_id"], {})
+    for row in roster:
+        profile_id = row["ambassador_id"]
+        metrics = row["metrics"]
+        previous = stored.get(profile_id) or {}
+        review = {
+            "recommendation": "none",
+            "decision": "pending",
+            **previous,
+            "ambassador_id": profile_id,
+            "month": month,
+            "assigned_count": metrics.get("assigned_count", previous.get("assigned_count") or 0),
+            "seen_count": metrics.get("seen_count", previous.get("seen_count") or 0),
+            "shared_count": metrics.get("shared_count", previous.get("shared_count") or 0),
+            "completion_rate": metrics.get("completion_rate", previous.get("completion_rate") or 0),
+            "weekly_share_target": 4,
+            "monthly_share_target": metrics.get(
+                "monthly_share_target", previous.get("monthly_share_target") or 0),
+            "share_target_progress": metrics.get(
+                "share_target_progress", previous.get("share_target_progress") or 0),
+            "signups_count": metrics.get("signups", previous.get("signups_count") or 0),
+            "orders_count": metrics.get("orders", previous.get("orders_count") or 0),
+            "profile": row["profile"],
+            "campus_id": row["campus_id"],
+            "metrics_source": source,
+        }
+        review["performance"] = score_breakdown(review, targets)
+        # A stored score was written by the database function, which is the
+        # single writer of that number; prefer it to a local recalculation.
+        for key in ("score", "level"):
+            if previous.get(key) is not None:
+                review["performance"][key] = previous[key]
         reviews.append(review)
+
+    # Milestone progress is read-only here, and only when there is something to
+    # report it from: one definition read per campus, one claims read in total.
+    if ids and (source == "live"):
+        progress = _milestone_progress(db, month, roster, {
+            row["ambassador_id"]: {
+                "orders": row["metrics"].get("orders", 0),
+                "signups": row["metrics"].get("signups", 0),
+                "shares": row["metrics"].get("shared_count", 0),
+            } for row in roster
+        }, claims)
+        for review in reviews:
+            review["milestones"] = progress.get(review["ambassador_id"], [])
+
+    reviews.sort(key=lambda r: ((r.get("profile") or {}).get("full_name") or "", r["ambassador_id"]))
     return reviews
 
 

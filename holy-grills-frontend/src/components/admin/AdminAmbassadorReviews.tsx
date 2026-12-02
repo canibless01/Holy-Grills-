@@ -121,6 +121,16 @@ export default function AdminAmbassadorReviews() {
         </span>
       </Card>
 
+      {/* The numbers on this screen come from one set-based call. When that call
+          is unavailable the last stored counters are shown instead — which is
+          honest only if it says so. A silent fallback would put a stale figure
+          in front of a person about to make a reward decision. */}
+      {!loadError && reviews.some((r: any) => r.metrics_source === 'stored') && (
+        <div className="rounded-xl border border-amber-300/60 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+          Live recalculation is unavailable, so these are the last stored counters. Decisions still record normally; open an ambassador to recompute their month.
+        </div>
+      )}
+
       {!loadError && reviews.length === 0 && (
         <Card>
           <EmptyState icon={ClipboardCheck} title="No active ambassadors"
