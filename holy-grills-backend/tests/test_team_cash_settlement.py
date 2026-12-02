@@ -122,6 +122,8 @@ class _FakeDB:
             # refuses them with "no campus" — by design, not a test convenience.
             return _Row({'id': SETTLER, 'full_name': 'Boss', 'role': self.role,
                          'is_active': True, 'campus_id': CAMPUS})
+        if name == 'hg_team_reward_proposals':
+            return _Row({'id': PROPOSAL, 'campus_id': CAMPUS, 'category': 'cash', 'cash_amount': 500})
         return _Row(None)
 
     def rpc(self, name, params=None):

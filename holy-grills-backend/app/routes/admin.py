@@ -25,7 +25,7 @@ from datetime import datetime, timezone, timedelta
 from app.utils.tz import today_wat, wat_day_bounds_utc
 from app.messages import MSG
 from app.utils.logger import get_logger
-from app.utils.admin_helpers import get_json_object, as_text, as_date, as_int, as_time, as_uuid, as_instant, as_number, page_args, db_error_response
+from app.utils.admin_helpers import get_json_object, as_text, as_date, as_int, as_time, as_uuid, as_instant, as_number, as_bool, page_args, db_error_response
 from app.utils.campus_scope import as_campus_id, assert_can_modify, campus_or_global, resolve_write_campus
 from app.utils.validators import (
     validate_choice, validate_datetime_order, validate_uuid, validate_hp_amount,
@@ -3329,10 +3329,10 @@ def reward_ledger_report():
         return jsonify({
             'report': reward_ledger.cost_report(get_db(), request.args.get('month'), campus),
             'outstanding': reward_ledger.outstanding(get_db(), campus),
-            'uncosted_items': reward_ledger.pending_ingredient_costs(get_db()),
+            'uncosted_items': reward_ledger.pending_ingredient_costs(get_db(), campus_id=campus),
             'entries': reward_ledger.ledger_entries(
                 get_db(), request.args.get('month'), request.args.get('category'),
-                request.args.get('recipient_id'), int(request.args.get('limit') or 200)),
+                request.args.get('recipient_id'), as_int(request.args.get('limit') or 200, minimum=1, maximum=500), campus_id=campus),
             'hp_rate': reward_ledger.hp_rate(get_db()),
         }), 200
     except reward_ledger.LedgerError as exc:
@@ -3348,12 +3348,19 @@ def reward_ledger_report():
 def reward_ledger_record():
     """Record a reward a person approved — a team reward, an appreciation grant."""
     from app.services import reward_ledger
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     try:
         campus = resolve_scoped_campus_id(as_campus_id(data.get('campus_id')))
         recipient = str(data.get('recipient_id') or '').strip()
         if not validate_uuid(recipient):
             return jsonify({'error': MSG.INVALID_INPUT}), 400
+        recipient_row = get_db().table('profiles').select('id,campus_id').eq('id', recipient).single().execute()
+        if not recipient_row:
+            return jsonify({'error': MSG.RESOURCE_NOT_FOUND}), 404
+        if g.user_role != 'super_admin' and recipient_row.get('campus_id') != campus:
+            return jsonify({'error': MSG.RESOURCE_ACCESS_DENIED}), 403
         entry = reward_ledger.record_manual(
             get_db(), g.user_id,
             category=str(data.get('category') or '').strip(),
@@ -3382,17 +3389,22 @@ def reward_free_side_costs():
     Ingredient cost only — no margin, no menu price. Until an item is costed the
     cost report shows a gap rather than a reassuring zero.
     """
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     items = data.get('items')
     if not isinstance(items, list) or not items:
         return jsonify({'error': MSG.INVALID_INPUT}), 400
     db = get_db()
     updated, rejected = [], []
     for item in items:
-        item_id = str((item or {}).get('id') or '').strip()
+        if not isinstance(item, dict):
+            rejected.append({'reason': 'invalid'})
+            continue
+        item_id = str(item.get('id') or '').strip()
         raw = (item or {}).get('ingredient_cost')
         try:
-            cost = float(raw)
+            cost = as_number(raw, minimum=0)
         except (TypeError, ValueError):
             rejected.append({'id': item_id, 'reason': 'not_a_number'})
             continue
@@ -3400,9 +3412,18 @@ def reward_free_side_costs():
             rejected.append({'id': item_id, 'reason': 'invalid'})
             continue
         try:
-            db.table('free_side_items').eq('id', item_id).update(
-                {'ingredient_cost': round(cost, 2)}).execute()
-            updated.append(item_id)
+            target = db.table('free_side_items').select('id,campus_id').eq('id', item_id).single().execute()
+            if not target or (g.user_role != 'super_admin' and target.get('campus_id') != g.campus_id):
+                rejected.append({'id': item_id, 'reason': 'unavailable'})
+                continue
+            query = db.table('free_side_items').eq('id', item_id)
+            if g.user_role != 'super_admin':
+                query = query.eq('campus_id', g.campus_id)
+            rows = query.update({'ingredient_cost': cost}).execute()
+            if rows:
+                updated.append(item_id)
+            else:
+                rejected.append({'id': item_id, 'reason': 'unavailable'})
         except (SupabaseError, requests.RequestException) as exc:
             rejected.append({'id': item_id, 'reason': str(exc)})
     return jsonify({'updated': updated, 'rejected': rejected}), 200
@@ -3450,6 +3471,15 @@ def team_reward_prepare():
         return db_error_response(exc, 'team_rewards')
 
 
+def _team_reward_proposal(db, proposal_id):
+    row = db.table('hg_team_reward_proposals').select('id,campus_id,category,cash_amount').eq('id', proposal_id).single().execute()
+    if not isinstance(row, dict):
+        return None, (jsonify({'error': MSG.RESOURCE_NOT_FOUND}), 404)
+    if g.user_role != 'super_admin' and row.get('campus_id') != g.campus_id:
+        return None, (jsonify({'error': MSG.RESOURCE_ACCESS_DENIED}), 403)
+    return row, None
+
+
 @admin_bp.route('/team-rewards/<proposal_id>/approve', methods=['POST'])
 @require_role('admin')
 def team_reward_approve(proposal_id):
@@ -3466,25 +3496,28 @@ def team_reward_approve(proposal_id):
     """
     if not validate_uuid(proposal_id):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     note = str(data.get('note') or '')[:500]
     try:
         db = get_db()
-        row = (db.table('hg_team_reward_proposals').select('category,cash_amount')
-               .eq('id', proposal_id).maybe_single().execute())
-        proposal = getattr(row, 'data', None)
-        is_cash = bool(proposal) and (proposal.get('category') == 'cash'
-                                      or float(proposal.get('cash_amount') or 0) > 0)
+        proposal, denied = _team_reward_proposal(db, proposal_id)
+        if denied:
+            return denied
+        is_cash = proposal.get('category') == 'cash' or float(proposal.get('cash_amount') or 0) > 0
         if is_cash:
             result = db.rpc('hg_approve_team_cash', {
                 'p_proposal': proposal_id, 'p_actor': g.user_id,
-                'p_note': note, 'p_paid': bool(data.get('paid'))})
+                'p_note': note, 'p_paid': as_bool(data.get('paid', False))})
         else:
             result = db.rpc('hg_approve_team_reward', {
                 'p_proposal': proposal_id, 'p_actor': g.user_id,
                 'p_note': note,
-                'p_validity_days': int(data.get('validity_days') or 60)})
+                'p_validity_days': as_int(data.get('validity_days') or 60, minimum=1)})
         return jsonify({'proposal': result}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     except (SupabaseError, requests.RequestException) as exc:
         # The database refuses a second approval on purpose; surface that as a
         # clean 409 rather than a 500, because it is a race, not a fault.
@@ -3514,12 +3547,20 @@ def team_reward_mark_paid(proposal_id):
     """
     if not validate_uuid(proposal_id):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     note = str(data.get('note') or '')[:500]
     try:
-        result = get_db().rpc('hg_mark_team_cash_paid', {
+        db = get_db()
+        _, denied = _team_reward_proposal(db, proposal_id)
+        if denied:
+            return denied
+        result = db.rpc('hg_mark_team_cash_paid', {
             'p_proposal_id': proposal_id, 'p_actor': g.user_id, 'p_note': note})
         return jsonify({'proposal': result}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     except (SupabaseError, requests.RequestException) as exc:
         text = str(exc)
         if 'cash_already_paid' in text:
@@ -3541,14 +3582,22 @@ def team_reward_decline(proposal_id):
     """Decline, keeping the proposal on the record rather than deleting it."""
     if not validate_uuid(proposal_id):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     try:
-        result = get_db().rpc('hg_decline_team_reward', {
+        db = get_db()
+        _, denied = _team_reward_proposal(db, proposal_id)
+        if denied:
+            return denied
+        result = db.rpc('hg_decline_team_reward', {
             'p_proposal': proposal_id, 'p_actor': g.user_id,
             'p_note': str(data.get('note') or '')[:500]})
         return jsonify({'proposal': result}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
     except (SupabaseError, requests.RequestException) as exc:
-        if 'proposal_not_pending' in str(exc):
+        if any(code in str(exc) for code in ('proposal_not_pending', 'proposal_already_decided')):
             return jsonify({'error': 'This reward has already been decided.'}), 409
         return db_error_response(exc, 'team_rewards')
 
