@@ -48,13 +48,37 @@
 --       lines earlier still existed — true by construction, and it proved
 --       nothing. That check is corrected here to insert a real cash row.
 --
---  Approval and payment stay one act here. Splitting them needs a payment
---  column and a second transition; the screen already offers "mark as already
---  handed over" at approval time, and pretending otherwise would be a bigger
---  claim than the code can currently support. Stated plainly rather than left
---  for a reader to discover.
+--  Payment is a second act after all. Approving records a commitment; the
+--  money leaves somebody's hand later, and until this part there was no way to
+--  say so. `hg_approve_team_cash` refuses a decided proposal, so an approved-
+--  but-unpaid cash reward could never become paid and the outstanding total
+--  could only grow. Worse, the approval's own response told the admin to
+--  "approve it again as paid" — advice the database rejects.
 --
---  Re-runnable: one CREATE OR REPLACE.
+--  So: `hg_mark_team_cash_paid` moves that one ledger row from basis
+--  'commitment' to 'actual', in place. One row, not two, because the money did
+--  not double — the totals simply stop calling it owed. The screen asks whether
+--  the cash was handed over at approval time and offers this transition
+--  afterwards for the common case where it was not yet.
+--
+--  Three more faults, found by running the settle path instead of reading it:
+--
+--    * `hg_is_financial_admin()` takes NO arguments and reads auth.uid();
+--      calling it with p_actor would not have resolved — the same class of
+--      defect as the one this part exists to fix, written into the fix itself.
+--    * the ledger's actor column is `actor_id`; `actor` does not exist, and the
+--      UPDATE failed the first time it ran.
+--    * the approval's own response advised the admin to "approve it again as
+--      paid" — advice the approval refuses. Replaced with the truth.
+--
+--  None of these would have been caught by a test that mocks db.rpc, and none
+--  by reading the SQL: bodies are only planned when called. The settle path is
+--  therefore exercised against a real database: approve unpaid, settle, and
+--  check that ONE row moved from commitment to actual rather than two rows
+--  being written.
+--
+--  Re-runnable: one CREATE OR REPLACE, one idempotent constraint rebuild, one
+--  guarded function patch.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- ---------------------------------------------------------------------------
@@ -129,7 +153,7 @@ BEGIN
     'id', v_p.id, 'status', v_p.status, 'cash_amount', v_p.cash_amount,
     'paid', p_paid, 'ledger_id', v_ledger,
     'payment_note', CASE WHEN p_paid THEN 'Recorded as paid.'
-                         ELSE 'Approved and awaiting payment. Approve it again as paid, or mark it paid, once the money has changed hands.' END);
+                         ELSE 'Approved and counted as owed until someone marks it paid.' END);
 END
 $function$;
 
@@ -138,6 +162,139 @@ COMMENT ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) IS
 
 REVOKE ALL ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.hg_approve_team_cash(uuid, uuid, text, boolean) TO service_role;
+
+
+-- ---------------------------------------------------------------------------
+-- 3. The queue says whether the cash has actually changed hands.
+--
+--    Nothing did before. `status='approved'` meant "agreed", and the ledger row
+--    is the only place the paid/unpaid distinction lives — as basis. The screen
+--    was reduced to telling an admin "cash is handed over in person" and
+--    leaving it there, so an approved-but-unpaid proposal looked like a settled
+--    one forever.
+--
+--    Derived from the ledger, not stored twice: a proposal whose cash row is
+--    basis='actual' has been paid. Patched into the existing function rather
+--    than rewritten, because rebuilding a function from a repo copy has already
+--    dropped live columns once in this branch.
+-- ---------------------------------------------------------------------------
+DO $patch$
+DECLARE definition text; patched text;
+BEGIN
+  SELECT pg_get_functiondef('public.hg_team_reward_queue(text,uuid)'::regprocedure) INTO definition;
+  IF definition IS NULL THEN RAISE EXCEPTION 'hg_team_reward_queue missing'; END IF;
+
+  IF position('cash_paid' IN definition) > 0 THEN
+    RAISE NOTICE 'team reward queue already reports cash_paid';
+    RETURN;
+  END IF;
+
+  -- Anchor on the two column lines that must be present, and refuse to guess
+  -- if they are not exactly as expected.
+  IF position('p.issued_meal_id, p.ledger_id,' IN definition) = 0 THEN
+    RAISE EXCEPTION 'hg_team_reward_queue column list is not the expected shape - refusing to guess';
+  END IF;
+
+  patched := replace(definition,
+    'p.issued_meal_id, p.ledger_id,',
+    'p.issued_meal_id, p.ledger_id, ' ||
+    'CASE WHEN coalesce(p.cash_amount, 0) > 0 THEN EXISTS (' ||
+    'SELECT 1 FROM public.hg_reward_expenditure e ' ||
+    'WHERE e.reference_id = p.id ' ||
+    'AND e.reference_table = ''hg_team_reward_proposals'' ' ||
+    'AND e.category = ''cash'' AND e.basis = ''actual'') END AS cash_paid,');
+
+  IF position('cash_paid' IN patched) = 0 THEN
+    RAISE EXCEPTION 'patching the queue did not add cash_paid';
+  END IF;
+  -- The list is explicit; a replacement that silently dropped a neighbour is
+  -- the exact failure this branch already hit once.
+  IF position('p.issued_hp' IN patched) = 0 OR position('pr.role::text' IN patched) = 0
+  OR position('ORDER BY' IN patched) = 0 OR position('p.decision_note' IN patched) = 0 THEN
+    RAISE EXCEPTION 'patching the queue dropped a column or its ordering';
+  END IF;
+  EXECUTE patched;
+  RAISE NOTICE 'team reward queue now reports cash_paid, derived from the ledger';
+END
+$patch$;
+
+
+-- ---------------------------------------------------------------------------
+-- 4. Settling a commitment: the missing second act.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.hg_mark_team_cash_paid(
+  p_proposal_id uuid,
+  p_actor       uuid,
+  p_note        text DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER          -- same posture as hg_approve_team_cash: granted to
+SET search_path = pg_catalog, public   -- service_role only, route checks the admin
+AS $function$
+DECLARE
+  v_p   public.hg_team_reward_proposals%ROWTYPE;
+  v_row public.hg_reward_expenditure%ROWTYPE;
+BEGIN
+  -- No hg_is_financial_admin here: that helper takes NO arguments and reads
+  -- auth.uid(). Calling it with p_actor would not resolve at all, which is the
+  -- exact fault this part exists to remove — a body that compiles and can never
+  -- run. The sibling approval authorises in the route, so this does too.
+  IF p_actor IS NULL THEN RAISE EXCEPTION 'actor_required'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_actor) THEN
+    RAISE EXCEPTION 'actor_not_found';
+  END IF;
+
+  SELECT * INTO v_p FROM public.hg_team_reward_proposals
+   WHERE id = p_proposal_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'proposal_not_found'; END IF;
+
+  IF v_p.status <> 'approved' THEN
+    RAISE EXCEPTION 'proposal_not_approved';
+  END IF;
+  IF coalesce(v_p.cash_amount, 0) <= 0 THEN
+    RAISE EXCEPTION 'no_cash_on_this_proposal';
+  END IF;
+
+  -- Basis lives on the ledger row, so that is what gets read. A proposal with
+  -- no row at all means the earlier approval never wrote one — do not invent
+  -- a payment for money that was never recorded as owed.
+  SELECT * INTO v_row FROM public.hg_reward_expenditure
+   WHERE reference_table = 'hg_team_reward_proposals'
+     AND reference_id = v_p.id
+     AND category = 'cash'
+   ORDER BY created_at DESC
+   LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'cash_ledger_row_missing';
+  END IF;
+  IF v_row.basis = 'actual' THEN
+    RAISE EXCEPTION 'cash_already_paid';
+  END IF;
+
+  UPDATE public.hg_reward_expenditure
+     SET basis = 'actual',
+         metadata = coalesce(metadata, '{}'::jsonb) || jsonb_build_object(
+                      'paid', true,
+                      'settled_at', now(),
+                      'settled_by', p_actor,
+                      'settle_note', left(coalesce(p_note, ''), 500)),
+         actor_id = p_actor          -- the column is actor_id; 'actor' does not exist
+   WHERE id = v_row.id;
+
+  RETURN jsonb_build_object(
+    'id', v_p.id,
+    'cash_amount', v_p.cash_amount,
+    'ledger_id', v_row.id,
+    'paid', true,
+    'payment_note', 'Recorded as paid. It has left the outstanding total.');
+END
+$function$;
+
+COMMENT ON FUNCTION public.hg_mark_team_cash_paid(uuid, uuid, text) IS
+  'Settles an approved cash reward by moving its ledger row from basis commitment to actual. In place: the money did not double, it stopped being owed.';
+
+REVOKE ALL ON FUNCTION public.hg_mark_team_cash_paid(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hg_mark_team_cash_paid(uuid, uuid, text) TO service_role;
 
 
 -- ---------------------------------------------------------------------------

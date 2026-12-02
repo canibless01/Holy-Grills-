@@ -740,6 +740,7 @@ const admin = {
   async prepareTeamRewards(body = {}) { return apiClient.post('/admin/team-rewards/prepare', body); },
   async approveTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/approve`, body); },
   async declineTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/decline`, body); },
+  async markTeamRewardCashPaid(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/mark-paid`, body); },
 
   // --- Users (verified: /admin/users, /admin/users/:id, role/deactivate/activate, hp, wallet, orders) ---
   async getUsers(params = {}) { return unwrap(await apiClient.get('/admin/users', params), 'users'); },

@@ -3500,6 +3500,41 @@ def team_reward_approve(proposal_id):
         return db_error_response(exc, 'team_rewards')
 
 
+@admin_bp.route('/team-rewards/<proposal_id>/mark-paid', methods=['POST'])
+@require_role('admin')
+def team_reward_mark_paid(proposal_id):
+    """Records that the cash on an approved reward has actually been handed over.
+
+    Approval and payment are days apart. The approval writes a commitment — money
+    promised — and this moves that same ledger row to actual. Without this the
+    outstanding total could only ever grow: `hg_approve_team_cash` refuses a
+    decided proposal, so an approved-but-unpaid reward had no way to become paid.
+
+    In place, not a second row: the money did not double, it stopped being owed.
+    """
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    note = str(data.get('note') or '')[:500]
+    try:
+        result = get_db().rpc('hg_mark_team_cash_paid', {
+            'p_proposal_id': proposal_id, 'p_actor': g.user_id, 'p_note': note})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        text = str(exc)
+        if 'cash_already_paid' in text:
+            return jsonify({'error': 'This cash has already been marked paid.'}), 409
+        if 'proposal_not_approved' in text:
+            return jsonify({'error': 'Approve this reward before marking its cash paid.'}), 409
+        if 'no_cash_on_this_proposal' in text:
+            return jsonify({'error': 'This reward has no cash on it.'}), 409
+        if 'proposal_not_found' in text:
+            return jsonify({'error': 'No reward proposal with that id.'}), 404
+        if 'cash_ledger_row_missing' in text:
+            return jsonify({'error': 'No cash was recorded for this reward, so there is nothing to settle.'}), 409
+        return db_error_response(exc, 'team_rewards')
+
+
 @admin_bp.route('/team-rewards/<proposal_id>/decline', methods=['POST'])
 @require_role('admin')
 def team_reward_decline(proposal_id):

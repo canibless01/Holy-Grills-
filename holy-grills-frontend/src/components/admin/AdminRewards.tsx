@@ -125,21 +125,56 @@ export default function AdminRewards() {
     } finally { setGrading(false); }
   };
 
+  // What the ledger actually knows: an approved cash proposal is either spent
+  // or still owed. `cash_paid` comes from the expenditure row, so this is a
+  // reading, not a second record that could drift.
+  const paidMarker = (row: any) =>
+    row.cash_paid
+      ? 'Cash recorded as paid — it has left the outstanding total.'
+      : 'Cash approved but not yet paid — it is still counted as owed. Mark it paid once it is handed over.';
+
+  const settle = (row: any) => {
+    const note = window.prompt(
+      `Mark ${formatNaira(row.cash_amount)} cash as paid to ${row.name || 'this member'}?\n\n` +
+      'This records the handover. It does not move any balance — cash was never a balance.\n\n' +
+      'Who handed it over, or any note (kept with your name):', '');
+    if (note === null) return;
+    void guard(`settle-${row.id}`,
+      () => liveApi.admin.markTeamRewardCashPaid(row.id, { note }),
+      'Cash marked as paid');
+  };
+
   const decide = (row: any, approve: boolean) => {
     const hasCash = Number(row.cash_amount) > 0;
+    // Cash is the one thing here that a screen cannot deliver. Approving it
+    // records a commitment — money promised — and the ledger keeps showing it
+    // as owed until somebody says it changed hands. So the screen asks, at the
+    // moment of approval, rather than telling the admin afterwards that this
+    // was their job: an unanswered question is how a promise becomes a number
+    // nobody ever closes.
+    const paidNow = hasCash && approve
+      ? window.confirm(
+          `Has the ${formatNaira(row.cash_amount)} cash already been handed over?\n\n` +
+          'OK — yes, paid now (recorded as actual spend).\n' +
+          'Cancel — not yet (recorded as owed; it stays in the outstanding total).')
+      : false;
     const note = window.prompt(
       approve
         ? `Approve ${row.hp_amount} HP, ${row.free_side_credits} credit(s) and ${formatNaira(row.meal_value)} for ${row.name || 'this member'}?` +
-          (hasCash ? `\n\nPlus ${formatNaira(row.cash_amount)} cash, paid by hand afterwards.` : '') +
+          (hasCash
+            ? `\n\nCash: ${formatNaira(row.cash_amount)} — ${paidNow ? 'recorded as paid' : 'recorded as still owed'}.`
+            : '') +
           `\n\nNote (recorded with your name):`
         : `Decline the reward for ${row.name || 'this member'}?\n\nReason (kept on the record):`,
       '');
     if (note === null) return;
     void guard(`decide-${row.id}`,
       () => approve
-        ? liveApi.admin.approveTeamReward(row.id, { note })
+        ? liveApi.admin.approveTeamReward(row.id, { note, paid: paidNow })
         : liveApi.admin.declineTeamReward(row.id, { note }),
-      approve ? 'Reward issued and recorded' : 'Proposal declined');
+      approve
+        ? (hasCash && !paidNow ? 'Approved — cash recorded as still owed' : 'Reward issued and recorded')
+        : 'Proposal declined');
   };
 
   const saveCost = async (item: any) => {
@@ -370,10 +405,19 @@ export default function AdminRewards() {
                           {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums">{formatNaira(row.cash_amount)} cash</span>}
                         </div>
                         {Number(row.cash_amount) > 0 && row.status === 'approved' && (
-                          <p className="mt-1 text-[10px] text-muted-foreground">Cash is handed over in person, not by this screen.</p>
+                          <p className="mt-1 text-[10px] text-muted-foreground">
+                            {paidMarker(row)}
+                          </p>
                         )}
                         {row.decision_note && <p className="mt-1 text-[11px] italic text-muted-foreground break-words">“{row.decision_note}”</p>}
                       </div>
+                      {row.status === 'approved' && Number(row.cash_amount) > 0
+                        && !row.cash_paid && canDecide && (
+                        <button onClick={() => settle(row)} disabled={busy === `settle-${row.id}`}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-primary/40 text-primary text-[11px] font-extrabold hover:bg-primary/5 active:scale-95 transition disabled:opacity-60 shrink-0">
+                          {busy === `settle-${row.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wallet className="w-3 h-3" />} Mark paid
+                        </button>
+                      )}
                       {row.status === 'proposed' && canDecide && (
                         <div className="flex gap-1.5 shrink-0">
                           <button onClick={() => decide(row, true)} disabled={busy === `decide-${row.id}`}
