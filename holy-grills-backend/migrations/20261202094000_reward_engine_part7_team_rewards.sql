@@ -147,26 +147,39 @@ BEGIN
   -- rather than re-deriving any of it.
   FOR r IN
     SELECT tm.campus_id, tm.profile_id, tm.id AS member_id,
-           sum(x.coverage)::numeric    AS coverage_sum,
-           sum(x.on_time_current)::int AS on_time,
-           sum(x.checkins)::int        AS checkins,
+           coalesce(sum(x.coverage), 0)::numeric      AS coverage_sum,
+           coalesce(sum(x.on_time_current), 0)::int   AS on_time,
+           coalesce(sum(x.checkins), 0)::int          AS checkins,
            count(*)::int               AS weeks
       FROM public.team_memberships tm
       JOIN public.team_weeks w
         ON w.campus_id = tm.campus_id
        AND w.week_start BETWEEN date_trunc('week', m_start)::date
                             AND date_trunc('week', m_end)::date
-      -- The scoreboard needs an actor; a reviewer of the campus is the honest
-      -- choice, falling back to the member themselves for an employee read.
-      CROSS JOIN LATERAL (SELECT tm.profile_id AS reader) rd
-      CROSS JOIN LATERAL (
-        SELECT e.coverage AS coverage,
+      -- LEFT JOIN, not JOIN: a week with no entry still counts against the
+      -- member, at 0%. An inner join would silently drop that week from the
+      -- denominator, so a member who filled in one good week out of four would
+      -- score 100% on a month they mostly ignored.
+      --
+      -- coverage is derived here because `team_entries` has NO coverage column
+      -- — the earlier version read `e.coverage` and could not run at all. The
+      -- definition matches the team page's own "percent done": the share of a
+      -- week's targets that carry a result, keyed by target id.
+      LEFT JOIN LATERAL (
+        SELECT CASE WHEN coalesce(jsonb_array_length(e.targets), 0) = 0 THEN 0
+                    ELSE round(100.0 * (
+                           SELECT count(*)
+                             FROM jsonb_array_elements(e.targets) t
+                            WHERE btrim(coalesce(
+                                    e.results -> (t->>'id') ->> 'actual', '')) <> ''
+                         ) / jsonb_array_length(e.targets), 2)
+               END AS coverage,
                CASE WHEN e.status IN ('submitted','approved') AND e.submitted_at IS NOT NULL
                       AND e.submitted_at <= w.due_at THEN 1 ELSE 0 END AS on_time_current,
                coalesce((SELECT count(*) FROM jsonb_each(coalesce(e.daily_results,'{}'::jsonb))), 0)::int AS checkins
           FROM public.team_entries e
          WHERE e.week_id = w.id AND e.member_id = tm.id
-      ) x
+      ) x ON true
      WHERE tm.active AND (p_campus IS NULL OR tm.campus_id = p_campus)
        AND w.due_at < now()
      GROUP BY tm.campus_id, tm.profile_id, tm.id
@@ -292,9 +305,16 @@ BEGIN
 
   -- Credits through the existing credit grant, so expiry and the ledger trigger
   -- behave exactly as they do for every other credit.
+  --
+  -- The intent key is the PROPOSAL id, not NULL. hg_grant_free_sides_atomic
+  -- raises 'free_side_grant_invalid' on a NULL key, so the previous call failed
+  -- on every approval that carried credits — the function compiled and could
+  -- never run. Using the proposal id also makes the grant idempotent: the same
+  -- proposal can never produce two credit rows, and the grant still reaches
+  -- admin_audit_logs, which a direct INSERT into free_side_credits would not.
   IF p.free_side_credits > 0 THEN
     v_credit := public.hg_grant_free_sides_atomic(
-      p_actor, p.profile_id, NULL, p.free_side_credits, v_days, 'team_reward');
+      p_actor, p.profile_id, p.id, p.free_side_credits, v_days, 'team_reward');
     IF v_credit ? 'error' THEN
       RAISE EXCEPTION 'team_reward_credits_failed';
     END IF;
@@ -371,6 +391,10 @@ AS $function$
   SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.status, x.coverage DESC, x.name), '[]')
     FROM (
       SELECT p.id, p.profile_id, p.month, p.campus_id, p.basis, p.status,
+             -- category is what the screen groups by: HP, credits and cash are
+             -- different promises, and without it a cash row was only
+             -- distinguishable by its amounts.
+             p.category,
              p.hp_amount, p.free_side_credits, p.meal_value,
              p.coverage, p.on_time_weeks, p.checkins, p.weeks_reported,
              p.decided_at, p.decision_note, p.issued_hp, p.issued_credits,

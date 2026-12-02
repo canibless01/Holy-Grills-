@@ -303,6 +303,12 @@ BEGIN
         RETURN;
     END IF;
     v_actor := v_amb;
+    -- The package path authorises through auth.uid(), which is NULL unless a
+    -- request claim is set. The backend always arrives as service_role, so the
+    -- check emulates that; without it this block exercises a different code
+    -- path from the one production uses.
+    PERFORM set_config('request.jwt.claims',
+                       json_build_object('role', 'service_role', 'sub', v_actor)::text, true);
 
     -- A graded review for a month far in the future, so it cannot collide with
     -- real data even if this block were to fail halfway.
@@ -328,15 +334,20 @@ BEGIN
         RAISE EXCEPTION 'expected % grant rows, found %', v_first->>'issued_count', v_rows;
     END IF;
 
-    RAISE NOTICE 'automatic issuance verified: % grants on the first run, 0 on the second',
-        v_first->>'issued_count';
-
-    -- Roll back everything this block wrote.
-    DELETE FROM public.ambassador_grants WHERE ambassador_id = v_amb AND month = '2099-02';
-    DELETE FROM public.ambassador_monthly_reviews WHERE ambassador_id = v_amb AND month = '2099-02';
-EXCEPTION WHEN OTHERS THEN
-    -- Never leave fixtures behind, even on failure.
-    DELETE FROM public.ambassador_grants WHERE month = '2099-02';
-    DELETE FROM public.ambassador_monthly_reviews WHERE month = '2099-02';
-    RAISE;
+    -- Abort the sub-block: it rolls back EVERYTHING written in it. The previous
+    -- version deleted the grant and review rows only, so the HP, free sides,
+    -- vouchers and ledger entries the package had just issued stayed on a real
+    -- ambassador's account. A migration that pays somebody to prove itself is
+    -- not a check.
+    RAISE EXCEPTION 'issuance_verified:%', v_first->>'issued_count';
+EXCEPTION
+    WHEN raise_exception THEN
+        IF SQLERRM LIKE 'issuance_verified:%' THEN
+            RAISE NOTICE 'automatic issuance verified: % grants on the first run, 0 on the second (rolled back)',
+                split_part(SQLERRM, ':', 2);
+        ELSE
+            RAISE;
+        END IF;
+    WHEN OTHERS THEN
+        RAISE;
 END $verify$;

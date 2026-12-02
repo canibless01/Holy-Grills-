@@ -156,14 +156,18 @@ BEGIN
     IF NOT v_blocked THEN
       RAISE EXCEPTION 'two grants from the same reason were both accepted - the guard is not working';
     END IF;
-    RAISE NOTICE 'stacking verified: different reasons coexist, the same reason twice is refused';
-  EXCEPTION WHEN foreign_key_violation THEN
-    RAISE NOTICE 'fixture lacks the rows to verify stacking - skipped';
+    -- Raising here aborts the sub-block, and a sub-block rolls back everything
+    -- it wrote. The old version deleted the grant rows instead, which left the
+    -- HP, vouchers and ledger entries those grants produced sitting on a real
+    -- ambassador's account. A check must not pay somebody.
+    RAISE EXCEPTION 'stacking_verified';
+  EXCEPTION
+    WHEN raise_exception THEN
+      IF SQLERRM <> 'stacking_verified' THEN RAISE; END IF;
+      RAISE NOTICE 'stacking verified: different reasons coexist, the same reason twice is refused (rolled back)';
+    WHEN foreign_key_violation THEN
+      RAISE NOTICE 'fixture lacks the rows to verify stacking - skipped';
   END;
-
-  -- Roll back everything this block wrote, whether it passed or not.
-  DELETE FROM public.ambassador_grants
-   WHERE month = '2099-01' AND idempotency_key LIKE 'stack-check-%';
 END $verify$;
 
 -- ---------------------------------------------------------------------------

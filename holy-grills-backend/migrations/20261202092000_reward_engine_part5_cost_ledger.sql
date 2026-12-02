@@ -282,7 +282,15 @@ RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, 
 AS $function$
 BEGIN
   IF NEW.type <> 'earn' THEN RETURN NEW; END IF;
-  IF NEW.reference_type NOT IN ('birthday', 'ambassador_grant') THEN RETURN NEW; END IF;
+  -- IS NULL is not redundant. `NULL NOT IN (...)` evaluates to NULL, not true,
+  -- so a row with no reference_type fell straight through this guard and was
+  -- recorded as reward spend. That is the ordinary case: HP earned from an
+  -- order carries no reference_type. The effect was a cost report that counted
+  -- every loyalty point ever awarded as programme spend.
+  IF NEW.reference_type IS NULL
+     OR NEW.reference_type NOT IN ('birthday', 'ambassador_grant') THEN
+    RETURN NEW;
+  END IF;
   BEGIN
     PERFORM public.hg_record_reward_expenditure(
       p_category        => 'hp',

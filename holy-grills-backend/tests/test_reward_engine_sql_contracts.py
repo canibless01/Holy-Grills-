@@ -130,3 +130,92 @@ def test_the_built_file_contains_every_part_once():
     numbers = sorted({int(n) for n, _ in found})
     total = int(found[0][1])
     assert numbers == list(range(1, total + 1)), f'parts out of order or missing: {numbers}'
+
+
+# ---------------------------------------------------------------------------
+#  Fourth round: faults that only appeared when the engine met a real database.
+#
+#  All four compiled. Three of them meant a function could never run; the
+#  fourth meant a cost report was quietly wrong for every loyalty point.
+# ---------------------------------------------------------------------------
+
+def test_team_entries_is_never_read_for_a_coverage_column():
+    """`team_entries` has no `coverage` column — it has targets and results.
+
+    The old prepare function selected `e.coverage` and raised
+    `column e.coverage does not exist` on every call, so no team reward was
+    ever prepared by the engine.
+    """
+    schema = (MIGRATIONS / '20261127203322_team_workspace.sql').read_text()
+    table = re.search(r'CREATE TABLE IF NOT EXISTS public\.team_entries \((.*?)\n\);',
+                      schema, re.S)
+    assert table, 'team_entries schema not found'
+    assert not re.search(r'^\s*coverage\s', table.group(1), re.M), (
+        'team_entries gained a coverage column; derive it again and drop the '
+        'derivation in hg_prepare_team_rewards')
+
+    for path in (ENGINE / '05_team_rewards.sql',):
+        code = '\n'.join(re.sub(r'--.*$', '', line) for line in path.read_text().splitlines())
+        assert not re.search(r'\be\.coverage\b', code), (
+            f'{path.name} reads e.coverage, which does not exist')
+
+
+def test_coverage_counts_weeks_with_no_entry():
+    """A LEFT JOIN, so a member who filled one week out of four does not score 100%."""
+    code = ENGINE / '05_team_rewards.sql'
+    text = '\n'.join(re.sub(r'--.*$', '', line) for line in code.read_text().splitlines())
+    block = re.search(r'FOR r IN(.*?)LOOP', text, re.S)
+    assert block, 'the prepare loop was not found'
+    assert 'LEFT JOIN LATERAL' in block.group(1), (
+        'an inner join drops entry-less weeks from the denominator, which '
+        'inflates coverage for anyone who skipped a week')
+
+
+def test_the_credit_grant_never_receives_a_null_intent_key():
+    """hg_grant_free_sides_atomic raises 'free_side_grant_invalid' on a NULL key."""
+    text = (ENGINE / '05_team_rewards.sql').read_text()   # comments kept: the note explains why
+    call = re.search(r'hg_grant_free_sides_atomic\s*\((.*?)\);', text, re.S)
+    assert call, 'the credit grant call was not found'
+    args = [a.strip() for a in call.group(1).split(',')]
+    assert args[2] != 'NULL', (
+        'a NULL intent key makes the grant raise, so every approval carrying '
+        'credits fails; use the proposal id so the grant is idempotent too')
+    assert args[2] == 'p.id', f'intent key is {args[2]!r}, expected the proposal id'
+
+
+def test_the_hp_trigger_treats_null_reference_type_as_not_a_reward():
+    """`NULL NOT IN (...)` is NULL, not true, so the guard used to fall through."""
+    sql = (ENGINE / '04_cost_ledger.sql').read_text()
+    body = re.search(r'FUNCTION public\.hg_ledger_hp_awarded.*?\$function\$;', sql, re.S)
+    assert body, 'hg_ledger_hp_awarded not found'
+    guard = body.group(0)
+    assert 'NEW.reference_type IS NULL' in guard, (
+        'without an explicit NULL check, ordinary order-earned HP is recorded '
+        'as reward programme spend')
+
+
+def test_the_queue_returns_category():
+    """The screen groups by it; without it a cash row is only its amounts."""
+    text = (ENGINE / '05_team_rewards.sql').read_text()
+    # A comment may sit between the two lines; what matters is that the column
+    # list carries p.category before the amounts.
+    assert re.search(r'SELECT p\.id,.*?p\.status,.*?p\.category,', text, re.S), (
+        'hg_team_reward_queue must list p.category')
+
+
+def test_installed_checks_roll_back_by_raising_rather_than_deleting():
+    """A check that writes HP and then deletes only the grant row pays somebody.
+
+    Part 10 and part 12 used to clean up with DELETE statements, which could not
+    reach the HP, vouchers, credits and ledger rows those grants created. The
+    pattern now is a sub-block that raises a sentinel and is rolled back whole.
+    """
+    for name, sentinel in (('10_grant_stacking.sql', 'stacking_verified'),
+                           ('12_automatic_issuance.sql', 'issuance_verified')):
+        text = (ENGINE / name).read_text()
+        assert sentinel in text, f'{name} lost its rollback sentinel'
+        body = text[text.index('DO $verify$'):]
+        code = '\n'.join(re.sub(r'--.*$', '', line) for line in body.splitlines())
+        assert 'DELETE FROM public.ambassador_grants' not in code, (
+            f'{name} still cleans up with DELETE, which leaves the rewards '
+            'those grants produced on a real account')

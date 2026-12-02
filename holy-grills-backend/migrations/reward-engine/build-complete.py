@@ -125,6 +125,19 @@ PARTS = [
      '-- cash is a category it may hold. Named arguments now, and the migration\n'
      '-- calls the function on a real proposal and checks the ledger row, because\n'
      '-- compiling is not running and that is exactly what was mistaken for proof.'),
+    ('20261203110000_reward_engine_part19_team_reward_path_corrections.sql',
+     'team_reward_path_corrections.sql', 'PART 17 of {total}  —  The team reward path could not run',
+     'Applying the engine to a real database found four more faults that had all\n'
+     '-- compiled cleanly. Prepare selected e.coverage from team_entries, which has\n'
+     '-- no such column, so no team reward was ever prepared. Approval granted\n'
+     '-- credits with a NULL intent key, which the grant function rejects, so every\n'
+     '-- credit-bearing approval failed. The HP ledger trigger guarded with\n'
+     '-- reference_type NOT IN (...), which is NULL rather than true when the type is\n'
+     '-- NULL - so ordinary order-earned loyalty points were being counted as reward\n'
+     '-- programme spend. And the queue never returned category. Coverage is now\n'
+     '-- derived the way the team page counts it, the intent key is the proposal id,\n'
+     '-- NULL returns early, and the checks execute both paths inside a rolled-back\n'
+     '-- sub-block instead of describing them.'),
 ]
 
 # The copy's number is its position, so deleting or inserting a part cannot
