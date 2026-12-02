@@ -1384,6 +1384,8 @@ class MSG:
     FREE_SIDE_GRANT_INVALID = 'Choose 1–20 whole credits and a validity of 1–365 whole days.'
     FREE_SIDE_GRANTED = 'Free-side credits granted'
     FREE_SIDE_ITEM_NAME_REQUIRED = 'A free-side item name is required.'
+    # Ingredient cost is what the side costs to make, not what it sells for.
+    FREE_SIDE_COST_INVALID = 'Ingredient cost must be a number between 0 and 1,000,000 naira, or left blank.'
     FREE_SIDE_SELECTION_REQUIRED = 'Choose a free-side item.'
     FREE_SIDE_GRANT_REASON = 'Admin grant'
 
@@ -4403,6 +4405,11 @@ class MSG:
     AMBASSADOR_INVALID_MONTH                = "Month must use the YYYY-MM format."
     AMBASSADOR_INVALID_STATUS               = "Status must be pending, seen or shared."
     AMBASSADOR_INVALID_RECOMMENDATION       = "Recommendation must be recommend or do_not_recommend."
+    AMBASSADOR_INVALID_TIER                 = "Tier must be needs_support, growing_impact, solid_impact or strong_impact."
+    AMBASSADOR_PROMO_REMINDER_TITLE         = "Ambassador share completion is unlogged"
+    AMBASSADOR_PROMO_REMINDER_BODY          = "Some assigned posts have no outcome recorded yet. Until they are marked, the consistency band of every affected score reads low."
+    AMBASSADOR_SCORE_SUMMARY_TITLE          = "Ambassador scores for the month"
+    AMBASSADOR_SCORE_SUMMARY_BODY           = "The month is closed and scored. Tiers moved for some ambassadors and others are one month away from moving."
     AMBASSADOR_INVALID_DECISION             = "Decision must be approved or rejected."
     AMBASSADOR_INVALID_METRIC               = "Milestone metric must be orders, signups or shares."
     AMBASSADOR_INVALID_GRANT_CATEGORY       = "Reward type must be hp, free_side or meal_discount."
@@ -4425,6 +4432,8 @@ class MSG:
     FE_ADMIN_AMBASSADOR_PROMO_DESC          = "Create personalized promotional messages for ambassadors"
     FE_ADMIN_AMBASSADOR_REVIEWS_TITLE       = "Monthly Reviews"
     FE_ADMIN_AMBASSADOR_REVIEWS_DESC        = "Activity, recommendations and reward decisions"
+    FE_ADMIN_REWARDS_TITLE                  = "Rewards & Performance"
+    FE_ADMIN_REWARDS_DESC                   = "What was issued, what it cost, and what is still owed — students, team and ambassadors"
     FE_ADMIN_AMBASSADOR_TAG                 = "Add Ambassador tag"
     FE_ADMIN_AMBASSADOR_UNTAG               = "Remove Ambassador tag"
     FE_ADMIN_AMBASSADOR_TAG_CONFIRM         = "Add the Campus Ambassador tag to this account? They keep their existing student dashboard."
@@ -4933,6 +4942,53 @@ class MSG:
     AMBASSADOR_WEEKLY_TITLE = "Holy Grills ambassador week: {start} to {end}"
     AMBASSADOR_WEEKLY_TOTAL = "Together: {signups} attributed signups, {orders} delivered orders, ₦{retained_order_value:,.2f} retained order value, {shared_count}/{assigned_count} confirmed assignment shares."
     AMBASSADOR_WEEKLY_ROW = "{name}: {signups} signups · {orders} delivered orders · {shared_count}/{assigned_count} confirmed shares."
+    # The month-to-date block. Deliberately says "so far this month" and states
+    # that it is NOT the weeks added up, because that is the one thing a reader
+    # would otherwise assume - and assume wrongly.
+    AMBASSADOR_WEEKLY_MONTH_TITLE = "Month to date ({month}), measured whole:"
+    AMBASSADOR_WEEKLY_MONTH_ROW = "{name}: {signups} signups · {orders} delivered orders · {shared_count}/{assigned_count} confirmed shares ({completion_rate}% of assignments) · {score_text} · {level}."
+    # "not yet graded" rather than "0/100": an ungraded month is unknown, not bad.
+    AMBASSADOR_WEEKLY_MONTH_SCORE = "score {score}/100"
+    AMBASSADOR_WEEKLY_MONTH_UNGRADED = "not graded yet"
+    AMBASSADOR_WEEKLY_MONTH_NOTE = "The month is measured as a whole, not by adding the weeks together: a week with no assignments is part of the month's participation, and four perfect weeks can still be a quarter of the month's shares."
+    AMBASSADOR_WEEKLY_MONTH_NONE = "No month-to-date figures yet for {month}."
+    # The monthly report (one ambassador, one month) — the WhatsApp message the
+    # brief specifies. Categories that do not apply are omitted; a reward that
+    # was not earned is never printed as granted, so a 0-19 month shows no
+    # reward block at all rather than a row of zeroes.
+    AMBASSADOR_MONTHLY_GREETING = "Good morning ❤️‍🔥"
+    AMBASSADOR_MONTHLY_CONTRIBUTION = "Your Contribution This Month — {month_name}"
+    AMBASSADOR_MONTHLY_SIGNUPS = "Sign-ups: {signups}"
+    AMBASSADOR_MONTHLY_ORDERS = "Completed orders: {orders}"
+    AMBASSADOR_MONTHLY_SHARES = "Promotional shares: {shared_count}/{assigned_count} ({completion_rate}%)"
+    AMBASSADOR_MONTHLY_VIDEOS = "Videos: {videos}"
+    AMBASSADOR_MONTHLY_PERFORMANCE = "Your Performance"
+    AMBASSADOR_MONTHLY_SCORE = "Score: {score}/100"
+    AMBASSADOR_MONTHLY_LEVEL = "Level: {level}"
+    AMBASSADOR_MONTHLY_REWARDS = "Your Rewards"
+    AMBASSADOR_MONTHLY_HP = "{hp} HP"
+    AMBASSADOR_MONTHLY_SIDES = "{sides} free side credit{plural}"
+    AMBASSADOR_MONTHLY_MEAL = "₦{meal} meal discount"
+    AMBASSADOR_MONTHLY_VIDEO_AWARD = "{videos} video{plural} created — {hp} HP"
+    AMBASSADOR_MONTHLY_CREDITED = "Credited automatically. Nothing to claim."
+    AMBASSADOR_MONTHLY_NO_PACKAGE = "This month fell below the line for a standard reward, so there is no package — but your work still counted, and we would love to see you back next month."
+    AMBASSADOR_MONTHLY_THANKS = "Thank you for carrying the Holy Grills flag on campus. Your consistency is the reason people trust us."
+    AMBASSADOR_MONTHLY_SIGNATURE = "— Holy Grills"
+    AMBASSADOR_MONTHLY_NONE = "No monthly record for {month}."
+    # Added with the monthly report. The report names only what was actually
+    # earned, so it needs a way to say "nothing here" without inventing a zero.
+    # The recognition labels in the database already read as whole phrases
+    # ("Best Creative — 1st", "Outstanding Contribution"). Prefixing them
+    # here would print the name twice.
+    AMBASSADOR_MONTHLY_RECOGNITION = "{label}"
+    AMBASSADOR_MONTHLY_VIDEO_AWARD_ONLY = "{videos} video{plural} created — video reward credited"
+    AMBASSADOR_MONTHLY_VAGUE_LEVEL = "Level: {level}"
+    AMBASSADOR_MONTHLY_NO_ACTIVITY = "No recorded activity this month."
+    AMBASSADOR_MONTHLY_MISSING = "There is no record for {month} yet. Nothing was earned, and nothing was missed — the month has not been graded."
+    AMBASSADOR_MONTHLY_NOT_PAID = "This month earned no standard rewards. Your work still counted."
+
+    AMBASSADOR_LEVEL_NONE = "No standard reward"
+    AMBASSADOR_NOT_GRADED = "not yet graded"
     FE_AMBASSADOR_WEEKLY_REPORT = "Weekly ambassador report"
     FE_AMBASSADOR_REPORT_WEEK = "Week containing"
     FE_AMBASSADOR_REPORT_LOAD = "Prepare report"
@@ -5061,12 +5117,20 @@ class MSG:
     AMBASSADOR_MAIL_PERIOD = "{campus} · {start} to {end} (WAT)"
     AMBASSADOR_MAIL_YOURS = "Your contribution: {signups} sign-ups, {orders} qualifying delivered orders and {shared_count} confirmed shares from {assigned_count} assigned messages."
     AMBASSADOR_MAIL_MONTH = "Your {month} progress as of this report: {signups} sign-ups, {orders} qualifying delivered orders and {shared_count} confirmed shares toward a monthly target of {monthly_share_target}."
-    AMBASSADOR_MAIL_TIER = "Your current student tier: {tier}."
+    # Grades replaced the permanent student tier. A grade belongs to a month and
+    # does not carry over, so this email must not offer a "current tier" — there
+    # is no such thing any more, and the column it used to read is no longer
+    # written by anything. It names the grade for the month the report covers.
+    AMBASSADOR_MAIL_GRADE = "Your grade for {month}: {level} ({score}/100)."
+    AMBASSADOR_MAIL_GRADE_NONE = "Your grade for {month} is not in yet."
     AMBASSADOR_MAIL_TEAM = "Together, our {ambassadors} campus ambassadors brought in {signups} sign-ups, helped generate {orders} qualifying delivered orders and confirmed {shared_count} message shares during this period."
-    AMBASSADOR_MAIL_TEAM_TIERS = "Our team’s current student tiers:"
-    AMBASSADOR_MAIL_TIER_COUNT = "{tier}: {members} ambassadors"
-    AMBASSADOR_MAIL_STARTING = "Getting started"
-    AMBASSADOR_MAIL_BASIS = "Sign-ups use verified referral attribution. Orders count when delivered and paid, excluding fully refunded and test orders. Shares are confirmed manually; opening WhatsApp is not proof of a share. Counts are a snapshot when this report was prepared; tier membership is current, not a historical month-end tier."
+    AMBASSADOR_MAIL_TEAM_GRADES = "Our team’s grades for {month}:"
+    AMBASSADOR_MAIL_GRADE_COUNT = "{level}: {members} ambassador{s}"
+    AMBASSADOR_MAIL_NOT_GRADED = "Not graded yet"
+    AMBASSADOR_MAIL_BASIS = ("Sign-ups use verified referral attribution. Orders count when delivered and paid, "
+                             "excluding fully refunded and test orders. Shares are confirmed manually; opening "
+                             "WhatsApp is not proof of a share. Counts are a snapshot when this report was "
+                             "prepared. A grade describes one month only and does not carry over.")
     AMBASSADOR_MAIL_CLOSING = "Every connection matters. Keep bringing your people. We bring the fire."
     AMBASSADOR_MAIL_LINK = "Your ambassador space: {url}"
     AMBASSADOR_MAIL_PREFERENCES = "Manage report emails with your email and promotions preferences in Profile → Notifications."

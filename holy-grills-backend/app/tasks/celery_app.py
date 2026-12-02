@@ -111,6 +111,19 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.scheduled.scan_abandoned_carts",
         "schedule": _scan_schedule("CELERY_OPERATIONS_SCAN_MINUTES", 10),
     },
+    "ambassador-promo-reminder": {
+        # Daily at 09:00 WAT, while there is still time to fix the month.
+        "task": "app.tasks.scheduled.ambassador_promo_reminder",
+        "schedule": crontab(hour=9, minute=0),
+    },
+    "ambassador-monthly-grading": {
+        # 1st at 06:00 WAT, scoring the month that just closed and grading it.
+        # This writes a score and a grade onto each review row. It issues
+        # nothing: the reward a grade is worth is prepared for a person to
+        # approve, never paid by a clock.
+        "task": "app.tasks.scheduled.ambassador_monthly_grading",
+        "schedule": crontab(hour=6, minute=0, day_of_month=1),
+    },
     "monthly-birthday-report": {
         "task": "app.tasks.scheduled.monthly_birthday_report",
         "schedule": crontab(hour=7, minute=0, day_of_month=1),

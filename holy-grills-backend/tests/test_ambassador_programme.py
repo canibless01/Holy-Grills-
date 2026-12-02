@@ -1120,15 +1120,36 @@ class MigrationContractTests(unittest.TestCase):
                     'ambassador_meal_discount_default_validity'):
             self.assertIn(f"'{key}'", SETTINGS_SQL)
 
-    def test_blueprint_registers_all_twenty_routes(self):
+    def test_blueprint_registers_every_route(self):
         app = Flask(__name__)
         app.register_blueprint(routes.ambassadors_bp, url_prefix='/api/ambassadors')
         rules = [r.rule for r in app.url_map.iter_rules()
                  if r.endpoint.startswith('ambassadors.')]
-        self.assertEqual(len(rules), 24)
+        # 33 since the monthly views landed: the monthly reporting tab and the
+        # generated/sent monthly WhatsApp report.
+        self.assertEqual(len(rules), 33)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)
+        # Monthly grades replace the permanent tier. The tier routes are gone
+        # on purpose: a grade belongs to a month, so there is no current tier
+        # to read, hold or release.
+        self.assertIn('/api/ambassadors/staff/levels', rules)
+        self.assertIn('/api/ambassadors/staff/levels/grade', rules)
+        self.assertIn('/api/ambassadors/staff/levels/<ambassador_id>', rules)
+        self.assertNotIn('/api/ambassadors/staff/tiers', rules)
+        self.assertNotIn('/api/ambassadors/staff/tiers/<ambassador_id>/release', rules)
+        # What one ambassador is owed for one month, and the two ways to add to
+        # it that are not the score.
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>', rules)
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/videos', rules)
+        self.assertIn('/api/ambassadors/staff/rewards/<ambassador_id>/recognition', rules)
+        # The monthly reporting tab and the monthly WhatsApp report. The report
+        # is generated and marked sent in two calls, because "generated" and
+        # "sent" are different facts about the same message.
+        self.assertIn('/api/ambassadors/staff/monthly-view', rules)
+        self.assertIn('/api/ambassadors/staff/monthly-report/<ambassador_id>', rules)
+        self.assertIn('/api/ambassadors/staff/monthly-report/sent', rules)
         self.assertIn('/api/ambassadors/me', rules)
 
     def test_module_does_not_import_wallet_or_referral_write_services(self):

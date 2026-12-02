@@ -307,6 +307,42 @@ def birthday_hp_awards(self):
     return process_birthdays()
 
 
+@celery_app.task(name="app.tasks.scheduled.ambassador_promo_reminder", bind=True, max_retries=2)
+@with_cron_logging("ambassador-promo-reminder")
+def ambassador_promo_reminder(self):
+    """Daily 09:00 WAT: nudge staff about assigned posts nobody has marked.
+
+    The consistency band is 30 of 100 points and comes straight from these
+    assignments. A post left 'pending' costs the ambassador that band for
+    reasons they cannot see, so the people who can clear it are told.
+    """
+    from app.services.ambassador_service import send_promo_completion_reminders
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    return send_promo_completion_reminders(get_db(), month)
+
+
+@celery_app.task(name="app.tasks.scheduled.ambassador_monthly_grading", bind=True, max_retries=2)
+@with_cron_logging("ambassador-monthly-grading")
+def ambassador_monthly_grading(self):
+    """Monthly at 06:00 WAT, for the month just ended.
+
+    Writes a score and a grade onto each month's review row. Nothing is issued
+    and nothing carries over: next month starts from zero, and the grade a
+    person sees for November is about November only.
+
+    A manual override is left exactly where the person put it - the score is
+    still refreshed, because it is a measurement, but the grade they decided
+    stays until they clear it.
+    """
+    from app.services.ambassador_service import grade_month
+
+    # Previous month: the job runs on the 1st, for the month that just closed.
+    # It must not score the day it happens to wake up on.
+    today = datetime.now(timezone.utc)
+    month = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    return grade_month(get_db(), month)
+
+
 @celery_app.task(name="app.tasks.scheduled.monthly_birthday_report", bind=True, max_retries=2)
 @with_cron_logging("monthly-birthday-report")
 def monthly_birthday_report(self):
@@ -943,11 +979,21 @@ def send_scheduled_blasts(self, campus_id=None):
             ambassador_reports = capture_due(db)
         except Exception as exc:
             logger.warning("Ambassador report recovery unavailable: %s", type(exc).__name__)
+        # Ambassador emails are queued above; dispatch them on their own terms.
+        # This used to ride on the campaign branch below, so a campaign
+        # exception — swallowed by design — also threw away the report emails
+        # queued a few lines earlier. Report delivery must not depend on an
+        # unrelated subsystem succeeding.
+        if ambassador_reports.get("queued"):
+            try:
+                recover_due_notifications(limit=100)
+            except Exception as exc:
+                logger.warning("Ambassador report dispatch deferred: %s", type(exc).__name__)
         # Same beat tick and durable outbox; no additional scheduler/service.
         try:
             from app.services.engagement_campaigns import enqueue_due
             cycle = enqueue_due(db, campus_id=campus_id)
-            if cycle.get("queued") or ambassador_reports.get("queued"):
+            if cycle.get("queued"):
                 recover_due_notifications(limit=100)
         except Exception as exc:
             logger.warning("Engagement campaign recovery unavailable: %s", type(exc).__name__)

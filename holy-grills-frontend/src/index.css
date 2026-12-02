@@ -159,7 +159,8 @@
     --font-display: 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
     --font-body:    'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
     --font-heading: 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace,
+                 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
     /* ── BRAND — warm food palette ── */
     /* Primary Red #E01616 */

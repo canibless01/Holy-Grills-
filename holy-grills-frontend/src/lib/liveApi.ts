@@ -725,6 +725,23 @@ const admin = {
   async createAcademicCalendar(body) { return apiClient.post('/admin/academic-calendar', body); },
   async updateAcademicCalendar(id, body) { return apiClient.patch(`/admin/academic-calendar/${id}`, body); },
 
+  // --- Reward ledger (reward engine part 5) ---
+  // The response separates what was promised from what was actually spent:
+  // a voucher nobody redeems costs nothing.
+  async rewardLedger(params = {}) { return apiClient.get('/admin/rewards/ledger', params); },
+  async recordReward(body) { return apiClient.post('/admin/rewards/ledger', body); },
+  async setFreeSideCosts(items) { return apiClient.put('/admin/rewards/free-side-costs', { items }); },
+
+  // --- Team rewards (reward engine part 6): prepare, then a person approves ---
+  async teamRewardQueue(params = {}) {
+    const r = await apiClient.get('/admin/team-rewards', params);
+    return (r && r.proposals) || [];
+  },
+  async prepareTeamRewards(body = {}) { return apiClient.post('/admin/team-rewards/prepare', body); },
+  async approveTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/approve`, body); },
+  async declineTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/decline`, body); },
+  async markTeamRewardCashPaid(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/mark-paid`, body); },
+
   // --- Users (verified: /admin/users, /admin/users/:id, role/deactivate/activate, hp, wallet, orders) ---
   async getUsers(params = {}) { return unwrap(await apiClient.get('/admin/users', params), 'users'); },
   async getUser(userId) { return apiClient.get(`/admin/users/${userId}`); },
@@ -1594,6 +1611,46 @@ const ambassadors = {
   async listReviews(month?: string) {
     const r = await apiClient.get('/ambassadors/staff/reviews', month ? { month } : {});
     return (r && r.reviews) || [];
+  },
+  // --- Monthly grades (reward engine part 9) ---
+  // A grade belongs to a month. There is no "current" grade to hold or release:
+  // the old permanent tier ladder and its lifetime milestones were withdrawn.
+  async listLevels() { return apiClient.get('/ambassadors/staff/levels'); },
+  // Overrides one month's grade, with a reason. Judgment is allowed; silence is not.
+  async setMonthlyLevel(ambassadorId: string, body: { month: string; level: string; note: string }) {
+    return apiClient.post(`/ambassadors/staff/levels/${ambassadorId}`, body);
+  },
+  // Scores the month AND grants the fixed-rule rewards. Idempotent: a second
+  // call pays nobody twice, so a button that runs twice is harmless.
+  async gradeMonth(month: string) {
+    return apiClient.post('/ambassadors/staff/levels/grade', { month });
+  },
+  // The Monthly reporting tab. Reads the month as a whole, never summed weeks.
+  async monthlyView(month?: string) {
+    return apiClient.get('/ambassadors/staff/monthly-view', month ? { month } : {});
+  },
+  // The admin enters how many videos were verified this month. The reward is
+  // looked up from the step table, not calculated here — and it is granted on
+  // the same call, so the count and the reward can never drift apart.
+  async recordVideos(ambassadorId: string, month: string, videos: number) {
+    return apiClient.post(`/ambassadors/staff/rewards/${ambassadorId}/videos`, { month, videos });
+  },
+  // Best Creative / Outstanding Contribution. A person picks; the value is
+  // prefilled from the settings and may be adjusted, with a reason.
+  async awardRecognition(ambassadorId: string, body: { month: string; recognition: string; hp?: number; note?: string }) {
+    return apiClient.post(`/ambassadors/staff/rewards/${ambassadorId}/recognition`, body);
+  },
+  // One ambassador's monthly WhatsApp message, and the record of sending it.
+  async monthlyReport(ambassadorId: string, month: string) {
+    return apiClient.get(`/ambassadors/staff/monthly-report/${ambassadorId}`, { month });
+  },
+  async markMonthlyReportSent(body: { report_id: string; text: string; method?: string }) {
+    return apiClient.post('/ambassadors/staff/monthly-report/sent', body);
+  },
+  // --- Scores for the month ---
+  async listScores(month?: string) {
+    const r = await apiClient.get('/ambassadors/staff/scores', month ? { month } : {});
+    return (r && r.scores) || [];
   },
   async recommend(ambassadorId: string, body) {
     const r = await apiClient.post(`/ambassadors/staff/reviews/${ambassadorId}/recommendation`, body);

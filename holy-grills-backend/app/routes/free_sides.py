@@ -72,6 +72,25 @@ def _item_payload(data, required=False):
         if image and not is_cms_image_url(image):
             raise ValueError(MSG.STOREFRONT_IMAGE_PROVIDER_INVALID)
         safe['image_url'] = image or None
+    # Ingredient cost, entered once per side and kept with it.
+    #
+    # This is what the side costs to make, not what it sells for: the reward
+    # ledger prices a redeemed free side at ingredient cost only, so a margin
+    # never leaks into the programme's expenditure. It is deliberately nullable:
+    # NULL means "nobody has costed this yet" and the ledger reports it as a gap.
+    # Writing 0 to mean unknown would make an uncosted side look free.
+    if 'ingredient_cost' in data:
+        raw = data.get('ingredient_cost')
+        if raw in (None, ''):
+            safe['ingredient_cost'] = None
+        else:
+            try:
+                cost = float(raw)
+            except (TypeError, ValueError):
+                raise ValueError(MSG.FREE_SIDE_COST_INVALID)
+            if cost < 0 or cost > 1_000_000:
+                raise ValueError(MSG.FREE_SIDE_COST_INVALID)
+            safe['ingredient_cost'] = round(cost, 2)
     return safe
 
 

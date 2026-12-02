@@ -38,13 +38,20 @@ export default function AdminAmbassadorPromo() {
       {loadError && <p role="alert" className="text-sm text-destructive">{msg('FE_AMBASSADOR_WORKSPACE_READ_FAILED', 'Programme data could not be loaded.')}{' '}
         <button onClick={() => { void load(); }} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
       </p>}
-      <div className="flex justify-between items-center">
-        <p className="text-xs text-muted-foreground">{messages.length} message{messages.length === 1 ? '' : 's'} · {month}</p>
+      {/* One controls card, the same shape as Monthly Reviews: the count and the
+          period on the left, the action on the right. A bare `justify-between`
+          row put a long button label hard against the count at 390px and the two
+          collided; `sm:ml-auto` keeps the button on its own line until there is
+          room for both. */}
+      <Card className="p-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <p className="text-xs font-semibold text-muted-foreground">
+          {messages.length} message{messages.length === 1 ? '' : 's'} · {month}
+        </p>
         <button onClick={() => setCreateOpen(true)}
-          className="flex items-center gap-1 px-3 py-2 rounded-full bg-primary text-white text-xs font-bold">
+          className="flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-primary text-white text-xs font-bold whitespace-nowrap sm:ml-auto">
           <Megaphone className="w-4 h-4" />{msg('FE_ADMIN_AMBASSADOR_PROMO_NEW', 'New promotional message')}
         </button>
-      </div>
+      </Card>
 
       {!loadError && messages.length === 0 && (
         <Card className="p-8 text-center text-sm text-muted-foreground">
@@ -106,7 +113,10 @@ function PromoMessageRow({ message, open, onToggle, onSaved }: { message: any; o
           ? <img src={message.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
           : <div className="w-14 h-14 rounded-xl bg-muted shrink-0" />}
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-bold truncate">{message.caption}</div>
+          {/* Two lines, then an ellipsis on a word boundary is not available in
+              CSS — so allow two lines and let the caption breathe. It was one
+              truncated line, which cut the actual message off mid-word. */}
+          <div className="text-sm font-bold leading-snug line-clamp-2">{message.caption}</div>
           <div className="text-[11px] text-muted-foreground mt-0.5">{message.target_all ? 'All ambassadors' : 'Selected ambassadors'} · {message.month}</div>
         </div>
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />

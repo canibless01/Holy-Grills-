@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, X, Gift, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, X, Gift, Loader2, ChevronDown, ChevronUp, MessageCircle, Video, ClipboardCheck } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { Card, Field, TextInput, Modal, Pill } from './AdminShared';
+import { EmptyState } from './ui/AdminKit';
 import StaffPanelSkeleton from '@/components/skeletons/StaffPanelSkeleton';
 import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
+import { MonthlyReportModal } from './MonthlyReportModal';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -17,6 +19,7 @@ export default function AdminAmbassadorReviews() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [grantFor, setGrantFor] = useState<any | null>(null);
+  const [reportFor, setReportFor] = useState<any | null>(null);
   const loadVersion = useRef(0);
   const monthRef = useRef(month);
   monthRef.current = month;
@@ -64,6 +67,34 @@ export default function AdminAmbassadorReviews() {
     finally{actionLock.current=false;setActionBusy(false);}
   };
 
+  /**
+   * Record the number of videos verified this month.
+   *
+   * The admin supplies the count — there is no portal, no tagging and no
+   * approval workflow, by instruction. The reward is looked up from the step
+   * table on the way through, so the admin never works out an amount.
+   */
+  const recordVideos = async (review: any, videos: number) => {
+    if (actionLock.current) return;
+    actionLock.current = true; setActionBusy(true);
+    try {
+      const res = await liveApi.ambassadors.recordVideos(review.ambassador_id, month, videos);
+      if (month !== monthRef.current) return;
+      const issued = (res?.issued || []).filter((i: any) => i.source === 'video_milestone');
+      setReviews(rows => rows.map(row => row.ambassador_id === review.ambassador_id
+        ? { ...row, videos_verified: videos } : row));
+      toast({
+        title: issued.length
+          ? `Video reward issued — ${issued[0].amount} HP`
+          : videos === 0 ? 'Videos cleared for this month' : 'Count saved',
+        description: issued.length
+          ? 'Looked up from the video steps, not calculated by hand.'
+          : videos > 0 ? 'No new reward: this month already has its video reward.' : undefined,
+      });
+    } catch (e: any) { toast({ title: e.message, variant: 'destructive' }); }
+    finally { actionLock.current = false; setActionBusy(false); }
+  };
+
   if (loading) return <StaffPanelSkeleton />;
 
   return (
@@ -71,23 +102,37 @@ export default function AdminAmbassadorReviews() {
       {loadError && <p role="alert" className="text-sm text-destructive">{msg('FE_AMBASSADOR_WORKSPACE_READ_FAILED', 'Programme data could not be loaded.')}{' '}
         <button onClick={() => { void load(); }} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
       </p>}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Field label={msg('FE_ADMIN_AMBASSADOR_MONTH', 'Programme month')}>
-          <input disabled={actionBusy} type="month" value={month} onChange={(e) => setMonth(e.target.value)}
-            className="mt-1 p-2.5 rounded-xl border border-border text-sm" />
-        </Field>
-        <span className="text-xs text-muted-foreground self-end pb-2">{reviews.length} ambassador{reviews.length === 1 ? '' : 's'}</span>
-      </div>
+
+      {/* One controls card, matching every other admin section: the period and
+          the count on the left. The section title and description live in the
+          header above this component — repeating them here made the screen look
+          like a separate page rather than a section of the panel. */}
+      <Card className="p-3 flex flex-col sm:flex-row gap-2.5 sm:items-center">
+        <div className="flex items-center gap-2">
+          <label htmlFor="amb-review-month" className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
+            {msg('FE_ADMIN_AMBASSADOR_MONTH', 'Programme month')}
+          </label>
+          <input id="amb-review-month" disabled={actionBusy} type="month" value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40" />
+        </div>
+        <span className="text-[11px] font-semibold text-muted-foreground sm:ml-auto">
+          {reviews.length} ambassador{reviews.length === 1 ? '' : 's'}
+        </span>
+      </Card>
 
       {!loadError && reviews.length === 0 && (
-        <Card className="p-8 text-center text-sm text-muted-foreground">No active ambassadors for this campus yet.</Card>
+        <Card>
+          <EmptyState icon={ClipboardCheck} title="No active ambassadors"
+            body="Ambassadors appear here once they are tagged on the Ambassadors screen." />
+        </Card>
       )}
 
       {reviews.map((r) => (
         <ReviewCard key={`${r.ambassador_id}-${r.month}`} review={r}
           isFinancialAdmin={isFinancialAdmin} disabled={actionBusy||loadError}
           onRecommend={recommend} onDecide={decide}
-          onGrant={() => setGrantFor(r)} onChanged={load} />
+          onGrant={() => setGrantFor(r)} onReport={() => setReportFor(r)} onVideos={recordVideos} onChanged={load} />
       ))}
 
       {grantFor && (
@@ -95,11 +140,16 @@ export default function AdminAmbassadorReviews() {
           onClose={() => setGrantFor(null)}
           onSaved={() => { if (month !== monthRef.current) return; setGrantFor(null); void load(); }} />
       )}
+
+      {reportFor && (
+        <MonthlyReportModal ambassadorId={reportFor.ambassador_id} month={month}
+          onClose={() => setReportFor(null)} />
+      )}
     </div>
   );
 }
 
-function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onChanged, disabled=false }: any) {
+function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onReport, onVideos, onChanged, disabled=false }: any) {
   const [open, setOpen] = useState(false);
   const [grants, setGrants] = useState<any[]>([]);
   const [grantError,setGrantError]=useState(false);const [grantLoading,setGrantLoading]=useState(false);const [grantRetry,setGrantRetry]=useState(0);
@@ -152,30 +202,61 @@ function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, 
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        <button disabled={disabled} onClick={() => onRecommend(review, 'recommend')}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-success/40 text-success text-[11px] font-bold">
-          <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_RECOMMEND', 'Recommend benefit')}
-        </button>
-        <button disabled={disabled} onClick={() => onRecommend(review, 'do_not_recommend')}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-bold">
-          <X className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_DO_NOT_RECOMMEND', 'Do not recommend')}
-        </button>
+      {/* Two groups, not one long wrap. Judgement (recommend, report) and money
+          (videos, approve, reject, issue) are different decisions, and at 390px
+          a single wrapped row broke into three ragged lines with the last
+          button marooned on its own. Below `sm` each group is an even two-column
+          grid — the whole row is the target, and nothing lands alone; above it
+          they sit side by side as pill buttons. `whitespace-nowrap` stops a
+          label splitting mid-phrase, which is what "no wrapping buttons" means
+          in practice. */}
+      <div className="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <button disabled={disabled} onClick={() => onRecommend(review, 'recommend')}
+            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-success/40 text-success text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
+            <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_RECOMMEND', 'Recommend benefit')}
+          </button>
+          <button disabled={disabled} onClick={() => onRecommend(review, 'do_not_recommend')}
+            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
+            <X className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_DO_NOT_RECOMMEND', 'Do not recommend')}
+          </button>
+          <button disabled={disabled} onClick={onReport}
+            className="col-span-2 flex items-center justify-center gap-1 px-3 py-1.5 rounded-full border border-border text-foreground text-[11px] font-bold whitespace-nowrap disabled:opacity-50 sm:col-auto">
+            <MessageCircle className="w-3.5 h-3.5" />Monthly report
+          </button>
+        </div>
+
         {isFinancialAdmin && (
-          <>
+          <div className="grid grid-cols-2 gap-2 border-t border-border/60 pt-2 sm:flex sm:flex-wrap sm:items-center sm:border-0 sm:pt-0">
+            <div className="flex items-center justify-center gap-1.5 rounded-full border border-border px-2 py-1 whitespace-nowrap">
+              <Video className="w-3.5 h-3.5 text-muted-foreground" />
+              <label className="text-[10px] font-bold text-muted-foreground">
+                Videos
+                <input
+                  type="number" min={0} max={50} step={1}
+                  defaultValue={review.videos_verified ?? 0}
+                  disabled={disabled}
+                  onBlur={e => {
+                    const n = Number(e.target.value);
+                    if (Number.isFinite(n) && n !== (review.videos_verified ?? 0)) onVideos(review, n);
+                  }}
+                  className="ml-1 w-12 rounded border border-border bg-background px-1 py-0.5 text-center text-[11px] tabular-nums text-foreground"
+                  aria-label="Videos verified this month" />
+              </label>
+            </div>
             <button disabled={disabled} onClick={() => onDecide(review, 'approved')}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-success text-white text-[11px] font-bold">
+              className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-success text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
               <Check className="w-3.5 h-3.5" />{msg('FE_ADMIN_AMBASSADOR_APPROVE_REVIEW', 'Approve review')}
             </button>
             <button disabled={disabled} onClick={() => onDecide(review, 'rejected')}
-              className="px-3 py-1.5 rounded-full border border-destructive/40 text-destructive text-[11px] font-bold">
+              className="px-3 py-1.5 rounded-full border border-destructive/40 text-destructive text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
               {msg('FE_ADMIN_AMBASSADOR_REJECT', 'Reject')}
             </button>
             <button disabled={disabled} onClick={onGrant}
-              className="flex items-center gap-1 ml-auto px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-bold">
+              className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50 sm:ml-auto">
               <Gift className="w-3.5 h-3.5" />Issue reward
             </button>
-          </>
+          </div>
         )}
       </div>
 

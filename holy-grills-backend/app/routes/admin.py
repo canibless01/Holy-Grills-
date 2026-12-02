@@ -3311,3 +3311,244 @@ def operations_emails(mail_id=None):
         return jsonify({'error': MSG.INVALID_INPUT}), 400
     except (SupabaseError, requests.RequestException) as exc:
         return db_error_response(exc, 'operations_emails')
+
+
+# ---------------------------------------------------------------------------
+# Reward & Performance Engine — the cost ledger (section 7)
+#
+# Read-only except for the manual entry, which is the one thing a machine
+# cannot infer: a reward a person decided to give. It always records who
+# approved it.
+# ---------------------------------------------------------------------------
+@admin_bp.route('/rewards/ledger', methods=['GET'])
+@require_role('admin')
+def reward_ledger_report():
+    from app.services import reward_ledger
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(request.args.get('campus_id')))
+        return jsonify({
+            'report': reward_ledger.cost_report(get_db(), request.args.get('month'), campus),
+            'outstanding': reward_ledger.outstanding(get_db(), campus),
+            'uncosted_items': reward_ledger.pending_ingredient_costs(get_db()),
+            'entries': reward_ledger.ledger_entries(
+                get_db(), request.args.get('month'), request.args.get('category'),
+                request.args.get('recipient_id'), int(request.args.get('limit') or 200)),
+            'hp_rate': reward_ledger.hp_rate(get_db()),
+        }), 200
+    except reward_ledger.LedgerError as exc:
+        return jsonify({'error': str(exc)}), exc.status
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'reward_ledger')
+
+
+@admin_bp.route('/rewards/ledger', methods=['POST'])
+@require_role('admin')
+def reward_ledger_record():
+    """Record a reward a person approved — a team reward, an appreciation grant."""
+    from app.services import reward_ledger
+    data = request.get_json(silent=True) or {}
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(data.get('campus_id')))
+        recipient = str(data.get('recipient_id') or '').strip()
+        if not validate_uuid(recipient):
+            return jsonify({'error': MSG.INVALID_INPUT}), 400
+        entry = reward_ledger.record_manual(
+            get_db(), g.user_id,
+            category=str(data.get('category') or '').strip(),
+            recipient_id=recipient,
+            basis=str(data.get('basis') or 'actual').strip(),
+            amount=data.get('amount') or 0,
+            hp=data.get('hp') or 0,
+            quantity=data.get('quantity') or 0,
+            note=str(data.get('note') or ''),
+            campus_id=campus,
+            metadata={'approved_by': g.user_id, 'source': 'admin_screen'})
+        return jsonify({'entry': entry}), 201
+    except reward_ledger.LedgerError as exc:
+        return jsonify({'error': str(exc)}), exc.status
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'reward_ledger')
+
+
+@admin_bp.route('/rewards/free-side-costs', methods=['PUT'])
+@require_role('admin')
+def reward_free_side_costs():
+    """Set the ingredient cost of free-side items.
+
+    Ingredient cost only — no margin, no menu price. Until an item is costed the
+    cost report shows a gap rather than a reassuring zero.
+    """
+    data = request.get_json(silent=True) or {}
+    items = data.get('items')
+    if not isinstance(items, list) or not items:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    db = get_db()
+    updated, rejected = [], []
+    for item in items:
+        item_id = str((item or {}).get('id') or '').strip()
+        raw = (item or {}).get('ingredient_cost')
+        try:
+            cost = float(raw)
+        except (TypeError, ValueError):
+            rejected.append({'id': item_id, 'reason': 'not_a_number'})
+            continue
+        if not validate_uuid(item_id) or cost < 0:
+            rejected.append({'id': item_id, 'reason': 'invalid'})
+            continue
+        try:
+            db.table('free_side_items').eq('id', item_id).update(
+                {'ingredient_cost': round(cost, 2)}).execute()
+            updated.append(item_id)
+        except (SupabaseError, requests.RequestException) as exc:
+            rejected.append({'id': item_id, 'reason': str(exc)})
+    return jsonify({'updated': updated, 'rejected': rejected}), 200
+
+
+# ---------------------------------------------------------------------------
+# Team rewards (reward engine part 6): prepare, then a person decides
+#
+# Preparing reads the existing team scoreboard and writes proposals. It moves no
+# money. Approval is the only route that issues anything, and it issues through
+# the same HP / credit / voucher functions as every other award.
+# ---------------------------------------------------------------------------
+@admin_bp.route('/team-rewards', methods=['GET'])
+@require_role('admin')
+def team_reward_queue():
+    import datetime as _dt
+    month = request.args.get('month') or _dt.datetime.now(_dt.timezone.utc).strftime('%Y-%m')
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(request.args.get('campus_id')))
+        rows = get_db().rpc('hg_team_reward_queue', {'p_month': month, 'p_campus': campus})
+        return jsonify({'proposals': rows if isinstance(rows, list) else [], 'month': month}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/prepare', methods=['POST'])
+@require_role('admin')
+def team_reward_prepare():
+    """Propose rewards for a month. Costs nothing; commits nothing."""
+    import datetime as _dt
+    data = request.get_json(silent=True) or {}
+    month = str(data.get('month') or _dt.datetime.now(_dt.timezone.utc).strftime('%Y-%m')).strip()
+    if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', month):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    try:
+        campus = resolve_scoped_campus_id(as_campus_id(data.get('campus_id')))
+        result = get_db().rpc('hg_prepare_team_rewards', {
+            'p_month': month, 'p_campus': campus, 'p_actor': g.user_id})
+        return jsonify({'result': result, 'month': month}), 200
+    except ValueError:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    except (SupabaseError, requests.RequestException) as exc:
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/<proposal_id>/approve', methods=['POST'])
+@require_role('admin')
+def team_reward_approve(proposal_id):
+    """The one step that moves money. Refuses a proposal already decided.
+
+    A cash proposal and an HP proposal are approved through different functions:
+    the HP one issues HP, side credits and a meal discount, the cash one records
+    an expenditure with no balance movement. This route picks the right one from
+    the proposal as stored, so the caller does not have to know which it is —
+    and an admin clicking Approve on a cash row does not silently pay nothing.
+
+    `paid` is carried only for cash: it separates "approved" from "the money has
+    changed hands", which are days apart and must not be conflated.
+    """
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    note = str(data.get('note') or '')[:500]
+    try:
+        db = get_db()
+        row = (db.table('hg_team_reward_proposals').select('category,cash_amount')
+               .eq('id', proposal_id).maybe_single().execute())
+        proposal = getattr(row, 'data', None)
+        is_cash = bool(proposal) and (proposal.get('category') == 'cash'
+                                      or float(proposal.get('cash_amount') or 0) > 0)
+        if is_cash:
+            result = db.rpc('hg_approve_team_cash', {
+                'p_proposal': proposal_id, 'p_actor': g.user_id,
+                'p_note': note, 'p_paid': bool(data.get('paid'))})
+        else:
+            result = db.rpc('hg_approve_team_reward', {
+                'p_proposal': proposal_id, 'p_actor': g.user_id,
+                'p_note': note,
+                'p_validity_days': int(data.get('validity_days') or 60)})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        # The database refuses a second approval on purpose; surface that as a
+        # clean 409 rather than a 500, because it is a race, not a fault.
+        text = str(exc)
+        if 'proposal_already_decided' in text:
+            return jsonify({'error': 'This reward has already been decided.'}), 409
+        if 'proposal_not_found' in text:
+            return jsonify({'error': 'No reward proposal with that id.'}), 404
+        if 'no_cash_on_this_proposal' in text:
+            return jsonify({'error': 'This reward has no cash on it.'}), 409
+        if 'cash_needs_hg_approve_team_cash' in text:
+            return jsonify({'error': 'Cash rewards are approved through the cash path.'}), 409
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/<proposal_id>/mark-paid', methods=['POST'])
+@require_role('admin')
+def team_reward_mark_paid(proposal_id):
+    """Records that the cash on an approved reward has actually been handed over.
+
+    Approval and payment are days apart. The approval writes a commitment — money
+    promised — and this moves that same ledger row to actual. Without this the
+    outstanding total could only ever grow: `hg_approve_team_cash` refuses a
+    decided proposal, so an approved-but-unpaid reward had no way to become paid.
+
+    In place, not a second row: the money did not double, it stopped being owed.
+    """
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    note = str(data.get('note') or '')[:500]
+    try:
+        result = get_db().rpc('hg_mark_team_cash_paid', {
+            'p_proposal_id': proposal_id, 'p_actor': g.user_id, 'p_note': note})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        text = str(exc)
+        if 'cash_already_paid' in text:
+            return jsonify({'error': 'This cash has already been marked paid.'}), 409
+        if 'proposal_not_approved' in text:
+            return jsonify({'error': 'Approve this reward before marking its cash paid.'}), 409
+        if 'no_cash_on_this_proposal' in text:
+            return jsonify({'error': 'This reward has no cash on it.'}), 409
+        if 'proposal_not_found' in text:
+            return jsonify({'error': 'No reward proposal with that id.'}), 404
+        if 'cash_ledger_row_missing' in text:
+            return jsonify({'error': 'No cash was recorded for this reward, so there is nothing to settle.'}), 409
+        return db_error_response(exc, 'team_rewards')
+
+
+@admin_bp.route('/team-rewards/<proposal_id>/decline', methods=['POST'])
+@require_role('admin')
+def team_reward_decline(proposal_id):
+    """Decline, keeping the proposal on the record rather than deleting it."""
+    if not validate_uuid(proposal_id):
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    data = request.get_json(silent=True) or {}
+    try:
+        result = get_db().rpc('hg_decline_team_reward', {
+            'p_proposal': proposal_id, 'p_actor': g.user_id,
+            'p_note': str(data.get('note') or '')[:500]})
+        return jsonify({'proposal': result}), 200
+    except (SupabaseError, requests.RequestException) as exc:
+        if 'proposal_not_pending' in str(exc):
+            return jsonify({'error': 'This reward has already been decided.'}), 409
+        return db_error_response(exc, 'team_rewards')
+
