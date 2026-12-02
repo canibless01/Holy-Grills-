@@ -1389,11 +1389,19 @@ class AdminPageContinuationTests(AmbassadorTestBase):
         self.assertEqual(count,len(self.db.rows('admin_audit_logs')))
 
     def test_review_list_supplies_scoped_readable_identity(self):
+        """Scoped to the caller's campus, and readable — without recomputing anyone."""
         self.ctx();self.seed_ambassador();self.seed_ambassador(AMB2,CAMPUS_B,'OTHER')
-        with patch.object(svc,'persist_review_metrics',side_effect=lambda db,uid,month:{'ambassador_id':uid,'month':month}):
-            rows=svc.list_monthly_reviews(self.db,MONTH,CAMPUS_A,False)
+        self.db.rpcs['hg_ambassador_insights']=lambda _a:{'ambassadors':[
+            {'ambassador':{'profile_id':AMB,'campus_id':CAMPUS_A},
+             'profile':{'id':AMB,'full_name':AMB[:8],'campus_id':CAMPUS_A},'month':{}},
+            {'ambassador':{'profile_id':AMB2,'campus_id':CAMPUS_B},
+             'profile':{'id':AMB2,'full_name':AMB2[:8],'campus_id':CAMPUS_B},'month':{}}]}
+        with patch.object(svc,'persist_review_metrics') as persisted:
+            rows=svc.list_monthly_reviews(self.db,MONTH,CAMPUS_A,False,ADMIN_ID)
         self.assertEqual([r['ambassador_id'] for r in rows],[AMB])
         self.assertEqual(rows[0]['profile']['full_name'],AMB[:8])
+        # The old version recomputed every row on the way past. It must not.
+        persisted.assert_not_called()
 
     def test_milestone_create_binds_actor_scope_and_replay_status(self):
         self.ctx()
@@ -1431,3 +1439,192 @@ class AdminPageContinuationTests(AmbassadorTestBase):
         q.eq.assert_any_call('scope_ambassador.campus_id',CAMPUS_A)
         self.assertNotIn(('campus_id',CAMPUS_A),[c.args for c in q.eq.call_args_list])
         self.assertNotIn('scope_ambassador',result[0])
+
+
+# ---------------------------------------------------------------------------
+# The monthly review list: read-only, and one call instead of one per person.
+#
+# It used to recompute every ambassador through persist_review_metrics — about
+# thirteen sequential round-trips each, several of them writes — so the page
+# timed out against a twelve second client while the server carried on writing
+# review rows and creating milestone claims.
+# ---------------------------------------------------------------------------
+
+def _insight_row(uid, campus=CAMPUS_A, name='Ada', signups=3, orders=2,
+                 assigned=4, shared=2):
+    return {
+        'ambassador': {'profile_id': uid, 'campus_id': campus, 'status': 'active'},
+        'profile': {'id': uid, 'full_name': name, 'nickname': None,
+                    'campus_id': campus, 'referral_code': 'HG' + uid[:4]},
+        'month': {'signups': signups, 'orders': orders,
+                  'assigned_count': assigned, 'seen_count': shared,
+                  'shared_count': shared,
+                  'completion_rate': round(100.0 * shared / assigned, 2) if assigned else 0,
+                  'monthly_share_target': 16, 'share_target_progress': 12.5},
+    }
+
+
+class MonthlyReviewListTests(AmbassadorTestBase):
+    def _list(self, actor=ADMIN_ID, campus=CAMPUS_A, is_super=False):
+        return svc.list_monthly_reviews(self.db, MONTH, campus, is_super, actor)
+
+    def test_the_list_writes_nothing(self):
+        """A page load is not a decision: no review rows, no claims, no grants."""
+        self.ctx()
+        self.seed_ambassador()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB)]}
+        before = set(self.db.written_tables)
+        self._list()
+        self.assertEqual(set(self.db.written_tables), before)
+        self.assertNotIn('ambassador_monthly_reviews', self.db.written_tables)
+        self.assertNotIn('ambassador_milestone_claims', self.db.written_tables)
+
+    def test_the_list_does_not_recompute_each_ambassador(self):
+        """One insights call, not one persist per person."""
+        self.ctx()
+        for i in range(6):
+            uid = f'1111111{i}-1111-4111-8111-11111111111{i}'
+            self.db.seed('profiles', [profile(uid, campus=CAMPUS_A)])
+            self.db.seed('ambassadors', [ambassador_tag(uid, CAMPUS_A)])
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB)]}
+        with patch.object(svc, 'persist_review_metrics') as persisted:
+            self._list()
+        persisted.assert_not_called()
+        self.assertEqual(self.db.rpc_names().count('hg_ambassador_insights'), 1)
+
+    def test_the_cost_does_not_grow_with_the_number_of_ambassadors(self):
+        """Twelve people must cost what one person costs, plus nothing.
+
+        That is the whole point: the old path multiplied by the roster (~13
+        round-trips each). A fixed number of reads is fine; a number that scales
+        with people is the timeout.
+        """
+        self.ctx()
+        self.seed_ambassador()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB)]}
+
+        def count_reads():
+            calls = {'n': 0}
+            real = self.db.table
+
+            def counting(name):
+                calls['n'] += 1
+                return real(name)
+
+            with patch.object(self.db, 'table', side_effect=counting):
+                self._list()
+            return calls['n']
+
+        one = count_reads()
+
+        ids = [f'4444444{i}-4444-4444-8444-44444444444{i}' for i in range(12)]
+        for uid in ids:
+            self.db.seed('profiles', [profile(uid, campus=CAMPUS_A)])
+            self.db.seed('ambassadors', [ambassador_tag(uid, CAMPUS_A)])
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB)] + [_insight_row(u) for u in ids]}
+        twelve = count_reads()
+
+        self.assertLessEqual(twelve, one + 2,
+                             f'{one} reads for one person, {twelve} for thirteen')
+        self.assertLess(twelve, 13 * 13, 'the per-person loop is back')
+
+    def test_metrics_come_from_the_insights_row(self):
+        self.ctx()
+        self.seed_ambassador()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB, signups=7, orders=5)]}
+        rows = self._list()
+        self.assertEqual(rows[0]['signups_count'], 7)
+        self.assertEqual(rows[0]['orders_count'], 5)
+        self.assertEqual(rows[0]['metrics_source'], 'live')
+        self.assertEqual(rows[0]['profile']['full_name'], 'Ada')
+
+    def test_a_stored_decision_survives_the_list(self):
+        self.ctx()
+        self.seed_ambassador()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {
+            'ambassadors': [_insight_row(AMB)]}
+        self.db.seed('ambassador_monthly_reviews', [{
+            'id': 'r1', 'ambassador_id': AMB, 'month': MONTH,
+            'recommendation': 'recommend', 'decision': 'approved',
+            'decision_note': 'steady work', 'score': 71.5, 'level': 'strong_impact'}])
+        row = self._list()[0]
+        self.assertEqual(row['recommendation'], 'recommend')
+        self.assertEqual(row['decision'], 'approved')
+        self.assertEqual(row['decision_note'], 'steady work')
+        # The stored score is the database function's, and it wins.
+        self.assertEqual(row['performance']['score'], 71.5)
+        self.assertEqual(row['performance']['level'], 'strong_impact')
+
+    def test_an_unavailable_insights_call_serves_stored_counters_not_a_hang(self):
+        self.ctx()
+        self.seed_ambassador()
+        def broken(_a):
+            raise RuntimeError('rpc timed out')
+        self.db.rpcs['hg_ambassador_insights'] = broken
+        self.db.seed('ambassador_monthly_reviews', [{
+            'id': 'r1', 'ambassador_id': AMB, 'month': MONTH,
+            'signups_count': 4, 'orders_count': 2, 'completion_rate': 50,
+            'recommendation': 'none', 'decision': 'pending'}])
+        rows = self._list()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['signups_count'], 4)
+        self.assertEqual(rows[0]['metrics_source'], 'stored')
+
+    def test_the_list_is_scoped_to_one_campus(self):
+        self.ctx()
+        self.seed_ambassador()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {'ambassadors': [
+            _insight_row(AMB, CAMPUS_A, 'Ada'),
+            _insight_row(AMB2, CAMPUS_B, 'Bola')]}
+        rows = self._list(campus=CAMPUS_A)
+        self.assertEqual([r['ambassador_id'] for r in rows], [AMB])
+
+
+class MonthlyReviewRouteTests(AmbassadorTestBase):
+    """The two endpoints that show the list, end to end through the route.
+
+    Neither had a route test before, so a wrong argument count or a mistake in
+    the actor wiring would only have surfaced in production — which is how this
+    page timed out in the first place.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.db.rpcs['hg_ambassador_insights'] = lambda _a: {'ambassadors': [
+            _insight_row(AMB, CAMPUS_A, 'Ada', signups=4, orders=3)]}
+
+    def _get(self, view):
+        with patch.object(routes, 'get_db', return_value=self.db):
+            with self.app.test_request_context('/?month=' + MONTH):
+                return inspect.unwrap(view)()
+
+    def test_review_list_route_returns_the_scoped_page(self):
+        self.ctx()
+        self.seed_ambassador()
+        body, code = self._get(routes.staff_list_reviews)
+        self.assertEqual(code, 200)
+        self.assertEqual(body.json['month'], MONTH)
+        self.assertEqual([r['ambassador_id'] for r in body.json['reviews']], [AMB])
+        self.assertEqual(body.json['reviews'][0]['metrics_source'], 'live')
+
+    def test_review_list_route_does_not_write(self):
+        self.ctx()
+        self.seed_ambassador()
+        before = set(self.db.written_tables)
+        self._get(routes.staff_list_reviews)
+        self.assertEqual(set(self.db.written_tables), before)
+
+    def test_scores_route_reads_the_same_page_and_still_ranks(self):
+        self.ctx()
+        self.seed_ambassador()
+        body, code = self._get(routes.staff_scores)
+        self.assertEqual(code, 200)
+        rows = body.json['scores']
+        self.assertEqual(len(rows), 1)
+        self.assertIn('score', rows[0])
+        self.assertIn('level', rows[0])

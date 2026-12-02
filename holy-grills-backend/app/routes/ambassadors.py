@@ -288,7 +288,7 @@ def staff_update_assignment(assignment_id):
 def staff_list_reviews():
     month = svc.parse_month(request.args.get("month"))
     rows = svc.list_monthly_reviews(
-        get_db(), month, _staff_scope(), _is_super())
+        get_db(), month, _staff_scope(), _is_super(), g.user_id)
     return jsonify({"reviews": rows, "month": month}), 200
 
 
@@ -301,7 +301,7 @@ def staff_scores():
     anything by itself, because a grant is money and money is an explicit act.
     """
     month = svc.parse_month(request.args.get("month"))
-    rows = svc.list_monthly_reviews(get_db(), month, _staff_scope(), _is_super())
+    rows = svc.list_monthly_reviews(get_db(), month, _staff_scope(), _is_super(), g.user_id)
     scored = []
     for row in rows:
         performance = row.get("performance") or {}
