@@ -267,6 +267,7 @@ def test_outstanding_rewards_come_from_the_source_tables():
         def eq(self, *a, **k): return self
         def gt(self, *a, **k): return self
         def gte(self, *a, **k): return self
+        def or_(self, *a, **k): return self
         def order(self, *a, **k): return self
         def limit(self, *a, **k): return self
         def execute(self): return self.target
@@ -412,10 +413,10 @@ def _approve(cash_amount, category='hp', body=None, rpc=None):
     class _Query:
         def select(self, *a, **k): return self
         def eq(self, *a, **k): return self
-        def maybe_single(self): return self
+        def single(self): return self
         def execute(self):
             row = {'id': 'p1', 'category': category, 'cash_amount': cash_amount}
-            return type('R', (), {'data': row})()
+            return row
 
     calls = []
     app = Flask(__name__)
@@ -428,7 +429,8 @@ def _approve(cash_amount, category='hp', body=None, rpc=None):
 
     with app.test_request_context(method='POST', json=body or {}), \
             patch.object(admin_routes, 'get_db', return_value=_Db()), \
-            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True):
+            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True), \
+            patch.object(admin_routes.g, 'user_role', 'super_admin', create=True):
         _, status = admin_routes.team_reward_approve.__wrapped__(
             '33333333-3333-4333-8333-333333333333')
     return status, calls
@@ -469,8 +471,8 @@ def test_the_database_guard_against_the_wrong_path_is_a_clean_conflict():
     class _Query:
         def select(self, *a, **k): return self
         def eq(self, *a, **k): return self
-        def maybe_single(self): return self
-        def execute(self): return type('R', (), {'data': {'category': 'hp', 'cash_amount': 0}})()
+        def single(self): return self
+        def execute(self): return {'category': 'hp', 'cash_amount': 0}
 
     class _Db:
         def table(self, name): return _Query()
@@ -480,7 +482,8 @@ def test_the_database_guard_against_the_wrong_path_is_a_clean_conflict():
     app = Flask(__name__)
     with app.test_request_context(method='POST', json={}), \
             patch.object(admin_routes, 'get_db', return_value=_Db()), \
-            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True):
+            patch.object(admin_routes.g, 'user_id', 'actor-1', create=True), \
+            patch.object(admin_routes.g, 'user_role', 'super_admin', create=True):
         payload, status = admin_routes.team_reward_approve.__wrapped__(
             '33333333-3333-4333-8333-333333333333')
     assert status == 409

@@ -23,8 +23,11 @@ person who approved them.
 A ledger failure never breaks a checkout: the database triggers warn and get out
 of the way, and nothing here is called from the order path.
 """
+from datetime import datetime, timezone
+import math
 from flask import current_app
 
+from app.messages import MSG
 from app.db import get_db
 from app.services.tier_service import (  # noqa: F401  (re-exported for callers)
     DEFAULT_TIER_PERKS,
@@ -80,8 +83,10 @@ def record_manual(db, actor_id: str, *, category: str, recipient_id: str,
         amount = float(amount or 0)
         hp = int(hp or 0)
         quantity = float(quantity or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise LedgerError("Reward amounts must be numbers.")
+    if not all(math.isfinite(v) for v in (amount, hp, quantity)):
+        raise LedgerError(MSG.REWARD_AMOUNTS_FINITE)
     if min(amount, hp, quantity) < 0:
         raise LedgerError("Reward amounts cannot be negative.")
     if basis == "actual" and hp > 0 and amount <= 0:
@@ -129,14 +134,19 @@ def outstanding(db, campus_id: str = None, limit: int = 100) -> list[dict]:
     a credit with credits_remaining > 0 and a future expiry.
     """
     rows = []
+    now = datetime.now(timezone.utc).isoformat()
     try:
-        discounts = (db.table("ambassador_meal_discounts")
-                     .select("id,code,ambassador_id,max_meal_value,uses_remaining,expires_at,status")
-                     .eq("status", "active").gt("uses_remaining", 0)
-                     .gte("expires_at", "now()").execute()) or []
+        fields = "id,code,ambassador_id,max_meal_value,uses_remaining,expires_at,status"
+        if campus_id:
+            fields += ",owner:profiles!ambassador_id!inner(campus_id)"
+        query = db.table("ambassador_meal_discounts").select(fields).eq("status", "active").gt("uses_remaining", 0)
+        query = query.or_(f"expires_at.is.null,expires_at.gt.{now}")
+        if campus_id:
+            query = query.eq("owner.campus_id", campus_id)
+        discounts = query.execute() or []
     except Exception:
         logger.warning("outstanding meal discounts unavailable", exc_info=True)
-        discounts = []
+        raise LedgerError(MSG.REWARD_REPORT_UNAVAILABLE, status=503)
     for d in discounts:
         rows.append({
             "kind": "meal_discount", "reference_id": d.get("id"),
@@ -148,14 +158,27 @@ def outstanding(db, campus_id: str = None, limit: int = 100) -> list[dict]:
         })
 
     try:
-        credits = (db.table("free_side_credits")
-                   .select("id,user_id,credits_remaining,source,expires_at,campus_id")
-                   .gt("credits_remaining", 0).gte("expires_at", "now()").execute()) or []
+        fields = "id,user_id,credits_remaining,source,expires_at,campus_id"
+        def credit_query():
+            return (db.table("free_side_credits").select(fields)
+                    .gt("credits_remaining", 0)
+                    .or_(f"expires_at.is.null,expires_at.gt.{now}"))
+        if campus_id:
+            # Explicit grant campus wins; legacy unscoped grants follow their
+            # owner. Separate queries avoid cross-relation OR expressions.
+            credits = credit_query().eq("campus_id", campus_id).execute() or []
+            legacy = (db.table("free_side_credits")
+                      .select(fields + ",owner:profiles!user_id!inner(campus_id)")
+                      .gt("credits_remaining", 0)
+                      .or_(f"expires_at.is.null,expires_at.gt.{now}")
+                      .is_("campus_id", "null").eq("owner.campus_id", campus_id)
+                      .execute()) or []
+            credits += legacy
+        else:
+            credits = credit_query().execute() or []
     except Exception:
         logger.warning("outstanding free side credits unavailable", exc_info=True)
-        credits = []
-    if campus_id:
-        credits = [c for c in credits if c.get("campus_id") in (None, campus_id)]
+        raise LedgerError(MSG.REWARD_REPORT_UNAVAILABLE, status=503)
     for c in credits:
         rows.append({
             "kind": "free_side", "reference_id": c.get("id"),
@@ -171,27 +194,30 @@ def outstanding(db, campus_id: str = None, limit: int = 100) -> list[dict]:
     return rows[:limit]
 
 
-def pending_ingredient_costs(db, limit: int = 200) -> list[dict]:
+def pending_ingredient_costs(db, limit: int = 200, campus_id: str = None) -> list[dict]:
     """Free sides with no ingredient cost. Shown as a gap on the admin screen.
 
     Until these are filled in, the free-side cost report understates real cost —
     which is exactly why it is reported rather than defaulted to zero.
     """
     try:
-        rows = (db.table("free_side_items")
-                .select("id,name,campus_id,is_active,ingredient_cost")
-                .order("name").execute()) or []
+        query = db.table("free_side_items").select("id,name,campus_id,is_active,ingredient_cost")
+        if campus_id:
+            query = query.or_(f"campus_id.eq.{campus_id},campus_id.is.null")
+        rows = query.order("name").execute() or []
     except Exception:
         logger.warning("free side catalogue unavailable", exc_info=True)
-        return []
+        raise LedgerError(MSG.REWARD_REPORT_UNAVAILABLE, status=503)
     return [r for r in rows if r.get("ingredient_cost") in (None, "")][:limit]
 
 
 def ledger_entries(db, month: str = None, category: str = None,
-                   recipient_id: str = None, limit: int = 200) -> list[dict]:
+                   recipient_id: str = None, limit: int = 200, campus_id: str = None) -> list[dict]:
     """The rows themselves, newest first, for a downloadable trail."""
     try:
         q = db.table("hg_reward_expenditure").select("*")
+        if campus_id:
+            q = q.eq("campus_id", campus_id)
         if month:
             q = q.eq("month", month)
         if category:
@@ -203,4 +229,4 @@ def ledger_entries(db, month: str = None, category: str = None,
     except Exception:
         logger.warning("reward ledger entries unavailable (has section 7 been applied?)",
                        exc_info=True)
-        return []
+        raise LedgerError(MSG.REWARD_REPORT_UNAVAILABLE, status=503)
