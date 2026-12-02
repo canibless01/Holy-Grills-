@@ -54,6 +54,9 @@ export default function AdminRewards() {
   const canDecide = ['admin', 'super_admin'].includes(user?.role);
   const [month, setMonth] = useState(thisMonth());
   const [tab, setTab] = useState('month');
+  // The provenance list is evidence, not the report: three rows answer "where
+  // did this come from", and everything after that is scroll for its own sake.
+  const [allEntries, setAllEntries] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [levels, setLevels] = useState<Record<string, string>>({});
@@ -201,6 +204,8 @@ export default function AdminRewards() {
   const outstanding = ledger?.outstanding || [];
   const uncosted = ledger?.uncosted_items || [];
   const entries = ledger?.entries || [];
+  const PREVIEW_ROWS = 3;
+  const shownEntries = allEntries ? entries.slice(0, 100) : entries.slice(0, PREVIEW_ROWS);
   const pending = queue.filter(r => r.status === 'proposed');
   const decided = queue.filter(r => r.status !== 'proposed');
   const rows = view?.ambassadors || [];
@@ -276,7 +281,7 @@ export default function AdminRewards() {
               { label: 'Awaiting a decision', value: pending.length,
                 sub: 'Team proposals not yet approved', icon: ShieldCheck, iconClass: 'text-accent-foreground', iconBg: 'bg-accent/25' },
             ].map((m, i) => (
-              <motion.div key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              <motion.div key={m.label} className="h-full" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04, duration: 0.3 }}>
                 <StatTile {...m} />
               </motion.div>
@@ -401,8 +406,8 @@ export default function AdminRewards() {
                         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
                           {Number(row.hp_amount) > 0 && <span className="font-bold tabular-nums">{row.hp_amount} HP</span>}
                           {Number(row.free_side_credits) > 0 && <span className="text-muted-foreground tabular-nums">{row.free_side_credits} credit(s)</span>}
-                          {Number(row.meal_value) > 0 && <span className="text-muted-foreground tabular-nums">{formatNaira(row.meal_value)} meal</span>}
-                          {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums">{formatNaira(row.cash_amount)} cash</span>}
+                          {Number(row.meal_value) > 0 && <span className="text-muted-foreground tabular-nums whitespace-nowrap">{formatNaira(row.meal_value)} meal</span>}
+                          {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums whitespace-nowrap">{formatNaira(row.cash_amount)} cash</span>}
                         </div>
                         {Number(row.cash_amount) > 0 && row.status === 'approved' && (
                           <p className="mt-1 text-[10px] text-muted-foreground">
@@ -469,7 +474,7 @@ export default function AdminRewards() {
               { label: 'Not yet priced', value: uncosted.length, sub: 'Free sides with no ingredient cost entered.',
                 icon: AlertCircle, iconClass: 'text-destructive', iconBg: 'bg-destructive/10' },
             ].map((m, i) => (
-              <motion.div key={m.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+              <motion.div key={m.label} className="h-full" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04, duration: 0.3 }}>
                 <StatTile {...m} />
               </motion.div>
@@ -483,15 +488,15 @@ export default function AdminRewards() {
             <div className="space-y-1.5 text-sm max-w-md">
               <div className="flex justify-between gap-4 border-b border-border/60 py-1.5">
                 <span className="text-muted-foreground text-xs font-bold">Issued</span>
-                <span className="tabular-nums">{naira2(issuedNaira)}</span>
+                <span className="tabular-nums whitespace-nowrap">{naira2(issuedNaira)}</span>
               </div>
               <div className="flex justify-between gap-4 border-b border-border/60 py-1.5">
                 <span className="text-muted-foreground text-xs font-bold">− Still owed</span>
-                <span className="tabular-nums">{naira2(owedNaira)}</span>
+                <span className="tabular-nums whitespace-nowrap">{naira2(owedNaira)}</span>
               </div>
               <div className="flex justify-between gap-4 py-1.5">
                 <span className="text-xs font-extrabold text-foreground">= Redeemed</span>
-                <span className="tabular-nums font-extrabold text-foreground">{naira2(spentNaira)}</span>
+                <span className="tabular-nums whitespace-nowrap font-extrabold text-foreground">{naira2(spentNaira)}</span>
               </div>
             </div>
           </Card>
@@ -516,9 +521,9 @@ export default function AdminRewards() {
                     return (
                       <tr key={key} className="border-b border-border/60 last:border-0">
                         <td className="py-2.5 pr-3 font-bold capitalize text-foreground">{key.replace(/_/g, ' ')}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums text-muted-foreground">{formatNaira(c.committed_naira)}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums">{formatNaira(c.actual_naira)}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums">
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{formatNaira(c.committed_naira)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{formatNaira(c.actual_naira)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
                           {Number(c.committed_naira || 0) - Number(c.actual_naira || 0) > 0
                             ? formatNaira(Number(c.committed_naira || 0) - Number(c.actual_naira || 0))
                             : <span className="text-muted-foreground">—</span>}
@@ -558,7 +563,7 @@ export default function AdminRewards() {
                           <span className="font-bold text-sm min-w-0 break-words">{it.name}</span>
                           {it.ingredient_cost == null
                             ? <Pill tone="red">not costed</Pill>
-                            : <span className="tabular-nums text-xs shrink-0 font-bold">{formatNaira(it.ingredient_cost)}</span>}
+                            : <span className="tabular-nums whitespace-nowrap text-xs shrink-0 font-bold">{formatNaira(it.ingredient_cost)}</span>}
                         </div>
                         <div className="mt-2 flex items-center gap-2">
                           <input type="number" min="0" step="0.01" inputMode="decimal"
@@ -593,7 +598,8 @@ export default function AdminRewards() {
                           <tr key={it.id} className="border-b border-border/60 last:border-0">
                             <td className="py-2.5 pr-3 font-bold text-foreground">{it.name}</td>
                             <td className="py-2.5 pr-3 text-right tabular-nums">
-                              {it.ingredient_cost == null ? <Pill tone="red">not costed</Pill> : formatNaira(it.ingredient_cost)}
+                              {it.ingredient_cost == null ? <Pill tone="red">not costed</Pill>
+                                : <span className="tabular-nums whitespace-nowrap">{formatNaira(it.ingredient_cost)}</span>}
                             </td>
                             <td className="py-2.5">
                               <div className="flex items-center justify-end gap-2">
@@ -626,18 +632,25 @@ export default function AdminRewards() {
           {/* ── Provenance ────────────────────────────────────────────── */}
           <Card className="p-5">
             <SectionTitle icon={Receipt} title="Where each cost came from"
-              sub="Every line names its origin, the record behind it and the basis it was priced on." />
+              sub="Every line names its origin, the record behind it and the basis it was priced on."
+              right={entries.length > PREVIEW_ROWS ? (
+                <button onClick={() => setAllEntries(v => !v)}
+                  aria-expanded={allEntries}
+                  className="rounded-full border border-border px-3 py-1.5 text-[11px] font-extrabold text-muted-foreground hover:text-foreground active:scale-95 transition shrink-0">
+                  {allEntries ? 'Show less' : `See all ${entries.length}`}
+                </button>
+              ) : null} />
             {entries.length === 0 ? (
               <EmptyState icon={Receipt} title={`No ledger rows for ${month}`}
                 body="Rows appear as rewards are issued and redeemed." />
             ) : (
               <>
                 <div className="space-y-2 md:hidden">
-                  {entries.slice(0, 40).map((e: any) => (
+                  {(allEntries ? entries.slice(0, 40) : shownEntries).map((e: any) => (
                     <div key={e.id} className="rounded-xl border border-border/70 p-3">
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-bold text-sm capitalize break-words">{String(e.category || '').replace(/_/g, ' ')}</span>
-                        <span className="tabular-nums text-xs font-bold shrink-0">{formatNaira(e.amount_naira)}</span>
+                        <span className="tabular-nums whitespace-nowrap text-xs font-bold shrink-0">{formatNaira(e.amount_naira)}</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-muted-foreground break-words">
                         {e.origin || '—'} · {e.basis || '—'}{e.reference_table ? ` · ${e.reference_table}` : ''}
@@ -657,7 +670,7 @@ export default function AdminRewards() {
                       </tr>
                     </thead>
                     <tbody>
-                      {entries.slice(0, 100).map((e: any) => (
+                      {shownEntries.map((e: any) => (
                         <tr key={e.id} className="border-b border-border/60 last:border-0">
                           <td className="py-2 pr-3 capitalize font-bold text-foreground">{String(e.category || '').replace(/_/g, ' ')}</td>
                           <td className="py-2 pr-3 text-muted-foreground">{e.origin || '—'}</td>
@@ -665,7 +678,7 @@ export default function AdminRewards() {
                           <td className="py-2 pr-3 text-[11px] text-muted-foreground">
                             {e.reference_table ? `${e.reference_table}${e.reference_id ? ' · ' + String(e.reference_id).slice(0, 8) : ''}` : '—'}
                           </td>
-                          <td className="py-2 text-right tabular-nums">{formatNaira(e.amount_naira)}</td>
+                          <td className="py-2 text-right tabular-nums whitespace-nowrap">{formatNaira(e.amount_naira)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -695,7 +708,7 @@ export default function AdminRewards() {
                     {outstanding.slice(0, 12).map((o: any) => (
                       <li key={`${o.kind}-${o.reference_id}`} className="flex justify-between gap-3 border-b border-border/50 py-1 last:border-0 text-[11px]">
                         <span className="capitalize text-muted-foreground break-words">{o.kind.replace(/_/g, ' ')} · {o.label || '—'}</span>
-                        <span className="tabular-nums shrink-0">{o.units} unit(s){Number(o.committed_naira) > 0 && ` · ${formatNaira(o.committed_naira)}`}</span>
+                        <span className="tabular-nums whitespace-nowrap shrink-0">{o.units} unit(s){Number(o.committed_naira) > 0 && ` · ${formatNaira(o.committed_naira)}`}</span>
                       </li>
                     ))}
                   </ul>
