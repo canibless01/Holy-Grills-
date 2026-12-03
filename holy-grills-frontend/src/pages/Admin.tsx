@@ -6,6 +6,7 @@ import { ShieldAlert, LogOut } from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import BrandLogo from '@/components/BrandLogo';
 import AdminLayout from '@/components/admin/AdminLayout';
+const AdminSiteActivity = lazy(() => import('@/components/admin/AdminSiteActivity'));
 const AdminDashboard = lazy(() => import('@/components/admin/AdminDashboard'));
 const AdminAnalytics = lazy(() => import('@/components/admin/AdminAnalytics'));
 const AdminDeliveryCosts = lazy(() => import('@/components/admin/AdminDeliveryCosts'));
@@ -158,6 +159,7 @@ export default function Admin({ communityWorkspace = false }: { communityWorkspa
   const renderSection = () => {
     switch (active) {
       case 'dashboard': return <AdminDashboard />;
+      case 'activity': return <AdminSiteActivity />;
       case 'analytics': return <AdminAnalytics />;
       case 'economics': return <AdminEconomics />;
       case 'deliverycosts': return <AdminDeliveryCosts />;

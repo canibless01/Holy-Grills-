@@ -1,3 +1,5 @@
+import EngagementInsights from './EngagementInsights';
+import EcosystemReports from './EcosystemReports';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
@@ -178,6 +180,9 @@ export default function AdminDashboard() {
           </motion.div>
         ))}
       </div>
+
+      {initialPending.has('users') ? <Skeleton className="h-48" /> : !users ? <div role="alert" className="rounded-2xl border border-destructive/30 bg-card p-4 text-sm">{unavailable} <button onClick={load} className="text-primary font-bold underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button></div> : <EngagementInsights data={users} compact />}
+      <EcosystemReports />
 
       {/* 30d sales summary */}
       <Card className="p-5">

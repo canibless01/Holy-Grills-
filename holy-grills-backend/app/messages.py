@@ -4839,6 +4839,32 @@ class MSG:
     FE_WALLET_GRANT_CONFIRM                 = "Credit wallet"
     FE_WALLET_STILL_AVAILABLE               = "still available"
 
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_SITE_ACTIVITY                        = "Site activity"
+    FE_ACTIVITY_SCOPE                       = "Visits, student activity and the journey to payment. Dates use Lagos time and the selected campus."
+    FE_ACTIVITY_FROM                        = "From date"
+    FE_ACTIVITY_TO                          = "To date"
+    FE_ACTIVITY_LAST_DAYS                   = "Last {days} days"
+    FE_ACTIVITY_LOADING                     = "Loading site activity…"
+    FE_REPORTS_ECOSYSTEM                    = "Explore the ecosystem"
+    FE_REPORTS_HELP                         = "Open a report for the figures behind each part of Holy Grills. The selected campus follows you."
+    FE_ACTIVITY_SIGNUPS                     = "New student accounts"
+    FE_ACTIVITY_EYEBROW                     = "Community pulse"
+    FE_ACTIVITY_OPEN                        = "View activity report"
+    FE_ACTIVITY_OVERVIEW_PERIOD             = "Last 30 days · open the report for page rankings, daily activity and observed drop-off."
+    FE_ACTIVITY_JOURNEY                     = "From browsing to payment"
+    FE_ACTIVITY_BEFORE_CHECKOUT             = "Did not reach checkout after menu"
+    FE_ACTIVITY_BEFORE_PAYMENT              = "No linked payment observed after checkout"
+    FE_ACTIVITY_DROPOFF_BASIS               = "These are observations within this period, not confirmed abandoned carts or reasons for leaving. One visitor can use several devices."
+    FE_ACTIVITY_PAGES                       = "Pages people visited"
+    FE_ACTIVITY_PAGE                        = "Page"
+    FE_ACTIVITY_NO_PAGES                    = "No consented page visits recorded in this period."
+    FE_ACTIVITY_DAILY                       = "Daily activity breakdown"
+    FE_SITE_ACTIVITY_DESC                   = "Visits, pages & drop-off"
+
 # Short alias
     # Rewards interaction eligibility and retries.
     PWA_BONUS_REQUIREMENTS = "Install the app and enable push alerts before claiming your bonus."

@@ -1,0 +1,34 @@
+# Admin reporting coverage — 3 December 2026
+
+Reviewed current main `5e31978` before making these additions. This is a reporting/navigation change, not a change to customer tracking, order creation or rewards issuance.
+
+## What was missing
+
+The existing `/analytics/users` response already includes consented visitors, page views, page rankings, daily activity, sign-ups, streak outcomes and an ordered visitor/payment funnel. A small `EngagementInsights` panel appeared deep inside Analytics → Customers & Engagement, but it omitted page rankings and stage-to-stage loss. Dashboard fetched that response already, but did not show its traffic fields.
+
+## Current entry points
+
+| Area | Where to find it | Figures and limits |
+|---|---|---|
+| Overview | Dashboard | Existing orders, delivery, sales and HP figures; new last-30-day activity summary; links to ecosystem reports. The summary reuses the existing user-analytics read. |
+| Traffic and activity | Site activity | Date/campus-scoped active students, consented visitors, page views, new accounts, page rankings, daily counts, recorded streak outcomes and observed funnel losses. Reads independently of sales/cohort reports. |
+| Wallet and automatic funding | Wallet & Funding | Balances, funding, active plans, projections and internal reward-credit circulation. Paid funding remains separate from internal grants. |
+| Ambassador and team rewards | Rewards & Performance | Packages, score outcomes, pending team proposals, wallet settlement, reward commitments and actual costs. |
+| Ambassador contribution | Ambassadors; Ambassador reviews | Referral sign-ups, paid orders, review decisions and recognition rewards. |
+| Delivery subsidy | Delivery Costs | Delivery fees collected, entered rider costs, trips and cushion balance. |
+| HP source balances | Analytics → Customers & Engagement → HP balances by source | Current active/pending balances and reconciliation; awards and spending use the date range. |
+| Other sales/operations | Analytics | Sales, retention, referrals, gifts, order flow, delivery locations and other existing specialized views. |
+| Operational email | Existing daily/weekly reports | Uses the same engagement-summary data family. Website reports allow a custom date range; emails use their own report periods, so counts only match for equal periods and campus scopes. |
+
+## Interpretation and access
+
+- Page events are recorded only after analytics consent; this is not a count of all people who opened the site. Devices can have separate visitor identifiers.
+- The funnel is ordered menu → checkout → payment linked to an account within the selected period. Unlinked guest payments cannot complete that measured funnel. A stage difference is an observed gap, not proof of abandoned payment or a reason for leaving.
+- Exact exit pages, dwell time and reasons for departure are not collected by this implementation; do not label those as measured data. Historical traffic before tracking is unavailable.
+- Activity reports remain financial-admin-only. Existing backend actor and campus checks are retained. Community-manager access is not expanded.
+- Dates use Lagos calendar days. Unknown or failed data is not rendered as a confirmed zero. Campus changes remount the section so older requests cannot replace a new campus's view.
+- No schema migration, new tracking event, customer campaign or retained production test data is introduced.
+
+## Verification
+
+Frontend type/lint and production build; browser checks at mobile/desktop widths, real navigation from Overview, date filters, error/retry, confirmed zero activity, super-admin campus changes and community-manager exclusion. Existing engagement/reporting backend tests remain in scope. Browser API transport is mocked; this does not claim real visitor-device acceptance or delivery of provider notifications.
