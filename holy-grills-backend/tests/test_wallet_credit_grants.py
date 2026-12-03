@@ -74,3 +74,33 @@ def test_reason_is_required_and_bounded(monkeypatch,reason):
 def test_unknown_or_changed_reward_intents_are_conflicts():
  assert wallet_credit_grants.database_error(Exception('wallet_reward_intent_conflict'))[1]==409
  assert wallet_credit_grants.database_error(Exception('wallet_reward_terms_changed'))[1]==409
+
+
+def recognition_client(monkeypatch, role):
+ from app.routes import ambassadors
+ client,db=setup(monkeypatch,role)
+ monkeypatch.setattr(ambassadors,'get_db',lambda:db)
+ app=Flask('recognition-boundary')
+ app.register_blueprint(ambassadors.ambassadors_bp,url_prefix='/api/ambassadors')
+ return app.test_client(),db
+
+
+@pytest.mark.parametrize('role',['admin','community_manager','student','team_member'])
+def test_only_super_admin_can_change_global_recognition_wallet_defaults(monkeypatch,role):
+ client,db=recognition_client(monkeypatch,role)
+ response=client.put('/api/ambassadors/staff/recognition-types/outstanding/wallet',json={'wallet_credit':25},headers={'Authorization':'Bearer fixture'})
+ assert response.status_code==403
+ db.rpc.assert_not_called()
+
+
+def test_stale_global_default_returns_conflict_not_server_error(monkeypatch):
+ from app.db import SupabaseError
+ client,db=recognition_client(monkeypatch,'super_admin')
+ db.rpc.side_effect=SupabaseError('wallet_reward_terms_changed')
+ response=client.put('/api/ambassadors/staff/recognition-types/outstanding/wallet',json={'wallet_credit':25,'expected_updated_at':'2026-12-01T12:00:00Z'},headers={'Authorization':'Bearer fixture'})
+ assert response.status_code==409
+ assert db.rpc.call_args.args[1]['p_actor']==ACTOR
+
+
+def test_another_winner_for_the_same_recognition_is_a_conflict():
+ assert wallet_credit_grants.database_error(Exception('duplicate key uq_amb_recognition_month'))[1]==409

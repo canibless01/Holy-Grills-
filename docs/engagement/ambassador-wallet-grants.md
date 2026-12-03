@@ -37,7 +37,7 @@ Wallet grants cannot be voided merely by changing their grant status: that would
 
 ## Automated acceptance
 
-- Full backend suite: **2,504 passed** with fake credentials and an external-network guard.
+- Full backend suite: **2,504 passed**, plus six additional recognition-boundary checks, with fake credentials and an external-network guard.
 - Real isolated PostgreSQL: atomic grant/replay, fractional-kobo rejection, role/campus checks, actual same-campus transfer RPC/replay and foreign-recipient rejection, anonymous gift source preservation, food and event spending, partial/full refunds, cash-refund separation, monthly issuance/regrade behavior, package inheritance/stale-write checks, ledger reconciliation, private grants and super-admin exclusion.
 - Concurrent PostgreSQL sessions: identical intents, distinct competing intents, 16 simultaneous spends, and a forced failure after crediting but before notification capture. Each recovery conserves the balance and returns one committed grant. Disposable databases are dropped after these tests.
 - Eight browser cases: mobile/desktop package editor, lost-response retry, stale-edit protection, manual wallet grant without expiry, source-aware financial display, general user grants with lost-response retry, team settlement and recognition approval. Browser transport is mocked; it cannot issue production grants.
@@ -56,3 +56,9 @@ No real customer credit, Paystack charge, campaign, email or device push was sen
 - **Admin → Ambassador reviews → Recognition reward**: Best Creative and Outstanding Contribution can issue HP and wallet together, with atomic retry protection. Super admins can edit wallet defaults for future awards. Defaults initially remain zero; an adjusted individual award needs a reason. Previously issued awards cannot acquire extra wallet credit on replay. The existing one-winner-per-award/month rule is preserved.
 
 General, team and recognition grants use the same private source ledger as monthly ambassador perks. Reports break current circulation down by source. Origin, liability, wallet transaction and durable balance-change notification are committed together. Source `internal` does not inflate paid funding or earn top-up HP. Concurrent same-intent grants, team approvals, recognition awards, interrupted writes, and a cash-versus-wallet settlement race passed in disposable PostgreSQL databases. No retained production fixtures or real grant test were used.
+
+## Applied database and release checks
+
+The ambassador schema, approved budget activation, general/team/recognition extension, and proposal-identity follow-up migrations are applied to Test Two. Read-only post-migration checks confirm all four new financial RPCs are SECURITY INVOKER, executable by service_role, and unavailable to anon/authenticated. No wallet balances moved during migration. Security advisor findings are unchanged from the pre-migration baseline; this is not a claim that unrelated legacy advisories are resolved.
+
+A team wallet payout preserves the original cash proposal identity and attaches the wallet receipt. Re-preparing that member/month cannot recreate the claim. The queue displays the wallet receipt, hides cash handover actions, and cannot settle it again. Tests cover the real unique key/upsert pattern and the post-approval browser state.

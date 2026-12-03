@@ -12,7 +12,7 @@ with sync_playwright() as p:
   ctx=browser.new_context(viewport={'width':width,'height':1000})
   ctx.add_init_script(f"localStorage.setItem('hg_access_token','controlled');localStorage.setItem('hg_user_role','admin');localStorage.setItem('hg_campus_id','{A}');localStorage.setItem('hg_user_campus_id','{A}');localStorage.setItem('hg_admin_campus_id','{A}');localStorage.setItem('hg_cookie_consent',JSON.stringify({{essential:true,analytics:false,date:new Date().toISOString()}}));")
   packages=[{'id':'global-'+grade,'campus_id':None,'level':grade,'hp_amount':100,'free_sides':1,'meal_discount':1000,'wallet_credit':0,'validity_days':60,'is_active':True,'updated_at':'2026-12-01T12:00:00Z'} for grade in LEVELS]
-  writes=[];errors=[]
+  writes=[];errors=[];team_state={'settled':False}
   metrics={'issued_all_time':100,'in_circulation':75,'net_spent':25,'transferred':60,'issued_period':100}
   def api(route):
    req=route.request;path=urlparse(req.url).path;data={}
@@ -38,8 +38,8 @@ with sync_playwright() as p:
     if len(writes)==1:route.fulfill(status=503,json={'error':'Controlled lost response'});return
     data={'grant':{'id':U}}
    elif path.endswith('/admin/users'):data=[{'id':U,'full_name':'Fixture recipient','email':'fixture@example.invalid','role':'student','campus_id':A,'is_active':True}]
-   elif path.endswith('/admin/team-rewards'):data={'proposals':[{'id':U,'profile_id':U,'name':'Fixture member','category':'cash','cash_amount':125.01,'status':'proposed'}] if case=='team_wallet' else []}
-   elif path.endswith('/admin/team-rewards/'+U+'/approve'):writes.append(req.post_data_json);data={'proposal':{'id':U}}
+   elif path.endswith('/admin/team-rewards'):data={'proposals':[{'id':U,'profile_id':U,'name':'Fixture member','category':'cash','cash_amount':125.01,'status':'approved' if team_state['settled'] else 'proposed','wallet_grant_id':U if team_state['settled'] else None}] if case=='team_wallet' else []}
+   elif path.endswith('/admin/team-rewards/'+U+'/approve'):writes.append(req.post_data_json);team_state['settled']=True;data={'proposal':{'id':U}}
    elif path.endswith('/ambassadors/staff/recognition-types'):data={'types':[{'code':'outstanding','label':'Outstanding Contribution','default_hp':500,'default_wallet_credit':25,'updated_at':'2026-12-01T12:00:00Z'}],'can_edit_defaults':False}
    elif path.endswith('/recognition') and req.method=='POST':writes.append(req.post_data_json);data={'recognition':{'id':U}}
    elif '/admin/users/' in path:data={'transactions':[],'orders':[]}
@@ -71,6 +71,9 @@ with sync_playwright() as p:
    d.get_by_label('Reason for this credit',exact=True).fill('Weekly contribution')
    d.get_by_role('button',name=re.compile('Credit wallet')).click();expect(d).not_to_be_visible()
    assert len(writes)==1 and writes[0]['payout_method']=='wallet' and writes[0]['expected_amount']==125.01
+   expect(page.get_by_text('Credited to wallet — no cash handover is due.',exact=True)).to_be_visible()
+   expect(page.get_by_role('button',name='Mark paid',exact=True)).to_have_count(0)
+   expect(page.get_by_role('button',name='Pay to wallet',exact=True)).to_have_count(0)
   elif case=='recognition':
    page.get_by_role('button',name='Recognition reward',exact=True).click();d=page.get_by_role('dialog')
    expect(d.get_by_label('Wallet credit',exact=True)).to_have_value('25')
