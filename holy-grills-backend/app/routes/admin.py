@@ -3323,7 +3323,7 @@ def operations_emails(mail_id=None):
 @admin_bp.route('/rewards/ledger', methods=['GET'])
 @require_role('admin')
 def reward_ledger_report():
-    from app.services import reward_ledger
+    from app.services import reward_ledger, ambassador_wallet_rewards
     try:
         campus = resolve_scoped_campus_id(as_campus_id(request.args.get('campus_id')))
         return jsonify({
@@ -3334,6 +3334,7 @@ def reward_ledger_report():
                 get_db(), request.args.get('month'), request.args.get('category'),
                 request.args.get('recipient_id'), as_int(request.args.get('limit') or 200, minimum=1, maximum=500), campus_id=campus),
             'hp_rate': reward_ledger.hp_rate(get_db()),
+            'wallet_credit': ambassador_wallet_rewards.report(get_db(), campus, request.args.get('month')),
         }), 200
     except reward_ledger.LedgerError as exc:
         return jsonify({'error': str(exc)}), exc.status

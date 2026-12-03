@@ -1127,7 +1127,7 @@ class MigrationContractTests(unittest.TestCase):
                  if r.endpoint.startswith('ambassadors.')]
         # 33 since the monthly views landed: the monthly reporting tab and the
         # generated/sent monthly WhatsApp report.
-        self.assertEqual(len(rules), 33)
+        self.assertEqual(len(rules), 35)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)

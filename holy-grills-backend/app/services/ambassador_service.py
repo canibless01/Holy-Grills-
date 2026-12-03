@@ -25,13 +25,15 @@ from app.messages import MSG
 from app.utils.logger import get_logger
 from app.utils.settings import setting_or_config
 from app.utils.validators import validate_uuid
+from app.utils.tz import today_wat
 
 logger = get_logger(__name__)
 
 AMBASSADOR_TABLE = "ambassadors"
 LINK_PLACEHOLDERS = ("{{link}}", "{link}", "{{LINK}}")
 ASSIGNMENT_STATUSES = ("pending", "seen", "shared")
-GRANT_CATEGORIES = ("hp", "free_side", "meal_discount")
+MILESTONE_CATEGORIES = ("hp", "free_side", "meal_discount")
+GRANT_CATEGORIES = (*MILESTONE_CATEGORIES, "wallet_credit")
 MILESTONE_METRICS = ("orders", "signups", "shares")
 
 
@@ -52,7 +54,7 @@ class DuplicateGrant(AmbassadorError):
 # Month helpers (UTC programme months, YYYY-MM)
 # ---------------------------------------------------------------------------
 def current_month() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m")
+    return today_wat().strftime("%Y-%m")
 
 
 def parse_month(month: str | None) -> str:
@@ -1444,12 +1446,17 @@ def issue_grant(db, actor: dict, *, ambassador_id: str, category: str, amount: f
         "issued_by": actor["id"],
     }
 
-    if not Decimal(str(amount)).is_finite() or amount > 1000000 or (category == 'meal_discount' and Decimal(str(amount)).quantize(Decimal('0.01')) != Decimal(str(amount))) or (category in ('hp','free_side') and amount != int(amount)) or (category == 'free_side' and amount > 20):
+    if not Decimal(str(amount)).is_finite() or amount > 1000000 or (category in ('meal_discount', 'wallet_credit') and Decimal(str(amount)).quantize(Decimal('0.01')) != Decimal(str(amount))) or (category in ('hp','free_side') and amount != int(amount)) or (category == 'free_side' and amount > 20):
         raise AmbassadorError(MSG.AMBASSADOR_GRANT_AMOUNT_INVALID)
-    key, fallback = grant_validity_defaults(category)
-    default_days = setting_or_config(
-        db, key, fallback, minimum=1, maximum=365) if validity_days is None else None
-    validity_days = _grant_integer(validity_days, default_days, 365)
+    if category == 'wallet_credit':
+        if uses_count != 1:
+            raise AmbassadorError(MSG.AMBASSADOR_GRANT_TERMS_INVALID)
+        validity_days = None  # Ordinary wallet balance does not expire.
+    else:
+        key, fallback = grant_validity_defaults(category)
+        default_days = setting_or_config(
+            db, key, fallback, minimum=1, maximum=365) if validity_days is None else None
+        validity_days = _grant_integer(validity_days, default_days, 365)
     # Include all terms, so an intentional later override is distinct while a
     # retry of the same operation resolves the committed receipt.
     idem = str(uuid.uuid5(_GRANT_NS, '|'.join(map(str, (idem, reason, validity_days, uses_count, source, milestone_claim_id)))))
@@ -1574,6 +1581,7 @@ def ambassador_dashboard(db, user_id: str, frontend_url: str, *, verified_metric
         "lifetime": lifetime,
         "month_activity": {**activity, **month_metrics},
         "milestones": milestones,
+        "perks": db.rpc("hg_ambassador_my_perks", {"p_user": user_id, "p_month": month}),
         "meal_discounts": discounts,
         "meal_discount_redemptions": redemptions,
         "referral_hp_earned": referral_hp,

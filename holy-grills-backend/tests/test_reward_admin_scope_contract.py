@@ -32,7 +32,11 @@ def fixture(monkeypatch,*,role='admin',proposal_campus=CAMPUS,category='cash',mi
     db._session.get=Mock(side_effect=get)
     patch_response=Mock(status_code=200,content=b'[]',headers={});patch_response.json.return_value=[{'id':PROPOSAL}]
     db._session.patch=Mock(return_value=patch_response)
-    db.rpc=Mock(return_value={'paid':True})
+    def rpc(name, params=None):
+        if name=='hg_wallet_reward_report':
+            return dict(issued_all_time=0,issued_period=0,in_circulation=0,net_spent=0,transferred=0)
+        return {'paid':True}
+    db.rpc=Mock(side_effect=rpc)
     monkeypatch.setattr(admin,'get_db',lambda:db)
     monkeypatch.setattr('app.middleware.auth.get_db',lambda:db)
     app=Flask(__name__);app.register_blueprint(admin.admin_bp,url_prefix='/api/admin')

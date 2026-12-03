@@ -1,0 +1,50 @@
+# Ambassador wallet credit — implementation and acceptance
+
+Implemented on 3 December 2026 from main `c1b4cd1`. Meal discounts remain available. No historical prices, orders, balances or grants are rewritten.
+
+## Perks and budgets
+
+Wallet credit is an optional component of the existing monthly grade package, alongside HP, free sides and meal discount. The score remains 30/40/30; this work does not introduce extra scoring metrics. Campus-specific packages override global defaults. The editor shows inherited packages, supports campus overrides and protects against stale saves. All figures are stored in the database, editable in admin; no new environment variables are needed.
+
+The schema migration adds wallet amounts with a **zero default**, preserving the operator's existing package amounts. The following is a recommendation awaiting the owner's budget choice, not an activated payout policy:
+
+| Grade | HP | Free sides | Meal discount | Wallet credit |
+|---|---:|---:|---:|---:|
+| Starter | 250 | 1 | ₦500 | ₦0 |
+| Active | 500 | 2 | ₦1,000 | ₦0 |
+| Strong Impact | 1,000 | 2 | ₦1,000 | ₦500 |
+| Exceptional | 1,500 | 3 | ₦1,250 | ₦750 |
+
+Combined meal/wallet face value stays at ₦500/₦1,000/₦1,500/₦2,000. Expected realized cost may increase: transferable, non-expiring wallet credit is a stronger liability than an unused meal voucher. HP and side quantities are unchanged. Do not call this split cost-neutral.
+
+A monthly package already started under the old policy cannot acquire an extra wallet component on a regrade. Newly started packages use the configured values, and each component keeps its original grant receipt. Changing a rule does not rewrite an issued reward.
+
+## Money flow
+
+Manual grants use the existing ambassador reward endpoint with `reward_type: wallet_credit`. Only financial admins may issue them; actor, active ambassador and campus are checked again inside the atomic database function. The chosen amount must be positive, at most ₦1,000,000 and precise to a kobo. A wallet grant has one use and no expiry. It credits the existing wallet, including its ordinary spending and same-campus transfer capabilities; it creates no separate cash-out feature.
+
+The grant, wallet transaction, source record, liability entry and notification intent commit together. Stable intent IDs and per-month/category/source duplicate guards prevent accidental repeat grants. Wallet credit is recorded with provider `internal` and reference type `ambassador_wallet_grant`; it never passes through paid-top-up reward processing and cannot mint top-up HP. Existing Paystack funding and commerce functions are preserved.
+
+## Source accounting
+
+Three backend-only tables hold reward origins, current holder positions and movements. Rewards are consumed first, FIFO, under the existing wallet locks. Internal transfers move the original reward source instead of issuing new credit. Refunds restore at most the reward-funded part of the original purchase; additional card/cash refunds stay ordinary wallet value.
+
+The reward ledger records unspent value as commitment and redeemed value as actual expenditure. Refunds reverse that expenditure and restore the commitment. Transfers are not a redemption or new funding. A deferred invariant checks that attributed reward value cannot exceed the holder's wallet balance.
+
+Admin Rewards & Performance and Wallet & Funding show issued credit, current circulation, net redemption and transfer volume. Wallet exports and existing daily/weekly operational emails include the new figures. Super-admin test grants are excluded from ecosystem reward metrics. Private source tables and financial reports are unavailable to anon/authenticated clients; the ambassador's own payload contains perks and their own wallet figures, never internal HP cost rates.
+
+Wallet grants cannot be voided merely by changing their grant status: that would hide the record without recovering transferred/spent money. A separate recovery policy would be needed for that operation. Direct SQL balance edits, bulk deletion and historical-data reconstruction are outside this acceptance; use the normal financial APIs.
+
+## Automated acceptance
+
+- Full backend suite: **2,483 passed** with fake credentials and an external-network guard.
+- Real isolated PostgreSQL: atomic grant/replay, fractional-kobo rejection, role/campus checks, actual same-campus transfer RPC/replay and foreign-recipient rejection, anonymous gift source preservation, food and event spending, partial/full refunds, cash-refund separation, monthly issuance/regrade behavior, package inheritance/stale-write checks, ledger reconciliation, private grants and super-admin exclusion.
+- Concurrent PostgreSQL sessions: identical intents, distinct competing intents, 16 simultaneous spends, and a forced failure after crediting but before notification capture. Each recovery conserves the balance and returns one committed grant. Disposable databases are dropped after these tests.
+- Five browser cases: mobile/desktop package editor, lost-response retry, stale-edit protection, manual wallet grant without expiry, and source-aware financial display. Browser transport is mocked; it cannot issue production grants.
+- Frontend type/lint, production build and native contract checks are recorded separately in the work logs. Source fingerprints refuse to overwrite concurrent edits to shared database functions.
+
+Tests: `holy-grills-backend/tests/sql/ambassador_wallet_rewards_rollback.sql`, `holy-grills-backend/tests/run_wallet_reward_concurrency.py`, `holy-grills-backend/tests/test_ambassador_wallet_rewards.py`, and `holy-grills-frontend/scripts/test-wallet-rewards-browser.py`.
+
+## Provider/device acceptance
+
+No real customer credit, Paystack charge, campaign, email or device push was sent for this acceptance. SQL notification intent, deduplication and `/wallet` destination were verified locally; actual OneSignal receipt remains a provider/device check. An existing APK can spend the resulting normal wallet balance, but new bundled screens require a subsequent Android release. This work does not publish an APK.

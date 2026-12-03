@@ -77,7 +77,7 @@ def _milestone_values(data, partial=False):
         elif key == "metric":
             if value not in svc.MILESTONE_METRICS: raise ValueError()
         elif key == "reward_type":
-            if value not in svc.GRANT_CATEGORIES: raise ValueError()
+            if value not in svc.MILESTONE_CATEGORIES: raise ValueError()
         else:
             from decimal import Decimal, InvalidOperation
             try: number = Decimal(str(value))
@@ -712,3 +712,27 @@ def staff_monthly_view():
     except (TypeError, ValueError):
         return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
     return jsonify(monthly_view(get_db(), g.user_id, _staff_scope(), month)), 200
+
+
+@ambassadors_bp.route('/staff/packages', methods=['GET'])
+@require_role('admin')
+def staff_reward_packages():
+    from app.services import ambassador_wallet_rewards
+    return jsonify(ambassador_wallet_rewards.packages(get_db(), _staff_scope())), 200
+
+
+@ambassadors_bp.route('/staff/packages/<level>', methods=['PUT'])
+@require_role('admin')
+def staff_save_reward_package(level):
+    from app.services import ambassador_wallet_rewards
+    from app.utils.admin_helpers import as_instant
+    data = _body()
+    if data is None:
+        return jsonify({'error': MSG.INVALID_INPUT}), 400
+    try:
+        scope = _staff_scope()
+        expected = as_instant(data.get('expected_updated_at')) if data.get('expected_updated_at') else None
+        result = ambassador_wallet_rewards.save_package(get_db(), g.user_id, scope, level, data.get('values'), expected)
+    except (TypeError, ValueError):
+        return jsonify({'error': MSG.AMBASSADOR_PACKAGE_INVALID}), 400
+    return jsonify({'package': result}), 200

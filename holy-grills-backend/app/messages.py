@@ -17,6 +17,11 @@ Rules for editing this file:
 """
 
 class MSG:
+    AMBASSADOR_PACKAGE_CHANGED = "This package changed while you were editing. Reload it before saving again."
+    AMBASSADOR_PACKAGE_INVALID = "Check the reward amounts, quantities and validity before saving."
+    AMBASSADOR_MONTHLY_WALLET = "₦{amount} in wallet credit — yours to spend or share."
+    OPERATIONS_WALLET_REWARD_TOTAL = "Ambassador wallet credit: ₦{issued:,.2f} issued in this period; ₦{spent:,.2f} redeemed net; ₦{remaining:,.2f} still circulating."
+    OPERATIONS_WALLET_REWARD_UNAVAILABLE = "Ambassador wallet-credit figures are temporarily unavailable."
     FE_TEAM_HELP_WHAT_IS_THIS = "What is this page?"
     FE_TEAM_HELP_SHOW = "Show"
     FE_TEAM_HELP_HIDE = "Hide"
@@ -4759,6 +4764,57 @@ class MSG:
     FE_TEAM_TICK_TODAY_DONE                 = "Today is done."
     FE_TEAM_TICK_CATCH_UP                   = "you can still record the last {n} day(s)"
     FE_TEAM_TICK_PROOF                      = "{n} screenshot(s) needed this week"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_AMB_PERKS_TITLE                      = "Your monthly perks"
+    FE_AMB_VIEW_WALLET                      = "View wallet"
+    FE_AMB_PERKS_NOTE                       = "Your verified monthly grade decides your package. Wallet credit gives you more ways to enjoy Holy Grills."
+    FE_AMB_SIDES                            = "Free sides"
+    FE_AMB_WALLET_CREDIT                    = "Wallet credit"
+    FE_AMB_WALLET_TERMS                     = "Wallet credit does not expire. It can be spent or transferred under the normal wallet rules; it is not a paid top-up and earns no top-up HP."
+    FE_AMB_DISCOUNT_VALIDITY                = "Side and meal reward validity (days)"
+    FE_AMB_PACKAGES_UNAVAILABLE             = "Reward packages could not be loaded. Please retry."
+    FE_AMB_PACKAGE_SAVED                    = "Future reward package updated"
+    FE_AMB_PACKAGES_TITLE                   = "Monthly reward packages"
+    FE_AMB_PACKAGES_NOTE                    = "Set each grade’s perks. Changes apply to future grants; rewards already issued stay unchanged."
+    FE_AMB_PACKAGE_CAMPUS                   = "Campus packages override the global default."
+    FE_AMB_PACKAGE_GLOBAL                   = "Global defaults apply wherever a campus has no override."
+    FE_AMB_RETRY                            = "Retry"
+    FE_AMB_LOADING_PACKAGES                 = "Loading reward packages…"
+    FE_AMB_EDIT_PACKAGE                     = "Edit package"
+    FE_AMB_INHERITED                        = "Inherited default"
+    FE_AMB_CONFIGURED                       = "Configured package"
+    FE_AMB_MEAL_WALLET_BUDGET               = "Meal + wallet face value"
+    FE_AMB_PACKAGE_ENABLED                  = "Enable this package"
+    FE_AMB_SAVE_PACKAGE                     = "Save future package"
+    FE_AMB_WALLET_ISSUED                    = "Reward credit issued · all time"
+    FE_AMB_WALLET_CIRCULATING               = "Reward credit still circulating"
+    FE_AMB_WALLET_SPENT                     = "Reward credit redeemed · net"
+    FE_AMB_WALLET_TRANSFERRED               = "Reward credit transferred · volume"
+    FE_AMB_WALLET_REPORT                    = "Ambassador wallet rewards"
+    FE_AMB_WALLET_REPORT_NOTE               = "Internal reward value, separate from paid funding. Transfers keep the same source and do not issue new credit. Super-admin test funds are excluded."
+    FE_AMB_WALLET_ALLOCATION                = "Reward credit is spent first, oldest first. Refunds restore the reward-funded portion. Figures above are lifetime values; circulation is the current unspent balance."
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_AMB_WALLET_AMOUNT                    = "Wallet amount (₦)"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_AMB_RELOAD_PACKAGE                   = "Reload package before editing again"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_AMB_WALLET_REPORT_UNAVAILABLE        = "Wallet reward figures are unavailable. Please refresh the report."
 
 # Short alias
     # Rewards interaction eligibility and retries.
