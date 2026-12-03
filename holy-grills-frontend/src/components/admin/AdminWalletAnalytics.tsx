@@ -8,6 +8,7 @@ import { liveApi } from '@/lib/liveApi';
 import { formatWalletMoney } from '@/lib/hgUtils';
 import { watDateKey } from '@/lib/watCalendar';
 import { csvCell } from '@/lib/csvCell';
+import WalletRewardMetrics from './WalletRewardMetrics';
 import { Card, Skeleton, StatTile } from './ui/AdminKit';
 
 const money = (value: number) => formatWalletMoney(value);
@@ -76,6 +77,9 @@ function WalletFundingWorkspace({ campus }) {
     rows.push(['Snapshot', 'Outstanding customer wallet credit', report.balances.outstanding, report.balances.funded_accounts, report.as_of]);
     rows.push(['Period', `${report.period.from_date} through ${report.period.to_date} (WAT)`, '', '', report.as_of]);
     rows.push(['Scope', report.campus_id || 'All campuses', '', '', report.as_of]);
+    if (report.reward_credit) for (const [metric, value] of Object.entries(report.reward_credit)) {
+      if (typeof value === 'number') rows.push(['Reward credit · lifetime', metric, value, '', report.as_of]);
+    }
     for (const [metric, value] of Object.entries(report.activity)) {
       const isCount = metric === 'automatic_contributions' || metric === 'adjustments';
       rows.push(['Selected period', metric, isCount ? '' : value, isCount ? value : '', report.as_of]);
@@ -119,6 +123,7 @@ function WalletFundingWorkspace({ campus }) {
         <StatTile icon={Repeat2} label="Active funding plans" value={count(states.active)} sub={`${count(report.projection.eligible_plans)} eligible for projection`} />
         <StatTile icon={ArrowDownLeft} label="Confirmed funding" value={<span className="break-all tabular-nums">{money(report.activity.funding_received)}</span>} sub="Selected dates · manual + automatic" />
       </div>
+      <WalletRewardMetrics value={report.reward_credit} />
       <Card className="p-4 text-xs leading-relaxed text-muted-foreground">Wallet credit is available for customers to spend. It includes refunds and other credits, so it is different from sales revenue or cash in the bank. Balances are current; funding activity uses the selected dates.</Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-4 p-4 sm:p-5"><div><h3 className="font-heading font-bold">Automatic funding</h3><p className="mt-1 text-xs text-muted-foreground">{dayLabel(report.period.from_date)} – {dayLabel(report.period.to_date)}</p></div>

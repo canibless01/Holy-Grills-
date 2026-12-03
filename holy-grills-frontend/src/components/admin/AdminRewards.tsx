@@ -4,12 +4,15 @@ import {
   Coins, Gift, TrendingUp, AlertCircle, Check, X, Loader2,
   RefreshCw, ShieldCheck, Flame, Wallet, Receipt, CircleDollarSign,
 } from 'lucide-react';
+import { watDateKey } from '@/lib/watCalendar';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
-import { formatNaira } from '@/lib/hgUtils';
+import { formatNaira, formatWalletMoney } from '@/lib/hgUtils';
 import {
   Card, Skeleton, EmptyState, SectionTitle, StatTile, Segmented, Pill, body,
 } from './ui/AdminKit';
+import AmbassadorRewardPackages from './AmbassadorRewardPackages';
+import WalletRewardMetrics from './WalletRewardMetrics';
 import { toast } from '@/components/ui/use-toast';
 
 /**
@@ -39,14 +42,7 @@ const TONE: Record<string, 'flame' | 'green' | 'blue' | 'amber' | 'outline'> = {
   none: 'outline',
 };
 
-const PACKAGE_LINE: Record<string, string> = {
-  starter: '250 HP · 1 side · ₦500 meal',
-  active: '500 HP · 2 sides · ₦1,000 meal',
-  strong_impact: '1,000 HP · 2 sides · ₦1,500 meal',
-  exceptional: '1,500 HP · 3 sides · ₦2,000 meal',
-};
-
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => watDateKey().slice(0, 7);
 const naira2 = (v: any) => '₦' + Number(v || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AdminRewards() {
@@ -269,6 +265,7 @@ export default function AdminRewards() {
         </>
       ) : tab === 'month' ? (
         <>
+          {canDecide && <AmbassadorRewardPackages onSaved={() => { void load(); }} />}
           {/* ── The month at a glance ─────────────────────────────────── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
@@ -442,23 +439,6 @@ export default function AdminRewards() {
             )}
           </Card>
 
-          {/* ── What a grade is worth ──────────────────────────────────── */}
-          <Card className="p-5">
-            <SectionTitle icon={Coins} title="What a grade is worth"
-              sub="Set in the settings rulebook, so amounts change without a deploy. Nobody types a value per person." />
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {Object.entries(PACKAGE_LINE).map(([lv, line]) => (
-                <div key={lv} className="rounded-xl bg-secondary/60 p-3">
-                  <Pill tone={TONE[lv] || 'outline'}>{label(lv)}</Pill>
-                  <p className="mt-1.5 text-[11px] font-semibold text-foreground/80 tabular-nums">{line}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-[11px] text-muted-foreground">
-              A grade of <span className="font-bold text-foreground">{label('none')}</span> (0–19) records the score and
-              issues no package. An admin may still grant appreciation by hand, with a reason.
-            </p>
-          </Card>
         </>
       ) : (
         <>
@@ -516,16 +496,17 @@ export default function AdminRewards() {
                   </tr>
                 </thead>
                 <tbody>
-                  {['hp', 'free_side', 'meal_discount', 'cash'].map(key => {
+                  {['hp', 'free_side', 'meal_discount', 'wallet_credit', 'cash'].map(key => {
                     const c = categories[key] || {};
+                    const money = key === 'wallet_credit' ? formatWalletMoney : formatNaira;
                     return (
                       <tr key={key} className="border-b border-border/60 last:border-0">
                         <td className="py-2.5 pr-3 font-bold capitalize text-foreground">{key.replace(/_/g, ' ')}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{formatNaira(c.committed_naira)}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{formatNaira(c.actual_naira)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{money(c.committed_naira)}</td>
+                        <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{money(c.actual_naira)}</td>
                         <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
                           {Number(c.committed_naira || 0) - Number(c.actual_naira || 0) > 0
-                            ? formatNaira(Number(c.committed_naira || 0) - Number(c.actual_naira || 0))
+                            ? money(Number(c.committed_naira || 0) - Number(c.actual_naira || 0))
                             : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="py-2.5 text-right tabular-nums">
@@ -544,6 +525,8 @@ export default function AdminRewards() {
               Cash is paid by hand and never converts into HP, meal discounts or side credits.
             </p>
           </Card>
+
+          <WalletRewardMetrics value={ledger?.wallet_credit} />
 
           {/* ── Ingredient costs ──────────────────────────────────────── */}
           <Card className="p-5">

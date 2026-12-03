@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, X, Gift, Loader2, ChevronDown, ChevronUp, MessageCircle, Video, ClipboardCheck } from 'lucide-react';
+import { watDateKey } from '@/lib/watCalendar';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { Card, Field, TextInput, Modal, Pill } from './AdminShared';
@@ -9,7 +10,7 @@ import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
 import { MonthlyReportModal } from './MonthlyReportModal';
 
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => watDateKey().slice(0, 7);
 
 export default function AdminAmbassadorReviews() {
   const { user } = useHolyGrill();
@@ -310,6 +311,7 @@ function Metric({ label, value }: { label: string; value: any }) {
 const GRANT_TYPES = [
   { value: 'hp', label: msg('FE_ADMIN_AMBASSADOR_GRANT_HP', 'Holy Points (HP)') },
   { value: 'free_side', label: msg('FE_ADMIN_AMBASSADOR_GRANT_FREE_SIDE', 'Free side credits') },
+  { value: 'wallet_credit', label: msg('FE_AMB_WALLET_CREDIT', 'Wallet credit') },
   { value: 'meal_discount', label: msg('FE_ADMIN_AMBASSADOR_GRANT_MEAL', 'Meal discount') },
 ];
 
@@ -330,7 +332,7 @@ function GrantModal({ review, month, onClose, onSaved }: { review: any; month: s
         ambassador_id: review.ambassador_id,
         reward_type: form.reward_type,
         amount: Number(form.amount),
-        validity_days: Number(form.validity_days),
+        validity_days: form.reward_type === 'wallet_credit' ? null : Number(form.validity_days),
         uses_count: form.reward_type === 'meal_discount' ? Number(form.uses_count) : 1,
         reason: form.reason,
         month,
@@ -351,7 +353,7 @@ function GrantModal({ review, month, onClose, onSaved }: { review: any; month: s
     <Modal open onClose={onClose} title={msg('FE_ADMIN_AMBASSADOR_GRANT_TITLE', 'Issue programme reward')}>
       <form className="space-y-3" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <Field label={msg('FE_ADMIN_AMBASSADOR_GRANT_TYPE', 'Reward type')}>
-          <select value={form.reward_type} onChange={(e) => set('reward_type', e.target.value)}
+          <select value={form.reward_type} onChange={(e) => { set('reward_type', e.target.value); if (e.target.value === 'wallet_credit') set('amount', ''); }}
             className="w-full mt-1 p-2.5 rounded-xl border border-border text-sm">
             {GRANT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
@@ -359,13 +361,14 @@ function GrantModal({ review, month, onClose, onSaved }: { review: any; month: s
         <div className="grid grid-cols-2 gap-3">
           <Field label={form.reward_type === 'meal_discount'
             ? msg('FE_ADMIN_AMBASSADOR_MEAL_MAX_VALUE', 'Maximum meal value (₦)')
-            : msg('FE_ADMIN_AMBASSADOR_GRANT_AMOUNT', 'Amount / quantity')}>
-            <TextInput type="number" required min={form.reward_type === 'meal_discount' ? 0.01 : 1} max={form.reward_type === 'free_side' ? 20 : 1000000} step={form.reward_type === 'meal_discount' ? 0.01 : 1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />
+            : form.reward_type === 'wallet_credit' ? msg('FE_AMB_WALLET_AMOUNT', 'Wallet amount (₦)') : msg('FE_ADMIN_AMBASSADOR_GRANT_AMOUNT', 'Amount / quantity')}>
+            <TextInput type="number" required min={['meal_discount', 'wallet_credit'].includes(form.reward_type) ? 0.01 : 1} max={form.reward_type === 'free_side' ? 20 : 1000000} step={['meal_discount', 'wallet_credit'].includes(form.reward_type) ? 0.01 : 1} value={form.amount} onChange={(e) => set('amount', e.target.value)} />
           </Field>
-          <Field label={msg('FE_ADMIN_AMBASSADOR_GRANT_VALIDITY', 'Validity (days)')}>
+          {form.reward_type !== 'wallet_credit' && <Field label={msg('FE_ADMIN_AMBASSADOR_GRANT_VALIDITY', 'Validity (days)')}>
             <TextInput type="number" required min={1} max={365} step={1} value={form.validity_days} onChange={(e) => set('validity_days', e.target.value)} />
-          </Field>
+          </Field>}
         </div>
+        {form.reward_type === 'wallet_credit' && <p className="rounded-xl bg-primary/10 p-3 text-xs text-primary">{msg('FE_AMB_WALLET_TERMS', 'Wallet credit does not expire. It can be spent or transferred under the normal wallet rules; it is not a paid top-up and earns no top-up HP.')}</p>}
         {form.reward_type === 'meal_discount' && (
           <Field label={msg('FE_ADMIN_AMBASSADOR_GRANT_USES', 'Number of uses')}>
             <TextInput type="number" required min={1} max={100} step={1} value={form.uses_count} onChange={(e) => set('uses_count', e.target.value)} />

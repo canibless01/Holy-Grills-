@@ -1615,6 +1615,8 @@ const ambassadors = {
   // --- Monthly grades (reward engine part 9) ---
   // A grade belongs to a month. There is no "current" grade to hold or release:
   // the old permanent tier ladder and its lifetime milestones were withdrawn.
+  async rewardPackages() { return apiClient.get('/ambassadors/staff/packages'); },
+  async saveRewardPackage(level: string, body: any) { return apiClient.put(`/ambassadors/staff/packages/${level}`, body); },
   async listLevels() { return apiClient.get('/ambassadors/staff/levels'); },
   // Overrides one month's grade, with a reason. Judgment is allowed; silence is not.
   async setMonthlyLevel(ambassadorId: string, body: { month: string; level: string; note: string }) {

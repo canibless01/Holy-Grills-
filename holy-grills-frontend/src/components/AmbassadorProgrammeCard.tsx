@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, Check, Globe2, Gift, TrendingUp } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { formatNaira } from '@/lib/hgUtils';
+import AmbassadorPerks from './AmbassadorPerks';
 import { msg } from '@/lib/messages';
 
 /**
@@ -67,6 +68,8 @@ export default function AmbassadorProgrammeCard() {
           <span><b>{month.shared_count ?? 0}</b> <span className="text-muted-foreground">shares · {month.completion_rate ?? 0}%</span></span>
         </div>
       </div>
+
+      <AmbassadorPerks value={data.perks} />
 
       {Array.isArray(data.milestones) && data.milestones.some((m: any) => m.reached) && (
         <div className="space-y-1">
