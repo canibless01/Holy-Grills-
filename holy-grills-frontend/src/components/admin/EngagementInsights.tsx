@@ -12,7 +12,7 @@ export default function EngagementInsights({ data, compact = false }: { data: an
   const stages = [
     { label: msg('FE_ENGAGEMENT_MENU', 'Menu visitors'), value: funnel?.menu_visitors },
     { label: msg('FE_ENGAGEMENT_CHECKOUT', 'Checkout after menu'), value: funnel?.checkout_after_menu },
-    { label: msg('FE_ENGAGEMENT_PAID', 'Paid linked accounts'), value: funnel?.paid_linked_accounts },
+    { label: msg('FE_ENGAGEMENT_PAID', 'Visitors with a linked payment'), value: funnel?.paid_linked_accounts },
   ];
   const rows = [
     { label: msg('FE_ENGAGEMENT_ACTIVE', 'Active students'), value: value?.active_users, icon: Activity },
