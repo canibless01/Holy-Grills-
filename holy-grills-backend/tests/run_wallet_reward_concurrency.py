@@ -97,8 +97,8 @@ try:
         contenders=[f"SELECT hg_mark_team_cash_paid('{proposal}','{ACTOR}','Cash')",f"SELECT hg_approve_team_wallet('{proposal}','{ACTOR}','Wallet',19)"]
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:outcomes=list(pool.map(lambda statement:tx(statement,check=False),contenders))
         assert sum(result.returncode==0 for result in outcomes)==1,[(r.stdout,r.stderr) for r in outcomes]
-        category=scalar(f"SELECT category FROM hg_team_reward_proposals WHERE id='{proposal}'")
-        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")==('149.00' if category=='wallet_credit' else '130.00')
+        wallet_settled=scalar(f"SELECT wallet_grant_id IS NOT NULL FROM hg_team_reward_proposals WHERE id='{proposal}'")=='t'
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")==('149.00' if wallet_settled else '130.00')
         print(json.dumps({'generic_race':True,'recognition_race':True,'team_race':True,'generic_interruption_recovery':True,'cash_wallet_settlement_race':True}),flush=True)
     print(json.dumps({'same_intent_race':True,'different_intent_duplicate_guard':True,'parallel_spending':True,'interrupted_grant_rollback_and_recovery':True,'topup_hp_unchanged':True,'database_discarded':True}))
 finally:

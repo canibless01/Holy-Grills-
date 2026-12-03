@@ -36,6 +36,15 @@ BEGIN
  r:=hg_approve_team_wallet(proposal,actor,'Fixture team payment',50);
  again:=hg_approve_team_wallet(proposal,actor,'Fixture retry',50);
  IF NOT (again->>'replayed')::boolean OR (SELECT balance FROM wallets WHERE user_id=member)<>50 THEN RAISE EXCEPTION 'team duplicate';END IF;
+ -- Re-preparing the same cash identity cannot recreate or alter a settled claim.
+ INSERT INTO hg_team_reward_proposals(profile_id,campus_id,month,category,cash_amount)
+ VALUES(member,campus,'2099-01','cash',999)
+ ON CONFLICT(profile_id,month,category) DO UPDATE SET cash_amount=EXCLUDED.cash_amount
+ WHERE hg_team_reward_proposals.status='proposed';
+ IF (SELECT count(*) FROM hg_team_reward_proposals WHERE profile_id=member AND month='2099-01' AND category='cash')<>1
+ OR (SELECT cash_amount FROM hg_team_reward_proposals WHERE id=proposal)<>50 THEN RAISE EXCEPTION 'settled claim recreated';END IF;
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(hg_team_reward_queue('2099-01',campus)) x WHERE x->>'id'=proposal::text AND x->>'wallet_grant_id' IS NOT NULL)
+ THEN RAISE EXCEPTION 'wallet receipt missing from queue';END IF;
  bad:=false;BEGIN PERFORM hg_mark_team_cash_paid(proposal,actor,'Must not pay twice');EXCEPTION WHEN OTHERS THEN bad:=SQLERRM='team_wallet_already_credited';END;
  IF NOT bad THEN RAISE EXCEPTION 'wallet then cash allowed';END IF;
  INSERT INTO hg_team_reward_proposals(profile_id,campus_id,month,category,cash_amount) VALUES(member,campus,'2099-02','cash',70) RETURNING id INTO proposal;
