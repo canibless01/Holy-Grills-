@@ -5,7 +5,7 @@ DO $$ DECLARE package record;next_meal numeric;next_wallet numeric;BEGIN
   next_meal:=CASE package.level WHEN 'strong_impact' THEN 1000 ELSE 1250 END;
   next_wallet:=CASE package.level WHEN 'strong_impact' THEN 500 ELSE 750 END;
   IF package.meal_discount=next_meal AND package.wallet_credit=next_wallet THEN CONTINUE;END IF;
-  IF package.wallet_credit<>0 OR package.meal_discount<>CASE package.level WHEN 'strong_impact' THEN 1500 ELSE 2000 END
+  IF package.wallet_credit<>0 OR package.meal_discount<>(CASE package.level WHEN 'strong_impact' THEN 1500 ELSE 2000 END)
    THEN RAISE EXCEPTION 'Package changed before approved wallet budget activation: %',package.level;END IF;
   UPDATE public.ambassador_level_packages SET meal_discount=next_meal,wallet_credit=next_wallet,updated_at=now() WHERE id=package.id;
   INSERT INTO public.admin_audit_logs(actor_role,action,entity_type,entity_id,after_value,before_value)
