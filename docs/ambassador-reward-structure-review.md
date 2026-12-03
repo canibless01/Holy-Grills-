@@ -25,3 +25,7 @@ For team members, use their role-specific weekly targets and evidence, editable 
 ## Implementation boundary
 
 This review does not add a wallet category to the grant schema or activate new payouts. That extension must include atomic issuance, duplicate/concurrency tests, source-aware financial reporting, notifications, campus/role checks and the existing reward editor. It must not be implemented as an untracked manual wallet adjustment.
+
+## 3 December implementation
+
+The wallet grant, monthly package editor and source-aware ledger are implemented in the follow-up described in [ambassador-wallet-grants.md](engagement/ambassador-wallet-grants.md). The budget recommendation remains separate from activation; existing package amounts are preserved until the owner chooses a split.

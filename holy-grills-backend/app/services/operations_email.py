@@ -69,6 +69,8 @@ def render(db, row):
         lines += [f"{label}: {_amount(payload[key]) if key in money else payload[key]}" for key, label in labels]
         from app.services.engagement_reporting import operations_lines
         lines += operations_lines(db, row)
+        from app.services.ambassador_wallet_rewards import operations_lines as wallet_reward_lines
+        lines += wallet_reward_lines(db, row)
         subject = prefix + (' · Daily report' if kind == 'daily_report' else ' · Weekly report')
     elif kind == 'birthday_report':
         subject = prefix + ' · Birthdays in ' + str(payload.get('month') or 'this month')

@@ -120,6 +120,7 @@ def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = No
     hp = int(package.get('hp') or 0)
     sides = int(package.get('free_sides') or 0)
     meal = package.get('meal_discount') or 0
+    wallet_credit = package.get('wallet_credit') or 0
 
     video = exceptional.get('video') or {}
     video_hp = int(video.get('hp') or 0)
@@ -163,6 +164,8 @@ def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = No
             sides=sides, plural='' if sides == 1 else 's'))
     if meal > 0:
         earned.append(MSG.AMBASSADOR_MONTHLY_MEAL.format(meal=_money(meal)))
+    if wallet_credit > 0:
+        earned.append(MSG.AMBASSADOR_MONTHLY_WALLET.format(amount=f'{float(wallet_credit):,.2f}'))
     if video_hp > 0:
         earned.append(MSG.AMBASSADOR_MONTHLY_VIDEO_AWARD.format(
             videos=videos, plural='' if videos == 1 else 's', hp=_num(video_hp)))
