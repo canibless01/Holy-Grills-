@@ -6,7 +6,7 @@ Implemented on 3 December 2026 from main `c1b4cd1`. Meal discounts remain availa
 
 Wallet credit is an optional component of the existing monthly grade package, alongside HP, free sides and meal discount. The score remains 30/40/30; this work does not introduce extra scoring metrics. Campus-specific packages override global defaults. The editor shows inherited packages, supports campus overrides and protects against stale saves. All figures are stored in the database, editable in admin; no new environment variables are needed.
 
-The schema migration adds wallet amounts with a **zero default**, preserving the operator's existing package amounts. The following is a recommendation awaiting the owner's budget choice, not an activated payout policy:
+The schema migration adds wallet amounts with a **zero default**, preserving the operator's existing package amounts. The owner approved the following split, activated on 3 December 2026. Only future eligible packages use it; no issued grants or balances were changed:
 
 | Grade | HP | Free sides | Meal discount | Wallet credit |
 |---|---:|---:|---:|---:|
@@ -37,10 +37,10 @@ Wallet grants cannot be voided merely by changing their grant status: that would
 
 ## Automated acceptance
 
-- Full backend suite: **2,483 passed** with fake credentials and an external-network guard.
+- Full backend suite: **2,504 passed** with fake credentials and an external-network guard.
 - Real isolated PostgreSQL: atomic grant/replay, fractional-kobo rejection, role/campus checks, actual same-campus transfer RPC/replay and foreign-recipient rejection, anonymous gift source preservation, food and event spending, partial/full refunds, cash-refund separation, monthly issuance/regrade behavior, package inheritance/stale-write checks, ledger reconciliation, private grants and super-admin exclusion.
 - Concurrent PostgreSQL sessions: identical intents, distinct competing intents, 16 simultaneous spends, and a forced failure after crediting but before notification capture. Each recovery conserves the balance and returns one committed grant. Disposable databases are dropped after these tests.
-- Five browser cases: mobile/desktop package editor, lost-response retry, stale-edit protection, manual wallet grant without expiry, and source-aware financial display. Browser transport is mocked; it cannot issue production grants.
+- Eight browser cases: mobile/desktop package editor, lost-response retry, stale-edit protection, manual wallet grant without expiry, source-aware financial display, general user grants with lost-response retry, team settlement and recognition approval. Browser transport is mocked; it cannot issue production grants.
 - Frontend type/lint, production build and native contract checks are recorded separately in the work logs. Source fingerprints refuse to overwrite concurrent edits to shared database functions.
 
 Tests: `holy-grills-backend/tests/sql/ambassador_wallet_rewards_rollback.sql`, `holy-grills-backend/tests/run_wallet_reward_concurrency.py`, `holy-grills-backend/tests/test_ambassador_wallet_rewards.py`, and `holy-grills-frontend/scripts/test-wallet-rewards-browser.py`.
@@ -48,3 +48,11 @@ Tests: `holy-grills-backend/tests/sql/ambassador_wallet_rewards_rollback.sql`, `
 ## Provider/device acceptance
 
 No real customer credit, Paystack charge, campaign, email or device push was sent for this acceptance. SQL notification intent, deduplication and `/wallet` destination were verified locally; actual OneSignal receipt remains a provider/device check. An existing APK can spend the resulting normal wallet balance, but new bundled screens require a subsequent Android release. This work does not publish an APK.
+
+## General grants, team settlement and recognition
+
+- **Admin → Users → open a user → Grant wallet credit**: any active user in the financial admin’s campus; super admins can act across campuses. An amount, reason and durable request identity are required.
+- **Admin → Rewards & Performance → Team rewards → Pay to wallet**: the proposal’s cash amount is prefilled and cannot be changed in the payout form. Proposed or approved-but-unpaid cash can be settled into the wallet. An already paid cash reward cannot be converted; a wallet-settled proposal cannot also be marked cash paid. Existing HP/side/meal rewards remain available.
+- **Admin → Ambassador reviews → Recognition reward**: Best Creative and Outstanding Contribution can issue HP and wallet together, with atomic retry protection. Super admins can edit wallet defaults for future awards. Defaults initially remain zero; an adjusted individual award needs a reason. Previously issued awards cannot acquire extra wallet credit on replay. The existing one-winner-per-award/month rule is preserved.
+
+General, team and recognition grants use the same private source ledger as monthly ambassador perks. Reports break current circulation down by source. Origin, liability, wallet transaction and durable balance-change notification are committed together. Source `internal` does not inflate paid funding or earn top-up HP. Concurrent same-intent grants, team approvals, recognition awards, interrupted writes, and a cash-versus-wallet settlement race passed in disposable PostgreSQL databases. No retained production fixtures or real grant test were used.

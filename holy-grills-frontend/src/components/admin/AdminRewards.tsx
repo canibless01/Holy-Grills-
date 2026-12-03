@@ -11,6 +11,8 @@ import { formatNaira, formatWalletMoney } from '@/lib/hgUtils';
 import {
   Card, Skeleton, EmptyState, SectionTitle, StatTile, Segmented, Pill, body,
 } from './ui/AdminKit';
+import WalletGrantModal from './WalletGrantModal';
+import { msg } from '@/lib/messages';
 import AmbassadorRewardPackages from './AmbassadorRewardPackages';
 import WalletRewardMetrics from './WalletRewardMetrics';
 import { toast } from '@/components/ui/use-toast';
@@ -50,6 +52,7 @@ export default function AdminRewards() {
   const canDecide = ['admin', 'super_admin'].includes(user?.role);
   const [month, setMonth] = useState(thisMonth());
   const [tab, setTab] = useState('month');
+  const [walletProposal, setWalletProposal] = useState<any>(null);
   // The provenance list is evidence, not the report: three rows answer "where
   // did this come from", and everything after that is scroll for its own sake.
   const [allEntries, setAllEntries] = useState(false);
@@ -128,7 +131,7 @@ export default function AdminRewards() {
   // or still owed. `cash_paid` comes from the expenditure row, so this is a
   // reading, not a second record that could drift.
   const paidMarker = (row: any) =>
-    row.cash_paid
+    row.category === 'wallet_credit' ? msg('FE_TEAM_WALLET_PAID', 'Credited to wallet — no cash handover is due.') : row.cash_paid
       ? 'Cash recorded as paid — it has left the outstanding total.'
       : 'Cash approved but not yet paid — it is still counted as owed. Mark it paid once it is handed over.';
 
@@ -217,6 +220,7 @@ export default function AdminRewards() {
 
   return (
     <div className="space-y-4">
+      {walletProposal && <WalletGrantModal user={{ id: walletProposal.profile_id, full_name: walletProposal.name }} proposal={walletProposal} onClose={() => setWalletProposal(null)} onDone={() => { void load(); }} />}
       {/* ── Controls ──────────────────────────────────────────────────────
           One card, the way every other section does it: the tab switch and the
           period on the left, the action on the right. Nothing here restates
@@ -393,7 +397,7 @@ export default function AdminRewards() {
                             {row.status}
                           </Pill>
                           {Number(row.cash_amount) > 0 && (
-                            <Pill tone="blue"><Wallet className="w-3 h-3" />cash</Pill>
+                            <Pill tone="blue"><Wallet className="w-3 h-3" />{row.category === 'wallet_credit' ? msg('FE_AMB_WALLET_CREDIT', 'Wallet credit') : 'cash'}</Pill>
                           )}
                         </div>
                         {row.basis && <p className="mt-0.5 text-[11px] text-muted-foreground break-words">{row.basis}</p>}
@@ -404,7 +408,7 @@ export default function AdminRewards() {
                           {Number(row.hp_amount) > 0 && <span className="font-bold tabular-nums">{row.hp_amount} HP</span>}
                           {Number(row.free_side_credits) > 0 && <span className="text-muted-foreground tabular-nums">{row.free_side_credits} credit(s)</span>}
                           {Number(row.meal_value) > 0 && <span className="text-muted-foreground tabular-nums whitespace-nowrap">{formatNaira(row.meal_value)} meal</span>}
-                          {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums whitespace-nowrap">{formatNaira(row.cash_amount)} cash</span>}
+                          {Number(row.cash_amount) > 0 && <span className="font-bold tabular-nums whitespace-nowrap">{formatWalletMoney(row.cash_amount)} {row.category === 'wallet_credit' ? msg('FE_AMB_WALLET_CREDIT', 'Wallet credit') : 'cash'}</span>}
                         </div>
                         {Number(row.cash_amount) > 0 && row.status === 'approved' && (
                           <p className="mt-1 text-[10px] text-muted-foreground">
@@ -414,11 +418,14 @@ export default function AdminRewards() {
                         {row.decision_note && <p className="mt-1 text-[11px] italic text-muted-foreground break-words">“{row.decision_note}”</p>}
                       </div>
                       {row.status === 'approved' && Number(row.cash_amount) > 0
-                        && !row.cash_paid && canDecide && (
+                        && row.category !== 'wallet_credit' && !row.cash_paid && canDecide && (
                         <button onClick={() => settle(row)} disabled={busy === `settle-${row.id}`}
                           className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-primary/40 text-primary text-[11px] font-extrabold hover:bg-primary/5 active:scale-95 transition disabled:opacity-60 shrink-0">
                           {busy === `settle-${row.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wallet className="w-3 h-3" />} Mark paid
                         </button>
+                      )}
+                      {canDecide && row.category === 'cash' && Number(row.cash_amount) > 0 && (row.status === 'proposed' || row.status === 'approved' && !row.cash_paid) && (
+                        <button onClick={() => setWalletProposal(row)} className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary shrink-0">{msg('FE_TEAM_PAY_WALLET', 'Pay to wallet')}</button>
                       )}
                       {row.status === 'proposed' && canDecide && (
                         <div className="flex gap-1.5 shrink-0">

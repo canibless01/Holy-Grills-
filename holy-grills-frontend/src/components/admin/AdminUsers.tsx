@@ -1,3 +1,4 @@
+import WalletGrantModal from './WalletGrantModal';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -384,6 +385,7 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
   const [wallet, setWallet] = useState(null);
   const [orders, setOrders] = useState(null);
   const [grantOpen, setGrantOpen] = useState(false);
+  const [walletGrantOpen, setWalletGrantOpen] = useState(false);
   const [tabLoading, setTabLoading] = useState(true);
   const [tabError, setTabError] = useState(false);
   const tabGeneration = useRef(0);
@@ -482,6 +484,10 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
 
           <button onClick={() => setGrantOpen(true)} className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-full bg-gradient-cta text-white text-sm font-bold active:scale-95 transition shadow-glow">
             <Plus className="w-4 h-4" /> {msg('FE_USER_GRANT_BUTTON', 'Grant HP')}
+          </button>
+
+          <button onClick={() => setWalletGrantOpen(true)} className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-bold active:scale-95 transition">
+            <Wallet className="w-4 h-4" />{msg('FE_WALLET_GRANT_TITLE', 'Grant wallet credit')}
           </button>
 
           {/* Tabs */}
@@ -593,6 +599,7 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
         </div>
       </motion.div>
 
+      {walletGrantOpen && <WalletGrantModal user={user} onClose={() => setWalletGrantOpen(false)} onDone={() => { void loadTab('wallet'); onUserUpdated?.(); }} />}
       {grantOpen && <GrantModal user={user} onClose={() => setGrantOpen(false)} onDone={() => { loadTab('hp'); onUserUpdated?.(); }} />}
     </motion.div>
     </ModalPortal>

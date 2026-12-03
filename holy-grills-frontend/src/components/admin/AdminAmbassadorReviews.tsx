@@ -8,6 +8,7 @@ import { EmptyState } from './ui/AdminKit';
 import StaffPanelSkeleton from '@/components/skeletons/StaffPanelSkeleton';
 import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
+import RecognitionRewardModal from './RecognitionRewardModal';
 import { MonthlyReportModal } from './MonthlyReportModal';
 
 const thisMonth = () => watDateKey().slice(0, 7);
@@ -21,6 +22,7 @@ export default function AdminAmbassadorReviews() {
   const [loadError, setLoadError] = useState(false);
   const [grantFor, setGrantFor] = useState<any | null>(null);
   const [reportFor, setReportFor] = useState<any | null>(null);
+  const [recognitionFor, setRecognitionFor] = useState<any | null>(null);
   const loadVersion = useRef(0);
   const monthRef = useRef(month);
   monthRef.current = month;
@@ -143,9 +145,10 @@ export default function AdminAmbassadorReviews() {
         <ReviewCard key={`${r.ambassador_id}-${r.month}`} review={r}
           isFinancialAdmin={isFinancialAdmin} disabled={actionBusy||loadError}
           onRecommend={recommend} onDecide={decide}
-          onGrant={() => setGrantFor(r)} onReport={() => setReportFor(r)} onVideos={recordVideos} onChanged={load} />
+          onRecognition={() => setRecognitionFor(r)} onGrant={() => setGrantFor(r)} onReport={() => setReportFor(r)} onVideos={recordVideos} onChanged={load} />
       ))}
 
+      {recognitionFor && <RecognitionRewardModal review={recognitionFor} month={month} onClose={() => setRecognitionFor(null)} onDone={() => { void load(); }} />}
       {grantFor && (
         <GrantModal review={grantFor} month={month}
           onClose={() => setGrantFor(null)}
@@ -160,7 +163,7 @@ export default function AdminAmbassadorReviews() {
   );
 }
 
-function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onReport, onVideos, onChanged, disabled=false }: any) {
+function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, onRecognition, onReport, onVideos, onChanged, disabled=false }: any) {
   const [open, setOpen] = useState(false);
   const [grants, setGrants] = useState<any[]>([]);
   const [grantError,setGrantError]=useState(false);const [grantLoading,setGrantLoading]=useState(false);const [grantRetry,setGrantRetry]=useState(0);
@@ -263,6 +266,7 @@ function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, 
               className="px-3 py-1.5 rounded-full border border-destructive/40 text-destructive text-[11px] font-bold whitespace-nowrap disabled:opacity-50">
               {msg('FE_ADMIN_AMBASSADOR_REJECT', 'Reject')}
             </button>
+            <button disabled={disabled} onClick={onRecognition} className="rounded-full border border-primary/30 px-3 py-1.5 text-[11px] font-bold text-primary">{msg('FE_RECOGNITION_TITLE', 'Recognition reward')}</button>
             <button disabled={disabled} onClick={onGrant}
               className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-full bg-primary text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50 sm:ml-auto">
               <Gift className="w-3.5 h-3.5" />Issue reward
