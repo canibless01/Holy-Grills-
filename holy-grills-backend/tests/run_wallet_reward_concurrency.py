@@ -10,6 +10,8 @@ import subprocess
 import uuid
 
 CONTAINER=os.getenv('HG_WALLET_TEST_CONTAINER','hg-wallet-analytics-test')
+TEMPLATE=os.getenv('HG_WALLET_TEST_TEMPLATE','wallet_rewards')
+assert TEMPLATE.startswith('wallet_rewards'), 'Only disposable wallet fixture templates are supported'
 DATABASE='wallet_rewards_parallel_'+uuid.uuid4().hex[:10]
 ACTOR='ca880002-0000-4000-8000-000000000001'
 USER='ca880002-0000-4000-8000-000000000002'
@@ -34,7 +36,7 @@ def parallel(statements):
 def scalar(statement):
     return sql(statement).stdout.strip()
 
-subprocess.run(BASE+['createdb','-U','postgres','-T','wallet_rewards',DATABASE],check=True,capture_output=True)
+subprocess.run(BASE+['createdb','-U','postgres','-T',TEMPLATE,DATABASE],check=True,capture_output=True)
 try:
     sql(f"""INSERT INTO campuses(id,name,slug,is_active) VALUES('{CAMPUS}','Parallel fixture','wallet-parallel',true);
     INSERT INTO profiles(id,email,role,campus_id,is_active) VALUES
@@ -67,6 +69,37 @@ try:
     assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='65.00'
     assert scalar(f"SELECT count(*) FROM hg_internal.wallet_reward_origins WHERE recipient_id='{USER}'")=='3'
     assert scalar(f"SELECT count(*) FROM hp_transactions WHERE user_id='{USER}'")=='0'
+    if os.getenv('HG_WALLET_EXTENDED_ACCEPTANCE')=='1':
+        request=str(uuid.uuid4())
+        generic=f"SELECT hg_issue_wallet_credit('{ACTOR}','{USER}',17,'Generic fixture','{request}')"
+        parallel([generic,generic])
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='82.00'
+        recognition=f"SELECT hg_award_recognition_wallet('{ACTOR}','{USER}','best_creative_1','2099-09',0,10,'Fixture adjustment','Fixture award')"
+        parallel([recognition,recognition])
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='92.00'
+        proposal=scalar(f"INSERT INTO hg_team_reward_proposals(profile_id,campus_id,month,category,cash_amount) VALUES('{USER}','{CAMPUS}','2099-10','cash',15) RETURNING id").splitlines()[0]
+        team=f"SELECT hg_approve_team_wallet('{proposal}','{ACTOR}','Fixture team',15)"
+        parallel([team,team])
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='107.00'
+        sql("""CREATE FUNCTION hg_internal.generic_fixture_interrupt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF NEW.source_type='manual' AND NEW.wallet_transaction_id IS NOT NULL THEN RAISE EXCEPTION 'generic_wallet_interrupted';END IF;RETURN NEW;END $$;
+        CREATE TRIGGER generic_fixture_interrupt BEFORE UPDATE ON hg_internal.wallet_reward_origins FOR EACH ROW EXECUTE FUNCTION hg_internal.generic_fixture_interrupt();""")
+        request=str(uuid.uuid4())
+        generic=f"SELECT hg_issue_wallet_credit('{ACTOR}','{USER}',23,'Interrupted generic','{request}')"
+        failed=tx(generic,check=False)
+        assert failed.returncode and 'generic_wallet_interrupted' in failed.stderr
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='107.00'
+        sql('DROP TRIGGER generic_fixture_interrupt ON hg_internal.wallet_reward_origins;DROP FUNCTION hg_internal.generic_fixture_interrupt();')
+        parallel([generic,generic])
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")=='130.00'
+        proposal=scalar(f"INSERT INTO hg_team_reward_proposals(profile_id,campus_id,month,category,cash_amount) VALUES('{USER}','{CAMPUS}','2099-11','cash',19) RETURNING id").splitlines()[0]
+        tx(f"SELECT hg_approve_team_cash('{proposal}','{ACTOR}','Unpaid',false)")
+        contenders=[f"SELECT hg_mark_team_cash_paid('{proposal}','{ACTOR}','Cash')",f"SELECT hg_approve_team_wallet('{proposal}','{ACTOR}','Wallet',19)"]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:outcomes=list(pool.map(lambda statement:tx(statement,check=False),contenders))
+        assert sum(result.returncode==0 for result in outcomes)==1,[(r.stdout,r.stderr) for r in outcomes]
+        category=scalar(f"SELECT category FROM hg_team_reward_proposals WHERE id='{proposal}'")
+        assert scalar(f"SELECT balance FROM wallets WHERE user_id='{USER}'")==('149.00' if category=='wallet_credit' else '130.00')
+        print(json.dumps({'generic_race':True,'recognition_race':True,'team_race':True,'generic_interruption_recovery':True,'cash_wallet_settlement_race':True}),flush=True)
     print(json.dumps({'same_intent_race':True,'different_intent_duplicate_guard':True,'parallel_spending':True,'interrupted_grant_rollback_and_recovery':True,'topup_hp_unchanged':True,'database_discarded':True}))
 finally:
     subprocess.run(BASE+['dropdb','-U','postgres',DATABASE],check=True,capture_output=True)

@@ -17,11 +17,14 @@ Rules for editing this file:
 """
 
 class MSG:
+    WALLET_REWARD_INVALID = "Enter a valid wallet amount and a reason. Amounts must be precise to a kobo and at most ₦1,000,000."
+    WALLET_REWARD_ALREADY_PROCESSED = "This reward has already been processed or its terms changed. Refresh the record before trying again."
+    WALLET_TEAM_REWARD_REASON = "Team reward · {month}"
     AMBASSADOR_PACKAGE_CHANGED = "This package changed while you were editing. Reload it before saving again."
     AMBASSADOR_PACKAGE_INVALID = "Check the reward amounts, quantities and validity before saving."
     AMBASSADOR_MONTHLY_WALLET = "₦{amount} in wallet credit — yours to spend or share."
-    OPERATIONS_WALLET_REWARD_TOTAL = "Ambassador wallet credit: ₦{issued:,.2f} issued in this period; ₦{spent:,.2f} redeemed net; ₦{remaining:,.2f} still circulating."
-    OPERATIONS_WALLET_REWARD_UNAVAILABLE = "Ambassador wallet-credit figures are temporarily unavailable."
+    OPERATIONS_WALLET_REWARD_TOTAL = "Wallet reward credit: ₦{issued:,.2f} issued in this period; ₦{spent:,.2f} redeemed net; ₦{remaining:,.2f} still circulating."
+    OPERATIONS_WALLET_REWARD_UNAVAILABLE = "Wallet reward-credit figures are temporarily unavailable."
     FE_TEAM_HELP_WHAT_IS_THIS = "What is this page?"
     FE_TEAM_HELP_SHOW = "Show"
     FE_TEAM_HELP_HIDE = "Hide"
@@ -4794,7 +4797,7 @@ class MSG:
     FE_AMB_WALLET_CIRCULATING               = "Reward credit still circulating"
     FE_AMB_WALLET_SPENT                     = "Reward credit redeemed · net"
     FE_AMB_WALLET_TRANSFERRED               = "Reward credit transferred · volume"
-    FE_AMB_WALLET_REPORT                    = "Ambassador wallet rewards"
+    FE_AMB_WALLET_REPORT                    = "Wallet reward credits"
     FE_AMB_WALLET_REPORT_NOTE               = "Internal reward value, separate from paid funding. Transfers keep the same source and do not issue new credit. Super-admin test funds are excluded."
     FE_AMB_WALLET_ALLOCATION                = "Reward credit is spent first, oldest first. Refunds restore the reward-funded portion. Figures above are lifetime values; circulation is the current unspent balance."
 
@@ -4815,6 +4818,26 @@ class MSG:
     # the fallback the UI already shipped; reword it here and the app follows.
 
     FE_AMB_WALLET_REPORT_UNAVAILABLE        = "Wallet reward figures are unavailable. Please refresh the report."
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_RECOGNITION_TITLE                    = "Recognition reward"
+    FE_TEAM_WALLET_PAID                     = "Credited to wallet — no cash handover is due."
+    FE_TEAM_PAY_WALLET                      = "Pay to wallet"
+    FE_WALLET_GRANT_TITLE                   = "Grant wallet credit"
+    FE_RECOGNITION_AWARD                    = "Award"
+    FE_RECOGNITION_SAVE_DEFAULT             = "Save this wallet amount as the award default for all campuses"
+    FE_RECOGNITION_ADJUSTMENT               = "Reason for changing the default"
+    FE_RECOGNITION_NOTE                     = "Review note (optional)"
+    FE_RECOGNITION_TERMS                    = "HP and wallet credit are issued together. Retrying the same award cannot pay twice. Already issued amounts cannot be edited."
+    FE_RECOGNITION_APPROVE                  = "Approve recognition reward"
+    FE_WALLET_GRANT_RECIPIENT               = "Credit this person’s Holy Grills wallet."
+    FE_WALLET_TEAM_PAYOUT_NOTE              = "This settles the proposal’s cash component into their wallet. It does not record a cash handover."
+    FE_WALLET_GRANT_REASON                  = "Reason for this credit"
+    FE_WALLET_GRANT_CONFIRM                 = "Credit wallet"
+    FE_WALLET_STILL_AVAILABLE               = "still available"
 
 # Short alias
     # Rewards interaction eligibility and retries.

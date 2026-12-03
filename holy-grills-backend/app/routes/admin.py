@@ -3473,7 +3473,7 @@ def team_reward_prepare():
 
 
 def _team_reward_proposal(db, proposal_id):
-    row = db.table('hg_team_reward_proposals').select('id,campus_id,category,cash_amount').eq('id', proposal_id).single().execute()
+    row = db.table('hg_team_reward_proposals').select('id,campus_id,category,cash_amount,profile_id,month').eq('id', proposal_id).single().execute()
     if not isinstance(row, dict):
         return None, (jsonify({'error': MSG.RESOURCE_NOT_FOUND}), 404)
     if g.user_role != 'super_admin' and row.get('campus_id') != g.campus_id:
@@ -3506,6 +3506,22 @@ def team_reward_approve(proposal_id):
         proposal, denied = _team_reward_proposal(db, proposal_id)
         if denied:
             return denied
+        if data.get('payout_method') == 'wallet':
+            try:
+                from app.services.wallet_credit_grants import amount
+                expected_amount = amount(data.get('expected_amount'))
+                result = db.rpc('hg_approve_team_wallet', {
+                    'p_proposal': proposal_id, 'p_actor': g.user_id,
+                    'p_note': note.strip() or MSG.WALLET_TEAM_REWARD_REASON.format(month=proposal.get('month') or ''),
+                    'p_expected_amount': expected_amount,
+                })
+            except SupabaseError as error:
+                from app.services.wallet_credit_grants import database_error
+                message, status = database_error(error)
+                return jsonify({'error': message}), status
+            return jsonify({'proposal': result}), 200
+        if data.get('payout_method') not in (None, 'cash'):
+            return jsonify({'error': MSG.INVALID_INPUT}), 400
         is_cash = proposal.get('category') == 'cash' or float(proposal.get('cash_amount') or 0) > 0
         if is_cash:
             result = db.rpc('hg_approve_team_cash', {

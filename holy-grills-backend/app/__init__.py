@@ -81,6 +81,7 @@ def create_app(config_class=Config, *, background=False):
     from app.routes.referrals import referrals_bp
     from app.routes.notifications import notifications_bp, push_bp
     from app.routes.admin import admin_bp
+    from app.routes.admin_wallet_grants import admin_wallet_grants_bp
     from app.routes.kitchen import kitchen_bp, units_bp, stock_bp
     from app.routes.riders import riders_bp
     from app.routes.leaderboard import leaderboard_bp
@@ -223,6 +224,7 @@ def create_app(config_class=Config, *, background=False):
     app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
     app.register_blueprint(push_bp, url_prefix="/api/push")
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
+    app.register_blueprint(admin_wallet_grants_bp, url_prefix="/api/admin")
     app.register_blueprint(kitchen_bp, url_prefix="/api/kitchen")
     app.register_blueprint(units_bp, url_prefix="/api/measurement-units")
     app.register_blueprint(stock_bp, url_prefix="/api/admin/stock-items")
