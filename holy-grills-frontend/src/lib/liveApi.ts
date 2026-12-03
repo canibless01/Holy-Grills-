@@ -738,6 +738,7 @@ const admin = {
     return (r && r.proposals) || [];
   },
   async prepareTeamRewards(body = {}) { return apiClient.post('/admin/team-rewards/prepare', body); },
+  async grantWalletCredit(id, body) { return apiClient.post(`/admin/users/${id}/wallet-grants`, body); },
   async approveTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/approve`, body); },
   async declineTeamReward(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/decline`, body); },
   async markTeamRewardCashPaid(id, body = {}) { return apiClient.post(`/admin/team-rewards/${id}/mark-paid`, body); },
@@ -1639,7 +1640,9 @@ const ambassadors = {
   },
   // Best Creative / Outstanding Contribution. A person picks; the value is
   // prefilled from the settings and may be adjusted, with a reason.
-  async awardRecognition(ambassadorId: string, body: { month: string; recognition: string; hp?: number; note?: string }) {
+  async recognitionTypes() { return apiClient.get('/ambassadors/staff/recognition-types'); },
+  async setRecognitionWalletDefault(code: string, wallet_credit: number, expected_updated_at?: string) { return apiClient.put(`/ambassadors/staff/recognition-types/${code}/wallet`, { wallet_credit, expected_updated_at }); },
+  async awardRecognition(ambassadorId: string, body: { month: string; recognition: string; hp?: number; wallet_credit?: number; adjustment_note?: string; note?: string }) {
     return apiClient.post(`/ambassadors/staff/rewards/${ambassadorId}/recognition`, body);
   },
   // One ambassador's monthly WhatsApp message, and the record of sending it.

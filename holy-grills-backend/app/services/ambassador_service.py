@@ -913,39 +913,23 @@ def set_video_activity(db, actor_id: str, ambassador_id: str, month: str,
 
 
 def award_recognition(db, actor_id: str, recognition: str, ambassador_id: str,
-                      month: str, hp: int | None = None,
-                      adjustment_note: str = "", note: str = "") -> dict:
-    """Give Best Creative or Outstanding Contribution to one person for one month."""
+                      month: str, hp: int | None = None, adjustment_note: str = '',
+                      note: str = '', wallet_credit=None) -> dict:
+    from app.services.wallet_credit_grants import amount, raise_database_error
     month = parse_month(month)
-    result = db.rpc("hg_award_recognition", {
-        "p_recognition": recognition, "p_ambassador": ambassador_id, "p_month": month,
-        "p_actor": actor_id, "p_hp": hp,
-        "p_adjustment_note": (adjustment_note or "")[:500] or None,
-        "p_note": (note or "")[:500] or None})
-    if not isinstance(result, dict):
-        return {}
-
-    # A recognition is a discretionary act: a person picked this person and this
-    # award, and the reason is recorded. The reward itself is still issued by the
-    # rule once the decision exists — so the person decides, and the ledger
-    # follows, rather than a second hand-grant being needed to make it real.
+    if hp is not None and (isinstance(hp, bool) or not isinstance(hp, int) or hp < 0 or hp > 1000000):
+        raise AmbassadorError(MSG.WALLET_REWARD_INVALID)
+    wallet = amount(wallet_credit, allow_zero=True) if wallet_credit is not None else None
     try:
-        grant = db.rpc("hg_issue_ambassador_grant_atomic", {
-            "p_actor_id": actor_id, "p_ambassador_id": ambassador_id,
-            "p_category": "hp", "p_amount": result.get("hp_awarded") or 0,
-            "p_month": month, "p_reason": result.get("label") or recognition,
-            "p_validity_days": 60, "p_uses": 1, "p_source": "recognition",
-            "p_claim_id": None, "p_override": False,
-            "p_intent": "recognition:%s:%s:%s" % (recognition, month, ambassador_id)})
-    except Exception:
-        logger.warning("recognition for %s %s recorded but not issued",
-                       ambassador_id, month, exc_info=True)
-        grant = None
-
-    out = dict(result)
-    if isinstance(grant, dict):
-        out["grant"] = grant
-    return out
+        result = db.rpc('hg_award_recognition_wallet', {
+            'p_actor': actor_id, 'p_user': ambassador_id, 'p_recognition': recognition,
+            'p_month': month, 'p_hp': hp, 'p_wallet': wallet,
+            'p_adjustment_note': (adjustment_note or '')[:500] or None,
+            'p_note': (note or '')[:500] or None,
+        })
+    except SupabaseError as error:
+        raise_database_error(error)
+    return result if isinstance(result, dict) else {}
 
 
 def exceptional_summary(db, ambassador_id: str, month: str) -> dict:

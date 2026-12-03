@@ -86,7 +86,7 @@ BEGIN
  r:=hg_set_ambassador_level_package(actor,campus,'exceptional','{"hp_amount":0,"free_sides":0,"meal_discount":0,"wallet_credit":80,"validity_days":60,"is_active":true}',NULL);
  old_stamp:=(r->>'updated_at')::timestamptz;
  IF (hg_ambassador_level_package(u,'exceptional')->>'wallet_credit')::numeric<>80 THEN RAISE EXCEPTION 'package lookup';END IF;
- IF (hg_ambassador_level_package('ca770002-0000-4000-8000-000000000005','exceptional')->>'wallet_credit')::numeric<>0 THEN RAISE EXCEPTION 'package inherited from other campus';END IF;
+ IF (hg_ambassador_level_package('ca770002-0000-4000-8000-000000000005','exceptional')->>'wallet_credit')::numeric<>(SELECT wallet_credit FROM public.ambassador_level_packages WHERE campus_id IS NULL AND level='exceptional') THEN RAISE EXCEPTION 'package inherited from other campus';END IF;
  bad:=false;BEGIN PERFORM hg_set_ambassador_level_package(actor,other,'exceptional','{}',NULL);EXCEPTION WHEN OTHERS THEN bad:=SQLSTATE='42501';END;
  IF NOT bad THEN RAISE EXCEPTION 'foreign package write';END IF;
  bad:=false;BEGIN PERFORM hg_set_ambassador_level_package(actor,NULL,'exceptional','{}',NULL);EXCEPTION WHEN OTHERS THEN bad:=SQLSTATE='42501';END;

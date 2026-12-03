@@ -439,7 +439,7 @@ def staff_award_recognition(ambassador_id):
             get_db(), g.user_id, str(data.get("recognition") or "").strip(),
             ambassador_id, data.get("month"),
             data.get("hp") if data.get("hp") is not None else None,
-            str(data.get("adjustment_note") or ""), str(data.get("note") or ""))
+            str(data.get("adjustment_note") or ""), str(data.get("note") or ""), data.get("wallet_credit"))
     except (TypeError, ValueError):
         return jsonify({"error": MSG.INVALID_DATE_FORMAT}), 400
     except svc.AmbassadorError as exc:
@@ -736,3 +736,30 @@ def staff_save_reward_package(level):
     except (TypeError, ValueError):
         return jsonify({'error': MSG.AMBASSADOR_PACKAGE_INVALID}), 400
     return jsonify({'package': result}), 200
+
+
+@ambassadors_bp.route('/staff/recognition-types', methods=['GET'])
+@require_role('admin')
+def staff_recognition_types():
+    return jsonify({'types': get_db().table('ambassador_recognition_types').select('*').eq('is_active', True).order('sort_order').execute() or [],
+                    'can_edit_defaults': _is_super()}), 200
+
+
+@ambassadors_bp.route('/staff/recognition-types/<code>/wallet', methods=['PUT'])
+@require_role('super_admin')
+def staff_recognition_wallet_default(code):
+    from app.services.wallet_credit_grants import amount, database_error
+    data = _body()
+    if data is None:
+        return jsonify({'error': MSG.WALLET_REWARD_INVALID}), 400
+    try:
+        value = amount(data.get('wallet_credit'), allow_zero=True)
+        from app.utils.admin_helpers import as_instant
+        expected = as_instant(data.get('expected_updated_at')) if data.get('expected_updated_at') else None
+        result = get_db().rpc('hg_set_recognition_wallet_default', {'p_actor': g.user_id, 'p_recognition': code, 'p_wallet': value, 'p_expected': expected})
+    except (TypeError, ValueError):
+        return jsonify({'error': MSG.WALLET_REWARD_INVALID}), 400
+    except SupabaseError as error:
+        message, status = database_error(error)
+        return jsonify({'error': message}), status
+    return jsonify({'type': result}), 200
