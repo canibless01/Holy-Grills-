@@ -6,6 +6,7 @@ import { ShieldAlert, LogOut } from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import BrandLogo from '@/components/BrandLogo';
 import AdminLayout from '@/components/admin/AdminLayout';
+const BirthdayOutreach = lazy(() => import('@/components/admin/BirthdayOutreach'));
 const AdminSiteActivity = lazy(() => import('@/components/admin/AdminSiteActivity'));
 const AdminDashboard = lazy(() => import('@/components/admin/AdminDashboard'));
 const AdminAnalytics = lazy(() => import('@/components/admin/AdminAnalytics'));
@@ -99,10 +100,10 @@ const TITLES = {
 export default function Admin({ communityWorkspace = false }: { communityWorkspace?: boolean }) {
   const { user, isLoading, logout } = useHolyGrill();
   const [searchParams, setSearchParams] = useSearchParams();
-  // A community_manager only carries the three ambassador sections. Their
+  // A community_manager carries ambassador sections and birthday outreach. Their
   // default landing page is the ambassador roster; any other section id in
   // the URL is rewritten before a request can be made.
-  const allowedSections = sectionsForRole(user?.role).filter(section => !communityWorkspace || ['ambassadors', 'ambassadorpromo', 'ambassadorreviews'].includes(section.id));
+  const allowedSections = sectionsForRole(user?.role).filter(section => !communityWorkspace || ['ambassadors', 'ambassadorpromo', 'ambassadorreviews', 'birthdayoutreach'].includes(section.id));
   const allowedIds = new Set(allowedSections.map((s) => s.id));
   const defaultSection = (communityWorkspace || user?.role === 'community_manager') ? 'ambassadors' : 'dashboard';
   const requestedSection = searchParams.get('section') || defaultSection;
@@ -160,6 +161,7 @@ export default function Admin({ communityWorkspace = false }: { communityWorkspa
     switch (active) {
       case 'dashboard': return <AdminDashboard />;
       case 'activity': return <AdminSiteActivity />;
+      case 'birthdayoutreach': return <BirthdayOutreach />;
       case 'analytics': return <AdminAnalytics />;
       case 'economics': return <AdminEconomics />;
       case 'deliverycosts': return <AdminDeliveryCosts />;

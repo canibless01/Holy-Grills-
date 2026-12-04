@@ -517,7 +517,8 @@ def send_notification(
         }
         if channel in ("email", "push"):
             record["metadata"] = {**merged_meta, "_dispatch_version": 1, "email_provider": email_provider}
-        if ((reference_type == 'delivery_pass' and reference_id)
+        if ((notif_type == 'ambassador_promo_reminder' and reference_type == 'ambassador_promo_month' and reference_id)
+                or (reference_type == 'delivery_pass' and reference_id)
                 or (notif_type in REQUEST_TYPES and reference_id)
                 or (notif_type == "ambassador_grant_issued" and reference_type == "ambassador_grant" and reference_id)
                 or (notif_type == "event_ticket_refunded" and reference_type == "event_ticket_refund" and reference_id)

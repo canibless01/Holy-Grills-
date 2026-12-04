@@ -98,3 +98,4 @@ def test_birthday_report_contains_outreach_fields_without_raw_html():
     result=render(db,{'campus_id':'campus','kind':'birthday_report','payload':{'month':'November','count':1,'people':[{'name':'<script>person</script>','date':'15 Nov','faculty':'Computing','department':'Software','phone':'+2348000000000'}]}})
     assert '15 Nov' in str(result) and 'Computing' in str(result) and '+2348000000000' in str(result)
     assert '<script>person</script>' not in result[1]
+    assert '/community-manager?section=birthdayoutreach' in result[1]

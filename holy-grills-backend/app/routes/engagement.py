@@ -64,3 +64,44 @@ def community_activity():
         forbidden = result['error'] == 'forbidden'
         return jsonify({'error': MSG.RESOURCE_ACCESS_DENIED if forbidden else MSG.INVALID_INPUT}), 403 if forbidden else 400
     return jsonify(result), 200
+
+
+@engagement_bp.route('/birthday-outreach', methods=['GET', 'PUT'])
+@require_role('admin', 'community_manager')
+def birthday_outreach():
+    from datetime import datetime
+    from app.middleware.auth import resolve_scoped_campus_id
+    from app.db import SupabaseError
+    from app.services.community_outreach import defaults, validate
+    try:
+        month = request.args.get('month')
+        day = request.args.get('day')
+        if day:
+            day = datetime.strptime(day, '%Y-%m-%d').date().isoformat()
+        if month:
+            parsed = datetime.strptime(month, '%Y-%m')
+            if parsed.strftime('%Y-%m') != month: raise ValueError('month')
+            month = parsed.date().isoformat()
+        offset = int(request.args.get('offset', '0'))
+        if offset < 0 or offset > 2147483647: raise ValueError('offset')
+        body = request.get_json(silent=True) if request.method == 'PUT' else None
+        if request.method == 'PUT' and not isinstance(body, dict): raise ValueError('body')
+        values = validate(body.get('settings')) if body is not None else None
+        expected = body.get('expected_updated_at') if body else None
+        if expected:
+            from app.utils.admin_helpers import as_instant
+            expected = as_instant(expected)
+        result = get_db().rpc('hg_birthday_outreach', {'p_actor': g.user_id, 'p_scope': resolve_scoped_campus_id(),
+            'p_month': month, 'p_day': day, 'p_offset': offset, 'p_values': values, 'p_expected': expected})
+    except (TypeError, ValueError):
+        return jsonify({'error': MSG.COMMUNITY_OUTREACH_INVALID}), 400
+    except SupabaseError:
+        return jsonify({'error': MSG.SERVICE_UNAVAILABLE}), 503
+    if not isinstance(result, dict): return jsonify({'error': MSG.SERVICE_UNAVAILABLE}), 503
+    error = result.get('error')
+    if error:
+        message, status = {'forbidden': (MSG.RESOURCE_ACCESS_DENIED,403), 'campus_required': (MSG.COMMUNITY_OUTREACH_CAMPUS,400),
+                           'changed': (MSG.COMMUNITY_OUTREACH_CHANGED,409)}.get(error, (MSG.COMMUNITY_OUTREACH_INVALID,400))
+        return jsonify({'error': message}), status
+    result['settings'] = {**defaults(), **(result.get('settings') or {})}
+    return jsonify(result), 200

@@ -117,7 +117,8 @@ def render(db, row):
     if kind == 'abandoned_cart':
         lines += ['', MSG.OPERATIONS_CART_CONTACT]
     else:
-        lines += ['', 'Manage: https://holygrills.online/admin']
+        destination = '/community-manager?section=birthdayoutreach' if kind == 'birthday_report' else '/admin'
+        lines += ['', 'Manage: https://holygrills.online' + destination]
     return subject, _build_html('Campus team', '\n'.join(lines))
 
 
@@ -158,7 +159,13 @@ def dispatch_pending(db=None, catering_request_id=None):
 def capture_and_dispatch():
     db = get_db()
     captured = db.rpc('hg_capture_operations_emails')
-    return {'capture': captured, 'mail': dispatch_pending(db)}
+    try:
+        from app.services.community_outreach import capture_reminders
+        outreach = capture_reminders(db)
+    except Exception:
+        logger.warning('Community staff reminder capture deferred', exc_info=True)
+        outreach = {'deferred': True}
+    return {'capture': captured, 'community_reminders': outreach, 'mail': dispatch_pending(db)}
 
 
 def start_catering_dispatch(request_id):
