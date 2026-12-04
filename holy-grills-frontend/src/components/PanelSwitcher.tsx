@@ -65,7 +65,7 @@ export default function PanelSwitcher({ className = '', labelClassName = undefin
     // Already on the home panel: offer the team workspace when they have one,
     // otherwise the student page (the previous behaviour).
     target = teamMember ? '/team' : '/';
-    label = teamMember ? staffLabel : studentLabel;
+    label = teamMember ? msg('FE_TEAM_TEAM_LABEL', 'Team') + ' panel' : studentLabel;
   }
   const title = label === studentLabel ? studentLabel : msg('FE_PANEL_OPEN', 'Open {role} panel', { role: label.replace(/ panel$/, '') });
 

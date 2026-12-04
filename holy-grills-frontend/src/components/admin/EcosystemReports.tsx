@@ -10,6 +10,7 @@ export default function EcosystemReports() {
     ['performance', 'FE_REPORT_REWARDS', 'Ambassador packages, team payouts, reward commitments and actual costs.'],
     ['ambassadors', 'FE_REPORT_AMBASSADORS', 'Referral sign-ups, paid orders and each ambassador’s contribution.'],
     ['deliverycosts', 'FE_REPORT_DELIVERY', 'Customer delivery fees, rider costs and the cushion pool.'],
+    ['hp', 'FE_REPORT_HP_SOURCES', 'Active and pending HP, reconciled by source.'],
     ['analytics', 'FE_REPORT_ANALYTICS', 'Sales, retention, HP sources, referrals and operational trends.'],
   ];
   const sections = ADMIN_GROUPS.flatMap(group => group.items);

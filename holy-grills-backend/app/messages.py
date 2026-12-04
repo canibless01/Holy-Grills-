@@ -4907,6 +4907,16 @@ class MSG:
 
     FE_COMMUNITY_CHOOSE_MONTH               = "Choose a birthday month."
 
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_HP_ACTIVE_SHORT                      = "Active HP"
+    FE_HP_LEDGER_SHORT                      = "Ledger HP"
+    FE_HP_PENDING_SHORT                     = "Pending HP"
+    FE_HP_DIFFERENCE_SHORT                  = "Difference"
+    FE_HP_AWARDED_SHORT                     = "Awarded"
+
 # Short alias
     # Rewards interaction eligibility and retries.
     PWA_BONUS_REQUIREMENTS = "Install the app and enable push alerts before claiming your bonus."
