@@ -32,3 +32,15 @@ The existing `/analytics/users` response already includes consented visitors, pa
 ## Verification
 
 Frontend type/lint and production build; browser checks at mobile/desktop widths, real navigation from Overview, date filters, error/retry, confirmed zero activity, super-admin campus changes and community-manager exclusion. Existing engagement/reporting backend tests remain in scope. Browser API transport is mocked; this does not claim real visitor-device acceptance or delivery of provider notifications.
+
+## Community visibility follow-up — 4 December 2026
+
+Inspected existing components before extending them: HP reconciliation already exists in HP & Multipliers and Analytics; team membership and the team workspace already exist; birthdays already have a monthly ops-email job and a same-day award miss check. Those are reused.
+
+Site activity now has a Community pulse tab backed by a read-only, backend-only RPC over existing profiles, login streaks and operational-email receipts. It lists current-week student check-ins and recurring monthly birthdays with campus scope and pagination. It reveals day/month, not birth year. The current-week count is participation, not a projected payout. Aggregate community copy is copied locally and contains no names or contact details. The existing HP panel is linked directly, with readable source labels and optional explanations.
+
+Community-manager headers show Team for accounts already tagged for the existing team workspace; ordinary student team navigation and staff permissions remain additive. The panel-switcher label now says Team when Team is the destination. Funnel captions are Menu / Checkout / Paid, with consistent alignment and measurement details collapsed.
+
+Production mail verification: the original 1 December birthday report went to the configured owner address and Resend reports delivered. At the owner's request, one clearly labelled copy of that original report was sent through the normal mail router, counted and audited; Resend reports the copy delivered too. This did not run birthday awards or send messages to celebrants. The live December roster can change as profiles are added or updated after the original report snapshot.
+
+Verification: 2,523 backend tests; isolated PostgreSQL scope, inactive/current-week distinction, pagination and private-function ACL tests (rolled back); six browser workflows for mobile/desktop, campus changes, team-member/nonmember navigation and failed-read recovery. The roster migration changes no tables or customer data; the security-advisor baseline is unchanged.

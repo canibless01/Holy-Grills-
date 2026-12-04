@@ -2,7 +2,7 @@ import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { msg } from '@/lib/messages';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, ExternalLink, LogOut, UtensilsCrossed, Bike, Search, X, Users } from 'lucide-react';
+import { Menu, ExternalLink, LogOut, UtensilsCrossed, Bike, Search, X, Users, ClipboardCheck } from 'lucide-react';
 import AdminGlobalSearch from '@/components/admin/AdminGlobalSearch';
 import AdminCampusSelector from '@/components/admin/AdminCampusSelector';
 import InlineNotificationBell from '@/components/InlineNotificationBell';
@@ -67,6 +67,7 @@ export default function AdminHeader({ title, subtitle, onOpenMobile, onSignOut, 
             {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
           </button>
           <InlineNotificationBell />
+          {user?.profile?.team_workspace && <Link to="/team" aria-label={msg('FE_TEAM_WORKSPACE', 'Team workspace')} title={msg('FE_TEAM_WORKSPACE', 'Team workspace')} className="flex items-center gap-1 rounded-xl px-2 py-1.5 text-primary font-bold text-xs hover:bg-primary/10"><ClipboardCheck className="h-4 w-4" /><span>{msg('FE_TEAM_TEAM_LABEL', 'Team')}</span></Link>}
           {financialStaff && <Link to="/event-manager" className="hidden xl:flex text-xs font-bold p-2" aria-label={msg('FE_ORG_TITLE', 'Event workspace')}>{msg('FE_ORG_TITLE', 'Event workspace')}</Link>}
           {financialStaff && <>
           <Link to="/community-manager" aria-label={msg('FE_CM_WORKSPACE', 'Community manager workspace')} title={msg('FE_CM_WORKSPACE', 'Community manager workspace')} className="flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold text-muted-foreground hover:text-primary hover:bg-primary/10">
