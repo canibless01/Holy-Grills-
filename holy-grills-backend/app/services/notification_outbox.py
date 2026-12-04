@@ -64,6 +64,12 @@ def dispatch_notification(notification_id):
             prefs=effective_preferences(db,snapshot['user_id'],profile)
             if channel not in permitted_channels(snapshot['type'],[channel],prefs):
                 return finish({'state':'skipped','error':'recipient_opted_out'})
+        if snapshot.get('type') == 'community_staff_reminder':
+            meta = snapshot.get('metadata') or {}
+            if db.rpc('hg_community_staff_notice_valid', {'p_staff': snapshot.get('user_id'),
+                'p_campus': meta.get('community_campus'), 'p_day': meta.get('community_day'),
+                'p_kind': meta.get('community_kind')}) is not True:
+                return finish({'state': 'cancelled', 'error': 'staff_role_scope_or_reminder_changed'})
         if (snapshot.get('metadata') or {}).get('reference_type') == 'tier_transition':
             if db.rpc('hg_tier_notice_valid', {'p_notice': notification_id}) is not True:
                 return finish({'state':'skipped','error':'tier_notice_superseded'})

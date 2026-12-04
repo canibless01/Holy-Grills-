@@ -17,6 +17,16 @@ Rules for editing this file:
 """
 
 class MSG:
+    AMBASSADOR_PENDING_POSTS_REMINDER_BODY = "{posts} assigned post(s) across {ambassadors} ambassador(s) have no outcome recorded for {month}. Until they are marked seen or shared, the consistency band of those scores stays artificially low."
+    COMMUNITY_ADVANCE_TEMPLATE = "Hey {name}! Your birthday is coming up on {birthday}, and we'd love to celebrate you with the Holy Grills family. Would you like to share a photo for a birthday shout-out? Only if you're comfortable."
+    COMMUNITY_BIRTHDAY_TEMPLATE = "Happy birthday, {name}! 🎉 Your Holy Grills family is celebrating you today. Here's to more joy, good memories and great moments with your people. Faith. Love. Energy. Flavor."
+    COMMUNITY_BIRTHDAY_REMINDER_TITLE = "Birthdays tomorrow 🎉"
+    COMMUNITY_BIRTHDAY_REMINDER_BODY = "{names} celebrate tomorrow. Please check the birthday list and get the photos and flyers ready."
+    COMMUNITY_PROMO_REMINDER_TITLE = "Keep the community in the loop"
+    COMMUNITY_PROMO_REMINDER_BODY = "Please share the latest content with your ambassadors and check their updates. Bring your people. We bring the fire."
+    COMMUNITY_OUTREACH_INVALID = "Check the templates, reminder times and selected days."
+    COMMUNITY_OUTREACH_CHANGED = "These settings changed. Reload before saving."
+    COMMUNITY_OUTREACH_CAMPUS = "Choose a campus to manage birthday outreach."
     WALLET_REWARD_INVALID = "Enter a valid wallet amount and a reason. Amounts must be precise to a kobo and at most ₦1,000,000."
     WALLET_REWARD_ALREADY_PROCESSED = "This reward has already been processed or its terms changed. Refresh the record before trying again."
     WALLET_TEAM_REWARD_REASON = "Team reward · {month}"
@@ -4916,6 +4926,45 @@ class MSG:
     FE_HP_PENDING_SHORT                     = "Pending HP"
     FE_HP_DIFFERENCE_SHORT                  = "Difference"
     FE_HP_AWARDED_SHORT                     = "Awarded"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_OUTREACH_MON                         = "Mon"
+    FE_OUTREACH_TUE                         = "Tue"
+    FE_OUTREACH_WED                         = "Wed"
+    FE_OUTREACH_THU                         = "Thu"
+    FE_OUTREACH_FRI                         = "Fri"
+    FE_OUTREACH_SAT                         = "Sat"
+    FE_OUTREACH_SUN                         = "Sun"
+    FE_OUTREACH_TITLE                       = "Birthday outreach"
+    FE_OUTREACH_INTRO                       = "A little care before the day. A warm wish on the day."
+    FE_OUTREACH_ALL_MONTH                   = "Show full month"
+    FE_OUTREACH_LOADING                     = "Loading birthday outreach…"
+    FE_OUTREACH_CELEBRANTS                  = "celebrants"
+    FE_OUTREACH_SETTINGS                    = "Templates & reminders"
+    FE_OUTREACH_TOKENS                      = "Use {name}, {nickname}, {birthday} or {campus}. Saved templates repeat each month."
+    FE_OUTREACH_ADVANCE_TEMPLATE            = "Photo-request template"
+    FE_OUTREACH_BIRTHDAY_TEMPLATE           = "Birthday-wish template"
+    FE_OUTREACH_PREVIEW_TEMPLATE            = "Preview template"
+    FE_OUTREACH_PHOTO                       = "Photo request"
+    FE_OUTREACH_WISH                        = "Birthday wish"
+    FE_OUTREACH_BIRTHDAY_REMIND             = "Day-before birthday reminder"
+    FE_OUTREACH_PROMO_REMIND                = "Ambassador content reminder"
+    FE_OUTREACH_TIME                        = "Time (WAT)"
+    FE_OUTREACH_DAYS                        = "Ambassador reminder days"
+    FE_OUTREACH_REMINDER_NOTE               = "Staff reminders arrive in-app and by enabled push, once per day at your chosen time (WAT)."
+    FE_OUTREACH_SAVING                      = "Saving…"
+    FE_OUTREACH_SAVE                        = "Save outreach settings"
+    FE_OUTREACH_SAVED                       = "Outreach settings saved."
+    FE_OUTREACH_MESSAGE                     = "Personalise your message"
+    FE_OUTREACH_MESSAGE_TEXT                = "Message"
+    FE_OUTREACH_WHATSAPP                    = "Open WhatsApp"
+    FE_OUTREACH_NO_PHONE                    = "No valid WhatsApp number is saved."
+    FE_OUTREACH_MANUAL_SEND                 = "Review in WhatsApp and choose when to send."
+    FE_OUTREACH_OPEN                        = "Open birthday outreach"
+    FE_OUTREACH_DESC                        = "Birthday messages & reminders"
 
 # Short alias
     # Rewards interaction eligibility and retries.

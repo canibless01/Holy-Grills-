@@ -322,3 +322,15 @@ def test_superseded_tier_notice_never_reaches_provider(setup_dispatch):
     with app.app_context(),patch.object(outbox,'get_db',return_value=db),patch.object(service,'_deliver_email_attempt') as send:
         assert outbox.dispatch_notification(ID)['state']=='skipped'
     send.assert_not_called()
+
+
+def test_removed_community_manager_cannot_receive_queued_contact_reminder(setup_dispatch):
+    db,claim,calls,email,push=setup_dispatch
+    claim['channel']='push';snapshot=claim['payload']['notification']
+    snapshot['type']='community_staff_reminder'
+    snapshot['metadata']={'community_campus':ID,'community_day':'2026-12-04','community_kind':'birthday_tomorrow'}
+    previous=db.rpc.side_effect
+    db.rpc.side_effect=lambda name,params: False if name=='hg_community_staff_notice_valid' else previous(name,params)
+    result=outbox.dispatch_notification(ID)
+    assert result['state']=='cancelled' and result['error']=='staff_role_scope_or_reminder_changed'
+    email.assert_not_called();push.assert_not_called()

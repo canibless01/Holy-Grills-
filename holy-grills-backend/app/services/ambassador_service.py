@@ -21,6 +21,7 @@ from flask import current_app, g, has_request_context, request
 
 from app.constants import ADMIN_ROLES
 from app.db import get_db, SupabaseError
+from app.utils.tz import today_wat
 from app.messages import MSG
 from app.utils.logger import get_logger
 from app.utils.settings import setting_or_config
@@ -730,17 +731,20 @@ def send_promo_completion_reminders(db, month: str) -> dict:
             skipped += 1
             continue
         ambassadors = {r.get("ambassador_id") for r in rows if r.get("ambassador_id")}
-        body = (
-            f"{len(rows)} assigned post(s) across {len(ambassadors)} ambassador(s) "
-            f"have no outcome recorded for {month}. Until they are marked seen or "
-            f"shared, the consistency band of those scores stays artificially low."
-        )
+        body = MSG.AMBASSADOR_PENDING_POSTS_REMINDER_BODY.format(posts=len(rows), ambassadors=len(ambassadors), month=month)
         from app.services.notification_service import send_notification
+        # Community-manager scheduling is now handled by the same durable staff
+        # reminder capture used by birthday outreach; keep this legacy admin view.
+        managers = db.table("profiles").select("id,role").eq("role", "community_manager").in_("id", people).execute() or []
+        manager_ids = {row["id"] for row in managers if row.get("role") == "community_manager"}
         for person in people:
+            if person in manager_ids:
+                continue
             try:
                 send_notification(
                     person, "ambassador_promo_reminder",
-                    body=body, action_url="/admin/ambassadors",
+                    body=body, action_url="/admin?section=ambassadorpromo",
+                    reference_id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"ambassador-promo-reminder:{campus_id}:{today_wat()}")),
                     reference_type="ambassador_promo_month", campus_id=campus_id,
                     metadata={"month": month, "pending": len(rows),
                               "ambassadors": len(ambassadors)})
