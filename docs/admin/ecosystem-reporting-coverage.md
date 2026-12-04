@@ -44,3 +44,43 @@ Community-manager headers show Team for accounts already tagged for the existing
 Production mail verification: the original 1 December birthday report went to the configured owner address and Resend reports delivered. At the owner's request, one clearly labelled copy of that original report was sent through the normal mail router, counted and audited; Resend reports the copy delivered too. This did not run birthday awards or send messages to celebrants. The live December roster can change as profiles are added or updated after the original report snapshot.
 
 Verification: 2,523 backend tests; isolated PostgreSQL scope, inactive/current-week distinction, pagination and private-function ACL tests (rolled back); six browser workflows for mobile/desktop, campus changes, team-member/nonmember navigation and failed-read recovery. The roster migration changes no tables or customer data; the security-advisor baseline is unchanged.
+
+## Birthday outreach and community-manager reminders — 4 December 2026
+
+Birthday outreach is available in the existing community-manager and admin menus.
+It reuses the current birthday roster and its presentation, with a month selector,
+optional day link, a photo-request template and a birthday-wish template. Templates
+are private campus settings, editable with personalised previews. WhatsApp opens a
+message to the recorded phone number; staff review and send it themselves. Opening
+WhatsApp is not counted as a completed send. No valid phone means no send link.
+Neither birth years nor financial reports are exposed to community managers.
+
+The existing monthly birthday email now resolves active campus community managers
+as well as configured operational recipients. It keeps the original per-recipient,
+per-month unique receipt and revalidates current role/campus before sending. The
+December catch-up queues only the two newly eligible managers, not a repeat owner
+report. Other operational-email recipient rules are unchanged.
+
+Private settings also control day-before birthday reminders (09:00 WAT by default)
+and ambassador-content reminders (Monday, Wednesday and Friday at 09:00 WAT).
+The existing ten-minute operational scan captures these notices; no new worker or
+scheduler is added. Atomic deterministic per-day/channel IDs prevent duplicate
+capture, and delivery checks role, campus, current day, settings and push opt-outs
+again. Reassigned managers do not receive queued campus notices. The legacy admin
+promo reminder remains available and now has a stable daily identity.
+
+Verification: 2,539 backend tests; frontend typecheck, lint, production build and
+native adapter checks; seven mocked-browser workflows including mobile/desktop,
+campus changes, saved-response recovery, January day links and student denial.
+Isolated PostgreSQL tests cover scope, ACLs, month settings, stale writes,
+concurrent capture, rollback after interrupted insertion and recovery once.
+The signup permission hotfix is included before deploying this feature. Automated
+and provider checks do not establish real-device staff push receipt or a completed
+WhatsApp send.
+
+Provider verification: the December catch-up created exactly two pending birthday
+emails, both accepted by the normal mail router and reported delivered by Resend.
+The existing owner receipt remained one accepted record. No celebrant message or
+customer-wide test campaign was sent. The active manager records are Esther
+Emmanuel and Inioluwa Oluwateru; recipient resolution uses their current role and
+campus rather than a hardcoded name or email list.

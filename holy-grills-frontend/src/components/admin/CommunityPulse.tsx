@@ -1,5 +1,7 @@
+import BirthdayPeople from './BirthdayPeople';
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Copy, Phone, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Copy, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { msg } from '@/lib/messages';
 import { watCalendarDay } from '@/lib/watCalendar';
@@ -40,7 +42,8 @@ export default function CommunityPulse() {
       </section>
       <section className="rounded-2xl bg-card border border-border p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap gap-3 justify-between items-center"><h3 className="font-bold">{msg('FE_COMMUNITY_BIRTHDAYS', 'Birthdays')} · {data.birthday_total}</h3></div>
-        <div className="grid sm:grid-cols-2 gap-3">{data.birthdays.map(person => <article key={person.id} className="rounded-xl border border-border p-4"><div className="flex items-start justify-between gap-3"><h4 className="font-bold text-sm break-words">{person.name}</h4><span className="shrink-0 rounded-full bg-accent/30 px-2.5 py-1 text-xs font-bold">{person.birthday}</span></div><p className="text-xs text-muted-foreground mt-2">{[person.faculty, person.department].filter(Boolean).join(' · ')}</p>{person.phone && <a className="flex items-center gap-1.5 text-xs font-bold text-primary mt-3" href={`tel:${person.phone}`}><Phone className="w-3.5 h-3.5" />{person.phone}</a>}</article>)}</div>
+        <BirthdayPeople people={data.birthdays} />
+        <Link className="text-xs font-bold text-primary underline" to="/admin?section=birthdayoutreach">{msg('FE_OUTREACH_OPEN', 'Open birthday outreach')}</Link>
         {!data.birthday_total && <p className="text-sm text-muted-foreground">{msg('FE_COMMUNITY_NO_BIRTHDAYS', 'No birthdays recorded for this month.')}</p>}
         {pager(birthOffset, data.birthday_total, setBirthOffset)}
         <p className="text-[11px] text-muted-foreground">{msg('FE_COMMUNITY_BIRTHDAY_LIVE', 'Live profile list. Ask before sharing a birthday photo.')}</p>
