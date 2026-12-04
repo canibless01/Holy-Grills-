@@ -4856,14 +4856,56 @@ class MSG:
     FE_ACTIVITY_OPEN                        = "View activity report"
     FE_ACTIVITY_OVERVIEW_PERIOD             = "Last 30 days · open the report for page rankings, daily activity and observed drop-off."
     FE_ACTIVITY_JOURNEY                     = "From browsing to payment"
-    FE_ACTIVITY_BEFORE_CHECKOUT             = "Did not reach checkout after menu"
-    FE_ACTIVITY_BEFORE_PAYMENT              = "No linked payment observed after checkout"
+    FE_ACTIVITY_BEFORE_CHECKOUT             = "Without checkout"
+    FE_ACTIVITY_BEFORE_PAYMENT              = "Without linked payment"
     FE_ACTIVITY_DROPOFF_BASIS               = "These are observations within this period, not confirmed abandoned carts or reasons for leaving. One visitor can use several devices."
     FE_ACTIVITY_PAGES                       = "Pages people visited"
     FE_ACTIVITY_PAGE                        = "Page"
     FE_ACTIVITY_NO_PAGES                    = "No consented page visits recorded in this period."
     FE_ACTIVITY_DAILY                       = "Daily activity breakdown"
     FE_SITE_ACTIVITY_DESC                   = "Visits, pages & drop-off"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_COMMUNITY_TABS                       = "Activity views"
+    FE_COMMUNITY_LIVE                       = "Community pulse"
+    FE_COMMUNITY_PR_COPY                    = "Checked in this week: {count}. Keep your streak going. Bring your people. We bring the fire."
+    FE_COMMUNITY_COPY_ERROR                 = "Copy failed. Please try again."
+    FE_COMMUNITY_PREVIOUS                   = "Previous page"
+    FE_COMMUNITY_NEXT                       = "Next page"
+    FE_COMMUNITY_LOADING                    = "Loading community pulse…"
+    FE_COMMUNITY_STREAKS                    = "Streaks this week"
+    FE_COMMUNITY_WEEK_OF                    = "Week of {date}"
+    FE_COMMUNITY_COPIED                     = "Copied"
+    FE_COMMUNITY_COPY                       = "Copy community update"
+    FE_COMMUNITY_ACTIVE_STREAKS             = "Active this week"
+    FE_COMMUNITY_CHECKED_TODAY              = "Checked in today"
+    FE_COMMUNITY_CYCLE                      = "Cycle week {week}"
+    FE_COMMUNITY_NO_STREAKS                 = "No student check-ins this week yet."
+    FE_COMMUNITY_BASIS                      = "What counts?"
+    FE_COMMUNITY_STREAK_BASIS               = "Active means at least one checked or reclaimed day in the current Lagos week. It is not a promise of a weekly reward."
+    FE_COMMUNITY_BIRTHDAYS                  = "Birthdays"
+    FE_COMMUNITY_MONTH                      = "Birthday month"
+    FE_COMMUNITY_NO_BIRTHDAYS               = "No birthdays recorded for this month."
+    FE_COMMUNITY_BIRTHDAY_LIVE              = "Live profile list. Ask before sharing a birthday photo."
+    FE_COMMUNITY_MAIL                       = "Monthly email status"
+    FE_COMMUNITY_ACCEPTED                   = "Provider accepted"
+    FE_COMMUNITY_PEOPLE_SNAPSHOT            = "listed at send time"
+    FE_COMMUNITY_NOT_QUEUED                 = "No email record for this month."
+    FE_FUNNEL_MENU_SHORT                    = "Menu"
+    FE_FUNNEL_CHECKOUT_SHORT                = "Checkout"
+    FE_FUNNEL_PAID_SHORT                    = "Paid"
+    FE_ACTIVITY_ABOUT                       = "About these numbers"
+    FE_ACTIVITY_MEASURED                    = "How it is measured"
+    FE_HP_SOURCE_HELP                       = "How to read this"
+
+
+    # Added from frontend call sites (`npm run messages:fix`). Preview text is
+    # the fallback the UI already shipped; reword it here and the app follows.
+
+    FE_COMMUNITY_CHOOSE_MONTH               = "Choose a birthday month."
 
 # Short alias
     # Rewards interaction eligibility and retries.

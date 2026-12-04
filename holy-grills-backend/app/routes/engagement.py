@@ -33,3 +33,34 @@ def engagement_report():
         denied=isinstance(result,dict) and result.get('error')=='forbidden'
         return jsonify({'error':MSG.RESOURCE_ACCESS_DENIED if denied else MSG.ANALYTICS_INVALID_DATE}),403 if denied else 400
     return jsonify(result),200
+
+
+@engagement_bp.route('/community', methods=['GET'])
+@require_role('admin')
+def community_activity():
+    from datetime import datetime
+    from app.middleware.auth import resolve_scoped_campus_id
+    from app.db import SupabaseError
+    try:
+        month = request.args.get('month')
+        if month:
+            parsed = datetime.strptime(month, '%Y-%m')
+            if parsed.strftime('%Y-%m') != month:
+                raise ValueError('month')
+            month = parsed.date().isoformat()
+        birth_offset = int(request.args.get('birth_offset', '0'))
+        streak_offset = int(request.args.get('streak_offset', '0'))
+        if min(birth_offset, streak_offset) < 0:
+            raise ValueError('offset')
+        result = get_db().rpc('hg_community_activity', {'p_actor': g.user_id, 'p_scope': resolve_scoped_campus_id(),
+            'p_month': month, 'p_birth_offset': birth_offset, 'p_streak_offset': streak_offset, 'p_limit': 50})
+    except (TypeError, ValueError):
+        return jsonify({'error': MSG.INVALID_DATE_FORMAT}), 400
+    except SupabaseError:
+        return jsonify({'error': MSG.SERVICE_UNAVAILABLE}), 503
+    if not isinstance(result, dict):
+        return jsonify({'error': MSG.SERVICE_UNAVAILABLE}), 503
+    if result.get('error'):
+        forbidden = result['error'] == 'forbidden'
+        return jsonify({'error': MSG.RESOURCE_ACCESS_DENIED if forbidden else MSG.INVALID_INPUT}), 403 if forbidden else 400
+    return jsonify(result), 200
