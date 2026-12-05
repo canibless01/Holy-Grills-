@@ -224,13 +224,17 @@ export const HolyGrillProvider = ({ children }) => {
     } catch (e) { console.error('Cart refresh failed:', e); }
   }, [loadGuestCart]);
 
+  const notificationReadVersion = useRef(0);
   const refreshNotifications = useCallback(async () => {
-    if (!isAuthenticated()) return;
+    if (!isAuthenticated()) return false;
+    const version = notificationReadVersion.current;
     try {
       const n = await liveApi.notifications.list({ limit: 30 });
+      if (version !== notificationReadVersion.current) return true;
       setNotifications(n.notifications || n.items || []);
       setUnreadCount(n.unread_count ?? 0);
-    } catch (e) { console.error('Notif refresh failed:', e); }
+      return true;
+    } catch (e) { console.error('Notif refresh failed:', e); return false; }
   }, []);
 
   const refreshHp = useCallback(async () => {
@@ -499,7 +503,13 @@ export const HolyGrillProvider = ({ children }) => {
   };
 
   const markNotificationRead = async (id) => { await liveApi.notifications.markRead(id); await refreshNotifications(); };
-  const markAllNotificationsRead = async () => { await liveApi.notifications.markAllRead(); await refreshNotifications(); };
+  const markAllNotificationsRead = useCallback(async () => {
+    await liveApi.notifications.markAllRead();
+    notificationReadVersion.current += 1;
+    const readAt = new Date().toISOString();
+    setNotifications(previous => previous.map(notification => ({ ...notification, read_at: notification.read_at || readAt, is_read: true })));
+    setUnreadCount(0);
+  }, []);
 
   return (
     <HolyGrillContext.Provider value={{

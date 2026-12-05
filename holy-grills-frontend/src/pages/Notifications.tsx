@@ -2,7 +2,8 @@ import { openNotificationDestination } from '@/lib/safeNavigation';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCheck, Settings, ArrowLeft } from 'lucide-react';
+import { RefreshCw, Settings, ArrowLeft } from 'lucide-react';
+import { msg } from '@/lib/messages';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import NotificationItem from '@/components/notifications/NotificationItem';
 import NotificationsSkeleton from '@/components/skeletons/NotificationsSkeleton';
@@ -12,10 +13,22 @@ export default function Notifications() {
   const navigate = useNavigate();
   const { notifications, unreadCount, markNotificationRead, markAllNotificationsRead, refreshNotifications } = useHolyGrill();
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    refreshNotifications().then(() => setLoading(false));
-  }, [refreshNotifications]);
+    let active = true;
+    setLoading(true); setFailed(false);
+    void (async () => {
+      try {
+        const loaded = await refreshNotifications();
+        if (!loaded) throw new Error('notification_load_failed');
+        if (active) await markAllNotificationsRead();
+      } catch { if (active) setFailed(true); }
+      finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, [refreshNotifications, markAllNotificationsRead, attempt]);
 
   const handleClick = (notif) => {
     const isRead = !!(notif.read_at || notif.is_read);
@@ -45,14 +58,6 @@ export default function Notifications() {
           </div>
         </div>
         <div className="flex gap-1.5">
-          {unreadCount > 0 && (
-            <button
-              onClick={markAllNotificationsRead}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-gradient-cta text-white text-xs font-bold active:scale-95 transition"
-            >
-              <CheckCheck className="w-3.5 h-3.5" /> Mark all
-            </button>
-          )}
           <button
             onClick={() => navigate('/notification-preferences')}
             className="p-2 rounded-full bg-card border border-border active:scale-95 transition"
@@ -63,9 +68,10 @@ export default function Notifications() {
         </div>
       </div>
 
+      {failed && <div role="alert" className="rounded-xl border border-border p-3 text-sm flex items-center justify-between gap-3"><span>{msg('FE_NOTIFICATIONS_SYNC_FAILED', 'Notifications could not sync. Please retry.')}</span><button onClick={() => setAttempt(value => value + 1)} className="rounded-full border p-2" aria-label={msg('FE_LOOKUP_RETRY', 'Retry')}><RefreshCw className="w-4 h-4" /></button></div>}
       {loading ? (
         <NotificationsSkeleton />
-      ) : notifications.length === 0 ? (
+      ) : notifications.length === 0 ? (failed ? null :
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

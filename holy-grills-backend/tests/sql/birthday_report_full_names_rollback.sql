@@ -1,0 +1,20 @@
+BEGIN;
+SET LOCAL request.jwt.claims='{"role":"service_role"}';
+DO $$ DECLARE c uuid:=gen_random_uuid();p uuid:=gen_random_uuid();cm uuid:=gen_random_uuid();late_id uuid:=gen_random_uuid();today date:=(now() AT TIME ZONE 'Africa/Lagos')::date;cfg jsonb;
+BEGIN
+ INSERT INTO campuses(id,name,slug,is_active) VALUES(c,'Birthday names fixture','birthday-names-'||c,true);
+ INSERT INTO profiles(id,email,full_name,nickname,campus_id,is_active,date_of_birth) VALUES(p,'birthday-names@example.invalid','Full Student Name','Short nickname',c,true,make_date(2000,extract(month FROM today)::int,extract(day FROM today)::int));
+ INSERT INTO system_settings(key,value,is_public,campus_id) VALUES('campus_operations_email','{"recipients":["birthday-owner@example.invalid"],"birthday_report":true,"paid_order_alerts":true,"abandoned_cart_alerts":true,"daily_report":true,"weekly_report":true,"abandoned_minutes":30}',false,c);
+ PERFORM hg_queue_birthday_reports(c);PERFORM hg_queue_birthday_reports(c);
+ IF (SELECT count(*) FROM hg_internal.operations_emails WHERE campus_id=c)<>1 THEN RAISE EXCEPTION 'Duplicate monthly mail';END IF;
+ IF NOT EXISTS(SELECT 1 FROM hg_internal.operations_emails WHERE campus_id=c AND payload->'people'->0->>'name'='Full Student Name') THEN RAISE EXCEPTION 'Report uses nickname';END IF;
+ UPDATE profiles SET full_name='Changed name' WHERE id=p;
+ PERFORM hg_queue_birthday_reports(c);
+ IF NOT EXISTS(SELECT 1 FROM hg_internal.operations_emails WHERE campus_id=c AND payload->'people'->0->>'name'='Full Student Name') THEN RAISE EXCEPTION 'Historical report rewritten';END IF;
+ INSERT INTO profiles(id,email,full_name,role,campus_id,is_active) VALUES(cm,'birthday-manager@example.invalid','Manager','community_manager',c,true);
+ INSERT INTO profiles(id,email,full_name,campus_id,is_active,date_of_birth) VALUES(late_id,'birthday-late@example.invalid','Late joiner',c,true,make_date(2000,extract(month FROM today+1)::int,extract(day FROM today+1)::int));
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(hg_birthday_outreach(cm,c,NULL,today+1)->'people') x WHERE x->>'id'=late_id::text) THEN RAISE EXCEPTION 'Late signup missing from live roster';END IF;
+ cfg:='{"birthday_reminders_enabled":true,"birthday_reminder_time":"00:00","promo_reminders_enabled":false,"promo_reminder_time":"00:00","promo_reminder_days":[0,1,2,3,4,5,6]}';
+ IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(hg_community_outreach_due(cfg)) x WHERE x->>'staff_id'=cm::text AND x->>'kind'='birthday_tomorrow') THEN RAISE EXCEPTION 'Late signup missing from day-before scan';END IF;
+END $$;
+ROLLBACK;

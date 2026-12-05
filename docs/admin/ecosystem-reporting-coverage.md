@@ -84,3 +84,27 @@ The existing owner receipt remained one accepted record. No celebrant message or
 customer-wide test campaign was sent. The active manager records are Esther
 Emmanuel and Inioluwa Oluwateru; recipient resolution uses their current role and
 campus rather than a hardcoded name or email list.
+
+## Read-on-open and birthday report names — 5 December 2026
+
+The student notification page and inline staff bell acknowledge all in-app
+notifications after a successful list read. Background badge polling does not
+acknowledge them. Leaving before the list arrives does not acknowledge it. A
+failed read or acknowledgement keeps unread state and offers Retry; there is no
+routine Mark all button. Callback identity is stable and an older list response
+cannot restore unread state after a successful acknowledgement. Destinations are
+unchanged, and the existing authenticated, user-scoped read-all API is reused.
+
+Future monthly birthday reports use profile full names instead of nicknames.
+Existing report receipts and snapshots are left intact. The owner requested one
+corrected December copy: it was sent through the counted, audited mail router and
+Resend reports delivered. The live outreach list and day-before scan read current
+profiles, so a late signup appears there without another monthly report.
+
+Verification: isolated SQL tests cover full-name selection, retained historical
+snapshots, duplicate monthly capture and late-join roster/reminder inclusion;
+124 relevant backend tests pass. Browser checks cover student and staff opening,
+read/write failures with retry, stable acknowledgement, deep links and closing a
+staff panel before a delayed read resolves. Frontend typecheck, lint and the full
+production build pass. Provider email delivery is confirmed; this is not a claim
+of real-device notification dismissal or a completed staff WhatsApp send.

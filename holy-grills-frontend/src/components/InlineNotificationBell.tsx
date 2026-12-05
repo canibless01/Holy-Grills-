@@ -2,7 +2,7 @@ import { openNotificationDestination } from '@/lib/safeNavigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Bell, X, Check, CheckCheck } from 'lucide-react';
+import { Bell, X, Check, RefreshCw } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { toast } from '@/components/ui/use-toast';
 import { msg } from '@/lib/messages';
@@ -11,7 +11,7 @@ import { msg } from '@/lib/messages';
  * InlineNotificationBell — opens a dropdown panel of notifications in-place,
  * so admin/kitchen/rider panels never navigate away to the student /notifications
  * page. Polls the unread count, lists recent notifications, and supports
- * mark-one / mark-all read — all without leaving the current panel.
+ * automatic read acknowledgement on open, without leaving the current panel.
  *
  * Two things this component gets right on a phone:
  *
@@ -30,27 +30,55 @@ export default function InlineNotificationBell() {
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [anchor, setAnchor] = useState<{ top: number; left?: number; right?: number; width?: number }>({ top: 0 });
   const wrapRef = useRef(null);
   const panelRef = useRef(null);
+  const readVersion = useRef(0);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    const version = readVersion.current;
     try {
       const res = await liveApi.notifications.list({ limit: 20 });
+      if (version !== readVersion.current) return true;
       const list = Array.isArray(res) ? res : (res?.notifications || res?.items || res?.data || []);
       setNotifications(list);
       const flagged = list.filter((n) => !(n.read_at || n.is_read)).length;
       setUnread(res?.unread_count ?? res?.unread ?? flagged);
-    } catch { /* not signed in */ }
-  };
+      return true;
+    } catch { return false; }
+  }, []);
 
   useEffect(() => {
     load();
     const timer = setInterval(load, 60000);
     return () => clearInterval(timer);
-  }, []);
+  }, [load]);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setBusy(true); setReadFailed(false);
+    void (async () => {
+      try {
+        const loaded = await load();
+        if (!loaded) throw new Error('notification_load_failed');
+        if (!active) return;
+        await liveApi.notifications.markAllRead();
+        readVersion.current += 1;
+        if (active) {
+          const readAt = new Date().toISOString();
+          setNotifications(previous => previous.map(notification => ({ ...notification, read_at: notification.read_at || readAt, is_read: true })));
+          setUnread(0);
+        }
+      } catch { if (active) setReadFailed(true); }
+      finally { if (active) setBusy(false); }
+    })();
+    return () => { active = false; };
+  }, [open, attempt, load]);
 
   /** Keep the portalled panel glued to the bell (and on-screen) while open. */
   const place = useCallback(() => {
@@ -102,18 +130,6 @@ export default function InlineNotificationBell() {
     } catch (e) { toast({ title: msg('FE_INLINE_NOTIFICATION_BELL_COULD_NOT_MARK_NOTIFICATION', 'Could not mark notification'), variant: 'destructive' }); }
   };
 
-  const markAllRead = async () => {
-    if (busy || unread === 0) return;
-    setBusy(true);
-    try {
-      await liveApi.notifications.markAllRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, read_at: n.read_at || new Date().toISOString(), is_read: true })));
-      setUnread(0);
-      toast({ title: msg('FE_INLINE_NOTIFICATION_BELL_ALL_CAUGHT_UP', 'All caught up ✅') });
-    } catch (e) { toast({ title: msg('FE_INLINE_NOTIFICATION_BELL_COULD_NOT_MARK_ALL_READ', 'Could not mark all read'), variant: 'destructive' }); }
-    setBusy(false);
-  };
-
   /** Mark read, then follow the notification's own destination when it has one. */
   const openNotification = (n) => {
     const isRead = !!(n.read_at || n.is_read);
@@ -131,23 +147,14 @@ export default function InlineNotificationBell() {
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <h3 className="font-heading font-bold text-sm text-foreground">Notifications</h3>
         <div className="flex items-center gap-1">
-          {unread > 0 && (
-            <button
-              onClick={markAllRead}
-              disabled={busy}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-primary hover:bg-primary/10 disabled:opacity-50 transition-colors"
-              title="Mark all as read"
-            >
-              <CheckCheck className="w-3.5 h-3.5" /> Mark all read
-            </button>
-          )}
           <button onClick={() => setOpen(false)} className="p-1 rounded-lg hover:bg-secondary transition-colors">
             <X className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
       </div>
+      {readFailed && <div role="alert" className="px-4 py-3 text-xs flex items-center justify-between gap-3"><span>{msg('FE_NOTIFICATIONS_SYNC_FAILED', 'Notifications could not sync. Please retry.')}</span><button disabled={busy} onClick={() => setAttempt(value => value + 1)} className="rounded-full border p-2" aria-label={msg('FE_LOOKUP_RETRY', 'Retry')}><RefreshCw className="w-4 h-4" /></button></div>}
       <div className="flex-1 overflow-y-auto">
-        {notifications.length === 0 ? (
+        {notifications.length === 0 ? (readFailed ? null :
           <div className="p-8 text-center">
             <Bell className="w-7 h-7 text-muted-foreground/40 mx-auto mb-2" />
             <p className="text-xs text-muted-foreground">No notifications yet.</p>

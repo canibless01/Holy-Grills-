@@ -20,6 +20,7 @@ class MSG:
     AMBASSADOR_PENDING_POSTS_REMINDER_BODY = "{posts} assigned post(s) across {ambassadors} ambassador(s) have no outcome recorded for {month}. Until they are marked seen or shared, the consistency band of those scores stays artificially low."
     COMMUNITY_ADVANCE_TEMPLATE = "Hey {name}! Your birthday is coming up on {birthday}, and we'd love to celebrate you with the Holy Grills family. Would you like to share a photo for a birthday shout-out? Only if you're comfortable."
     COMMUNITY_BIRTHDAY_TEMPLATE = "Happy birthday, {name}! 🎉 Your Holy Grills family is celebrating you today. Here's to more joy, good memories and great moments with your people. Faith. Love. Energy. Flavor."
+    FE_NOTIFICATIONS_SYNC_FAILED = "Notifications could not sync. Please retry."
     COMMUNITY_BIRTHDAY_REMINDER_TITLE = "Birthdays tomorrow 🎉"
     COMMUNITY_BIRTHDAY_REMINDER_BODY = "{names} celebrate tomorrow. Please check the birthday list and get the photos and flyers ready."
     COMMUNITY_PROMO_REMINDER_TITLE = "Keep the community in the loop"
