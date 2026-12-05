@@ -76,8 +76,9 @@ with sync_playwright() as p:
    for route in held:route.fulfill(status=200,json=[])
   elif case=='cms':
    expect(page.get_by_role('button',name='Hero',exact=True)).to_be_visible(timeout=3000)
-   assert held
+   assert not held, 'Newsletter reads should be deferred until its tab opens'
    page.get_by_role('button',name='Newsletter',exact=False).click()
+   page.wait_for_timeout(300);assert held
    assert page.get_by_role('button',name='New campaign',exact=False).count()==0
    for route in held:route.fulfill(status=503,json={'error':'Controlled report outage'})
    expect(page.get_by_role('alert')).to_contain_text('Newsletter reports could not be loaded')

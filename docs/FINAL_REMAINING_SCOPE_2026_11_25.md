@@ -1,5 +1,7 @@
 # Current assignment closeout — 26 November 2026
 
+> Latest code/log/provider refresh: [5 December confirmed remaining work](audits/2026-12-05-confirmed-remaining.md). It supersedes generic reopened backlog wording while retaining the recorded closeouts below.
+
 This is the authoritative current status for this chat. It replaces the historical pending wording previously accumulated here. Older dated evidence remains valid for its stated cases. The assigned implementation and recorded verification are complete; this does not certify every imaginable future interaction.
 
 ## Completed

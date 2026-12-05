@@ -299,7 +299,8 @@ def tier_grace_period_check(self):
     return _run_tier_maintenance("grace")
 
 
-@celery_app.task(name="app.tasks.scheduled.birthday_hp_awards", bind=True, max_retries=3)
+@celery_app.task(name="app.tasks.scheduled.birthday_hp_awards", bind=True, max_retries=3,
+                 autoretry_for=(Exception,), retry_backoff=60, retry_backoff_max=300, retry_jitter=True)
 @with_cron_logging("birthday-hp")
 def birthday_hp_awards(self):
     """Daily 08:00 WAT; atomic annual rewards and department celebration notices."""
@@ -307,7 +308,8 @@ def birthday_hp_awards(self):
     return process_birthdays()
 
 
-@celery_app.task(name="app.tasks.scheduled.ambassador_promo_reminder", bind=True, max_retries=2)
+@celery_app.task(name="app.tasks.scheduled.ambassador_promo_reminder", bind=True, max_retries=2,
+                 autoretry_for=(Exception,), retry_backoff=60, retry_backoff_max=300, retry_jitter=True)
 @with_cron_logging("ambassador-promo-reminder")
 def ambassador_promo_reminder(self):
     """Daily 09:00 WAT: nudge staff about assigned posts nobody has marked.
@@ -343,7 +345,8 @@ def ambassador_monthly_grading(self):
     return grade_month(get_db(), month)
 
 
-@celery_app.task(name="app.tasks.scheduled.monthly_birthday_report", bind=True, max_retries=2)
+@celery_app.task(name="app.tasks.scheduled.monthly_birthday_report", bind=True, max_retries=2,
+                 autoretry_for=(Exception,), retry_backoff=60, retry_backoff_max=300, retry_jitter=True)
 @with_cron_logging("monthly-birthday-report")
 def monthly_birthday_report(self):
     """1st at 07:00 WAT; campus-configured operations inboxes, durable monthly key."""
