@@ -18,13 +18,16 @@ def test_default_cycle_complete_and_paused():
         assert '{{' not in s.render(step,{},'FUTA','16:00')['body']
 
 
-def test_community_copy_has_matching_destinations_without_unlisted_menu_claims():
+def test_community_and_signature_dish_copy_have_matching_destinations():
     steps=s.defaults()['steps']
     assert sum(step['action_url']=='/events' for step in steps)==6
     assert sum(step['action_url']=='/dashboard' for step in steps)==3
     assert any('menu is growing' in step['body'] for step in steps)
-    assert all('Loaded Spark' not in step['body'] and 'Loaded Spag' not in step['body'] for step in steps)
-    assert 'seven veggies' in MSG.MENU_PILOT_ANNOUNCEMENT_DRAFT_BODY
+    signature=[step for step in steps if 'Loaded Spag' in step['body']]
+    assert len(signature)==5
+    assert all('coming soon' not in step['body'].lower() and 'launching' not in step['body'].lower() for step in signature)
+    assert any('seven veggies' in step['body'] for step in signature)
+    assert all('Loaded Spark' not in step['body'] for step in steps)
 
 
 @pytest.mark.parametrize('mutate',[
