@@ -663,7 +663,8 @@ def staff_monthly_report(ambassador_id):
     """
     from app.services.ambassador_reports import monthly_report
     try:
-        _guard_ambassador(ambassador_id)
+        if not validate_uuid(ambassador_id):
+            raise svc.AmbassadorError(MSG.AMBASSADOR_NOT_FOUND, status=404)
         month = svc.parse_month(request.args.get("month"))
         return jsonify(monthly_report(get_db(), ambassador_id, month, g.user_id)), 200
     except svc.AmbassadorError as exc:

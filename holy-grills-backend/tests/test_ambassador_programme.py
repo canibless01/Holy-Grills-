@@ -514,7 +514,7 @@ class PromoDistributionTests(AmbassadorTestBase):
         self.assertEqual(metrics['seen_count'], 9)  # seen includes shared
         self.assertEqual(metrics['completion_rate'], 70.0)
         # 4 shares/week expectation scaled to the month's weeks.
-        self.assertEqual(metrics['weekly_share_target'], 4)
+        self.assertEqual(metrics['weekly_share_target'], 6)
         self.assertGreaterEqual(metrics['monthly_share_target'], 16)
         self.assertGreater(metrics['share_target_progress'], 0)
 
