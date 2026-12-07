@@ -764,3 +764,19 @@ def staff_recognition_wallet_default(code):
         message, status = database_error(error)
         return jsonify({'error': message}), status
     return jsonify({'type': result}), 200
+
+
+@ambassadors_bp.route('/staff/activity-grid', methods=['GET','POST'])
+@require_role(COMMUNITY_MANAGER_ROLE, 'admin')
+def staff_activity_grid():
+    from app.services.ambassador_activity import activity
+    try:
+        data = _body() if request.method == 'POST' else {}
+        if data is None or (request.method=='POST' and (set(data)!={'week','request_id','changes'} or data.get('changes') is None)):
+            raise svc.AmbassadorError(MSG.AMBASSADOR_GRID_INVALID)
+        return jsonify(activity(get_db(),g.user_id,_staff_scope(),
+            data.get('week') if request.method=='POST' else request.args.get('week'),
+            data.get('changes') if request.method=='POST' else None,
+            data.get('request_id') if request.method=='POST' else None)),200
+    except svc.AmbassadorError as exc:
+        return jsonify({'error':str(exc)}),exc.status

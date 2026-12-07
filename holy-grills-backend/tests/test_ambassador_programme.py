@@ -1125,9 +1125,9 @@ class MigrationContractTests(unittest.TestCase):
         app.register_blueprint(routes.ambassadors_bp, url_prefix='/api/ambassadors')
         rules = [r.rule for r in app.url_map.iter_rules()
                  if r.endpoint.startswith('ambassadors.')]
-        # 33 since the monthly views landed: the monthly reporting tab and the
-        # generated/sent monthly WhatsApp report.
-        self.assertEqual(len(rules), 37)
+        # Existing programme routes plus the combined GET/POST activity grid.
+        self.assertEqual(len(rules), 38)
+        self.assertIn('/api/ambassadors/staff/activity-grid', rules)
         self.assertIn('/api/ambassadors/track-click', rules)
         # Section 3 of the reward engine: the read-only score list.
         self.assertIn('/api/ambassadors/staff/scores', rules)
