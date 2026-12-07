@@ -56,7 +56,7 @@ if (!template || !template.includes('<div id="root"></div>')) {
 }
 // One import: the SSR bundle carries both the renderer and the route metadata
 // (re-exported from src/seo/routeMeta.ts by src/entry-server.tsx).
-const { render, PRERENDER_ROUTES: routes, headFor, SITE_ORIGIN, restaurantJsonLd, websiteJsonLd } = await import(pathToFileURL(ssrEntry).href);
+const { render, PRERENDER_ROUTES: routes, headFor, SITE_ORIGIN, restaurantJsonLd, websiteJsonLd, publicSitemap } = await import(pathToFileURL(ssrEntry).href);
 if (typeof render !== 'function' || !routes || typeof headFor !== 'function' || typeof restaurantJsonLd !== 'function' || typeof websiteJsonLd !== 'function') {
   console.error('[prerender] the SSR bundle did not expose render() + route metadata.');
   process.exit(1);
@@ -149,3 +149,5 @@ writeFileSync(notFoundFile, notFound);
 console.log(`[prerender] 404 -> ${notFoundFile.replace(root + '/', '')} (served with HTTP 404 for unknown paths)`);
 
 console.log(`[prerender] ${written} route(s) pre-rendered.`);
+writeFileSync(join(distDir, 'sitemap.xml'), publicSitemap());
+console.log('[prerender] sitemap.xml -> canonical public routes with actual content-edit dates');

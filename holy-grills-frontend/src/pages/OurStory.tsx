@@ -16,7 +16,7 @@ import { googleReviewUrl } from '@/lib/googleReviews';
 const META = metaForPath('/our-story');
 
 const STORY_CARDS = [
-  { title: 'Done properly', body: 'Marinated deep, grilled on real flame, basted again and again. Nothing boiled first.' },
+  { title: APP_CONFIG.brand.signatureDish.name, body: APP_CONFIG.brand.signatureDish.description },
   { title: 'More ways to show up', body: 'Discover campus events, gather your people and turn something you heard about into something you are part of.' },
   { title: 'Built for students', body: 'Squad Orders, Holy Points and rewards, designed around how students actually eat and gather.' },
 ];

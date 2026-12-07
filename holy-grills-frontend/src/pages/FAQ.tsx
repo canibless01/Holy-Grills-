@@ -28,11 +28,13 @@ const FAQS = [
   { q: 'What is your vision?', a: APP_CONFIG.brand.vision, c: 'About Holy Grills' },
   { q: 'Is Holy Grills just a food brand?', a: 'Food is where we started, and it is still the heart of it. But Holy Grills is really about bringing people together. The plate gets you to the table. What grows from there is the point ❤️‍🔥.', c: 'About Holy Grills' },
   { q: 'Why food?', a: 'Because food gets people together, every day, around the same plate.', c: 'About Holy Grills' },
-  { q: 'Why chicken and chips?', a: 'Because it is easy to share and easy to eat while you are talking and laughing. The plate should join the conversation, not interrupt it.', c: 'About Holy Grills' },
+  { q: 'What kind of food do you make?', a: 'Flame-grilled favourites, plates to share and a menu that keeps growing. Food gives us an everyday reason to gather. Check the live menu for the dishes and options currently available.', c: 'About Holy Grills' },
+  { q: 'What is Loaded Spag?', a: APP_CONFIG.brand.signatureDish.description, c: 'The Food' },
   { q: 'Who is Holy Grills for?', a: 'Students. Tired after lectures, busy all day, short on time for your friends. This is your reason to gather.', c: 'About Holy Grills' },
   { q: 'Who is behind Holy Grills?', a: 'A student who believed campus deserved better. Still built by students, for students.', c: 'About Holy Grills' },
   { q: 'Which campuses are you on?', a: 'One campus for now, done properly. When that changes, you will hear it from us first.', c: 'About Holy Grills' },
-  { q: 'Is Holy Grills a restaurant?', a: 'No tables, no waiters. A student brand built around a grill and the people who gather because of it.', c: 'About Holy Grills' },
+  { q: 'Is Holy Grills a restaurant?', a: 'Holy Grills is a student-built food and campus community brand at FUTA, Akure. Food brings us together; friendships, events and shared experiences keep the connection growing.', c: 'About Holy Grills' },
+  { q: 'Can I visit Holy Grills in person?', a: 'Contact our FUTA team for current physical-location and service details. For website orders, use the live menu and delivery options shown at checkout.', c: 'About Holy Grills' },
   { q: 'Why "Made With More Than Flame"?', a: 'Because the flame is only part of it. The rest is warmth and the people you share it with, built on Faith, Love, Energy and Flavor.', c: 'About Holy Grills' },
 
   // Orders & Delivery
@@ -85,7 +87,7 @@ const FAQS = [
   { q: 'How do I delete my data?', a: 'Email us and we will help. Your data is yours.', c: 'Account & Profile' },
 
   // Campus & Community
-  { q: 'What are Events?', a: 'Everything worth showing up for, in one place. Find it, go with your people, and check in to earn HP. You can spend HP on tickets too.', c: 'Campus & Community' },
+  { q: 'What are Events?', a: 'A way to discover campus experiences and opportunities to get involved. Explore what is listed, find something you would love to join and bring your people along. Eligible events also connect with Holy Points.', c: 'Campus & Community' },
   { q: 'I am organising an event. Can Holy Grills help?', a: 'Yes. We help you reach students who actually want to hear about it, not just host a ticket page. Message us with your plans.', c: 'Campus & Community' },
   { q: 'What is the Marketplace?', a: 'Where you will buy from students and campus businesses with HP or cash. Vouchers, tickets, goodies and services. Opening soon.', c: 'Campus & Community' },
   { q: 'Can I sell on the Marketplace?', a: 'Soon enough.', c: 'Campus & Community' },
