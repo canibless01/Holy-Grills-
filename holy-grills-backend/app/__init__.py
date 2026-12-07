@@ -65,6 +65,7 @@ def create_app(config_class=Config, *, background=False):
     from app.routes.team_workspace import team_workspace_bp
     from app.routes.engagement_campaigns import engagement_campaigns_bp
     from app.routes.engagement import engagement_bp
+    from app.routes.customer_outreach import customer_outreach_bp
     from app.routes.health import health_bp
     from app.routes.messages import messages_bp
     from app.routes.auth import auth_bp, users_bp
@@ -260,6 +261,7 @@ def create_app(config_class=Config, *, background=False):
     app.register_blueprint(ambassadors_bp, url_prefix="/api/ambassadors")
     app.register_blueprint(engagement_campaigns_bp, url_prefix="/api/engagement-campaign")
     app.register_blueprint(engagement_bp, url_prefix="/api/engagement")
+    app.register_blueprint(customer_outreach_bp, url_prefix="/api/engagement/customers")
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(messages_bp, url_prefix="/api/messages")
 
