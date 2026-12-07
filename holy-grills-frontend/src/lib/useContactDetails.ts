@@ -8,10 +8,10 @@ import { useResumeEffect } from '@/hooks/useResumeEffect';
 import { normalizeWhatsAppNumber, safeText } from '@/lib/valueText';
 import { safeSocialLinks } from '@/lib/socialLinks';
 
-export function useContactDetails() {
+export function useContactDetails(campusId?: string) {
   const { isLoading } = useHolyGrill();
   useCampus();
-  const scope = getPublicCampusScope();
+  const scope = campusId ?? getPublicCampusScope();
   const query = useQuery<Record<string, any>, Error & { status?: number }>({
     queryKey: ['public-contact-details', scope],
     enabled: !isLoading,

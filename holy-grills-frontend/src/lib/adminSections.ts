@@ -94,6 +94,7 @@ export const ADMIN_GROUPS: Array<{ label: string | null; items: AdminSection[] }
       keywords: ['ambassador', 'promo', 'promotion', 'whatsapp', 'graphic', 'caption', 'share', 'distribution'],
       roles: AMBASSADOR_STAFF_ROLES },
     { id: 'birthdayoutreach', label: msg('FE_OUTREACH_TITLE', 'Birthday outreach'), icon: CalendarDays, desc: msg('FE_OUTREACH_DESC', 'Birthday messages & reminders'), keywords: ['birthday', 'photo', 'celebration', 'outreach', 'reminder', 'WhatsApp'], roles: AMBASSADOR_STAFF_ROLES },
+    { id: 'customerwelcome', label: msg('FE_CUSTOMER_OUTREACH', 'Customer welcome'), icon: UserCheck, desc: msg('FE_CUSTOMER_OUTREACH_DESC', 'Welcome customers on WhatsApp'), keywords: ['customer', 'new users', 'welcome', 'WhatsApp', 'contact'], roles: AMBASSADOR_STAFF_ROLES },
     { id: 'ambassadorreviews', label: msg('FE_ADMIN_AMBASSADOR_REVIEWS_TITLE', 'Monthly Reviews'), icon: ClipboardCheck,
       desc: msg('FE_ADMIN_AMBASSADOR_REVIEWS_DESC', 'Activity, recommendations and reward decisions'),
       keywords: ['ambassador', 'review', 'monthly', 'recommendation', 'approve', 'reward', 'grant', 'completion'],
