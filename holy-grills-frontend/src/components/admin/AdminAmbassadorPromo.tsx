@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { publicSiteUrl } from '@/native/publicLinks';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Megaphone, ChevronDown, Copy, Check, Download, Share2, Loader2, Send } from 'lucide-react';
@@ -10,12 +11,14 @@ import { msg } from '@/lib/messages';
 import { PromoActions, AmbassadorWhatsAppContact } from './AmbassadorPromoActions';
 import { buildWhatsAppShareUrl } from '@/lib/whatsappShare';
 
+const ActivityGrid = lazy(() => import('./AmbassadorActivityGrid'));
 const LINK_TOKENS = [/{{link}}/g, /{link}/g, /{{LINK}}/g];
 const personalize = (caption: string, link: string) =>
   LINK_TOKENS.reduce((out, token) => out.replace(token, link), caption || '');
 const trackingLink = (code?: string | null) => (code ? `${publicSiteUrl('/register')}?ref=${encodeURIComponent(code)}` : '');
 
 export default function AdminAmbassadorPromo() {
+  const [view, setView] = useState<'messages' | 'activity'>('activity');
   const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -24,17 +27,21 @@ export default function AdminAmbassadorPromo() {
   const month = new Date().toISOString().slice(0, 7);
 
   const load = useCallback(async () => {
+    if (view !== 'messages') { setLoading(false); return; }
     setLoading(true); setLoadError(false);
     try { setMessages(await liveApi.ambassadors.listPromos(month)); }
     catch (e) { setLoadError(true); toast({ title: e.message, variant: 'destructive' }); }
     finally { setLoading(false); }
-  }, [month]);
+  }, [month, view]);
   useEffect(() => { load(); }, [load]);
 
+  const viewControls = <div className="flex w-fit gap-1 rounded-xl bg-secondary p-1">{(['activity','messages'] as const).map(tab => <button key={tab} type="button" onClick={() => setView(tab)} className={`rounded-lg px-4 py-2 text-xs font-bold ${view === tab ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'}`}>{tab === 'activity' ? msg('FE_AMBASSADOR_GRID_TITLE','Weekly activity') : msg('FE_AMBASSADOR_GRID_MESSAGES','Messages')}</button>)}</div>;
+  if (view === 'activity') return <div className="space-y-4">{viewControls}<Suspense fallback={<StaffPanelSkeleton />}><ActivityGrid /></Suspense></div>;
   if (loading) return <StaffPanelSkeleton />;
 
   return (
     <div className="space-y-4">
+      {viewControls}
       {loadError && <p role="alert" className="text-sm text-destructive">{msg('FE_AMBASSADOR_WORKSPACE_READ_FAILED', 'Programme data could not be loaded.')}{' '}
         <button onClick={() => { void load(); }} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
       </p>}
