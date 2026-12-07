@@ -25,14 +25,16 @@ export default function AdminMenu() {
   const [overrideBusy, setOverrideBusy] = useState(false);
   const openOverride = item => setOverride({ item, is_available: item.campus_availability?.is_available ?? true,
     daily_limit: item.campus_availability?.daily_limit ?? '', price_override: item.campus_availability?.price_override ?? '',
-    opens_at: item.campus_availability?.opens_at ?? '', closes_at: item.campus_availability?.closes_at ?? '' });
+    opens_at: item.campus_availability?.opens_at ?? '', closes_at: item.campus_availability?.closes_at ?? '',
+    available_weekdays: item.campus_availability?.available_weekdays ?? [1,2,3,4,5,6,7] });
   const saveOverride = async () => {
     setOverrideBusy(true);
     try {
       await apiClient.patch(`/menu/items/${override.item.id}/availability`, { is_available: override.is_available,
         daily_limit: override.daily_limit === '' ? null : Number(override.daily_limit),
         price_override: override.price_override === '' ? null : Number(override.price_override),
-        opens_at: override.opens_at || null, closes_at: override.closes_at || null });
+        opens_at: override.opens_at || null, closes_at: override.closes_at || null,
+        available_weekdays: override.available_weekdays.length === 7 ? null : override.available_weekdays });
       setOverride(null); await load();
       toast({ title: msg('FE_ADMIN_MENU_CAMPUS_MENU_SETTINGS_SAVED', 'Campus menu settings saved') });
     } catch (error) { toast({ title: msg('FE_ADMIN_MENU_COULD_NOT_SAVE_CAMPUS_SETTINGS', 'Could not save campus settings'), description: error.message, variant: 'destructive' }); }
@@ -273,11 +275,27 @@ export default function AdminMenu() {
           <p className="text-sm font-bold">{override.item.name}</p>
           <p className="text-xs text-muted-foreground">{msg('FE_ADMIN_MENU_CHANGES_APPLY_TO_THIS_CAMPUS_BLANK_PRICE_AND_DAI', "Changes apply to this campus. Blank price and daily limit use the catalogue values; blank times allow all hours.")}</p>
           <div className="flex gap-2 items-center"><Toggle label={msg('FE_ADMIN_MENU_AVAILABLE_ON_THIS_CAMPUS', "Available on this campus")} checked={override.is_available} onChange={value => setOverride({ ...override, is_available: value })} /><span>{msg('FE_ADMIN_MENU_AVAILABLE', "Available")}</span></div>
+          <fieldset className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+            <legend className="px-1 text-xs font-bold">{msg('FE_MENU_ORDER_DAYS', 'Delivery days')}</legend>
+            <div className="grid grid-cols-7 gap-1">
+              {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day, i) => {
+                const selected = override.available_weekdays.includes(i + 1);
+                return <button key={day} type="button" aria-pressed={selected} disabled={overrideBusy}
+                  onClick={() => setOverride({ ...override, available_weekdays: selected ? override.available_weekdays.filter(d => d !== i + 1) : [...override.available_weekdays, i + 1].sort() })}
+                  className={`rounded-lg py-2 text-[11px] font-bold transition-colors ${selected ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground border border-border'}`}>{day}</button>;
+              })}
+            </div>
+            <div className="flex gap-3 text-xs font-bold text-primary">
+              <button type="button" disabled={overrideBusy} onClick={() => setOverride({ ...override, available_weekdays: [1,2,3,4,5,6,7] })}>{msg('FE_MENU_EVERY_DAY', 'Every day')}</button>
+              <button type="button" disabled={overrideBusy} onClick={() => setOverride({ ...override, available_weekdays: [6,7] })}>{msg('FE_MENU_WEEKEND_ONLY', 'Weekends')}</button>
+            </div>
+            <p className="text-xs text-muted-foreground">{msg('FE_MENU_ORDER_DAYS_HELP', 'Only orders for these days can include this item. Campus opening days still apply.')}</p>
+          </fieldset>
           <Field label={msg('FE_ADMIN_MENU_CAMPUS_PRICE', "Campus price (₦)")}><TextInput type="number" min="0" value={override.price_override} onChange={event => setOverride({ ...override, price_override: event.target.value })} /></Field>
           <Field label={msg('FE_ADMIN_MENU_CAMPUS_DAILY_LIMIT', "Campus daily limit")}><TextInput type="number" min="0" value={override.daily_limit} onChange={event => setOverride({ ...override, daily_limit: event.target.value })} /></Field>
           <Field label={msg('FE_ADMIN_MENU_AVAILABLE_FROM_LAGOS_TIME', "Available from (Lagos time)")}><TextInput type="time" value={override.opens_at} onChange={event => setOverride({ ...override, opens_at: event.target.value })} /></Field>
           <Field label={msg('FE_ADMIN_MENU_AVAILABLE_UNTIL_LAGOS_TIME', "Available until (Lagos time)")}><TextInput type="time" value={override.closes_at} onChange={event => setOverride({ ...override, closes_at: event.target.value })} /></Field>
-          <button onClick={saveOverride} disabled={overrideBusy} className="w-full py-3 rounded-full bg-gradient-cta text-white font-bold text-sm">{msg('FE_ADMIN_MENU_SAVE_CAMPUS_SETTINGS', "Save Campus Settings")}</button>
+          <button onClick={saveOverride} disabled={overrideBusy || !override.available_weekdays.length} className="w-full py-3 rounded-full bg-gradient-cta text-white font-bold text-sm">{msg('FE_ADMIN_MENU_SAVE_CAMPUS_SETTINGS', "Save Campus Settings")}</button>
         </div>}
       </Modal>
 

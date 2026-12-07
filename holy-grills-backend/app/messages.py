@@ -3829,6 +3829,13 @@ class MSG:
     MENU_FIELD_NONNEGATIVE_NUMBER = "'{field}' must be a non-negative number"
     MENU_FIELD_NONNEGATIVE_INTEGER = "'{field}' must be a non-negative whole number"
     MENU_FIELD_BOOLEAN_REQUIRED = "'{field}' must be true or false"
+    MENU_WEEKDAYS_INVALID = "Choose at least one day, Monday to Sunday, or use every day."
+    MENU_WEEKDAY_UNAVAILABLE = "{name} is not available on the selected delivery day. Choose another day or remove it from your cart."
+    MENU_WEEKDAY_CHANGED = "An item's available days changed. Review your cart and choose an available delivery day."
+    FE_MENU_ORDER_DAYS = "Delivery days"
+    FE_MENU_ORDER_DAYS_HELP = "Only orders for these days can include this item. Campus opening days still apply."
+    FE_MENU_EVERY_DAY = "Every day"
+    FE_MENU_WEEKEND_ONLY = "Weekends"
     MENU_TIME_FIELD_INVALID = "{field} must be a valid 24-hour time or null"
 
 
