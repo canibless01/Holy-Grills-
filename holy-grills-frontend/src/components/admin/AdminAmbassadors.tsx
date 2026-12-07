@@ -129,7 +129,7 @@ function AmbassadorRow({ row, canUntag, onUntag, disabled=false }: { row: any; c
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center col-span-2 sm:order-none order-last w-full sm:w-auto">
         <Stat label={msg('FE_ADMIN_AMBASSADOR_SIGNUPS', 'Signups')} value={row.lifetime?.total_signups ?? 0} sub={`${m.signups ?? 0} ${msg('FE_AMBASSADOR_MONTH_ACTIVITY', 'this month').toLowerCase()}`} />
         <Stat label={msg('FE_ADMIN_AMBASSADOR_ORDERS', 'Referred orders')} value={row.lifetime?.total_orders ?? 0} sub={`${m.orders ?? 0} ${msg('FE_AMBASSADOR_MONTH_ACTIVITY', 'this month').toLowerCase()}`} />
-        <Stat label={msg('FE_ADMIN_AMBASSADOR_COMPLETION', 'Sharing completion')} value={`${m.completion_rate ?? 0}%`} sub={`${m.shared_count ?? 0}/${m.assigned_count ?? 0}`} />
+        <Stat label={msg('FE_ADMIN_AMBASSADOR_COMPLETION', 'Sharing completion')} value={`${m.completion_rate ?? 0}%`} sub={msg('FE_AMBASSADOR_SHARED_OF_ASSIGNED', '{shared} shared of {assigned} assigned', { shared: m.shared_count ?? 0, assigned: m.assigned_count ?? 0 })} />
         <Stat label={msg('FE_ADMIN_AMBASSADOR_TARGET', 'Share target')} value={`${m.share_target_progress ?? 0}%`} sub={`${m.monthly_share_target ?? 0}/mo`} />
       </div>
       {canUntag && (

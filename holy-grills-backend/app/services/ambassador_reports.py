@@ -1,7 +1,7 @@
 """Verified roster and shareable weekly summaries, read in one database call."""
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
-from flask import current_app
+from flask import current_app, has_request_context
 from app.messages import MSG
 from app.services.ambassador_service import AmbassadorError, parse_month
 
@@ -89,18 +89,32 @@ def weekly(db,actor_id,scope,week=None):
 
 def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = None) -> dict:
     """One ambassador, one month, one message ready to send."""
-    from app.services import ambassador_service as svc  # local: avoids a cycle
 
     month = parse_month(month)
-    review = svc.build_review(db, ambassador_id, month)
-    summary = svc.reward_summary(db, ambassador_id, month)
-    exceptional = svc.exceptional_summary(db, ambassador_id, month)
-
-    profile = (db.table('profiles')
-                 .select('id,full_name,nickname,phone')
-                 .eq('id', ambassador_id).single().execute()) or {}
+    # One scoped read replaces the per-metric HTTP waterfall. A report must
+    # never call build_review/evaluate_milestones: those can issue rewards.
+    scope = None
+    if has_request_context():
+        from app.middleware.auth import resolve_scoped_campus_id
+        scope = resolve_scoped_campus_id()
+    payload = db.rpc('hg_ambassador_monthly_report_data', {
+        'p_actor': actor_id, 'p_scope': scope,
+        'p_ambassador': ambassador_id, 'p_month': month,
+    })
+    if not isinstance(payload, dict):
+        raise AmbassadorError(MSG.SERVICE_UNAVAILABLE, status=503)
+    error = payload.get('error')
+    if error:
+        status = {'forbidden': 403, 'not_found': 404, 'range': 400}.get(error, 503)
+        message = MSG.RESOURCE_ACCESS_DENIED if status == 403 else MSG.AMBASSADOR_NOT_FOUND if status == 404 else MSG.AMBASSADOR_REPORT_RANGE if status == 400 else MSG.SERVICE_UNAVAILABLE
+        raise AmbassadorError(message, status=status)
+    metrics = payload.get('metrics') or {}
+    review = payload.get('review') or {}
+    summary = payload.get('summary') or {}
+    exceptional = payload.get('exceptional') or {}
+    profile = payload.get('profile') or {}
     name = profile.get('nickname') or profile.get('full_name') or MSG.AMBASSADOR_REPORT_PERSON
-    phone = profile.get('phone')
+    phone = (payload.get('ambassador') or {}).get('whatsapp_phone') or profile.get('phone')
 
     # The authoritative figures for the month. The review row carries what was
     # measured; the reward summary carries what the grade is worth.
@@ -110,11 +124,11 @@ def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = No
     level_label = (summary.get('level_label')
                    or (MSG.AMBASSADOR_LEVEL_NONE if level == 'none' else level))
 
-    signups = review.get('signups_count') or 0
-    orders = review.get('orders_count') or 0
-    shared = review.get('shared_count') or 0
-    assigned = review.get('assigned_count') or 0
-    rate = review.get('completion_rate') or 0
+    signups = metrics.get('signups') or 0
+    orders = metrics.get('orders') or 0
+    shared = metrics.get('shared_count') or 0
+    assigned = metrics.get('assigned_count') or 0
+    rate = metrics.get('completion_rate') or 0
 
     package = summary.get('performance') or {}
     hp = int(package.get('hp') or 0)
@@ -190,19 +204,23 @@ def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = No
 
     text = '\n'.join(lines)
 
+    report_id = None
     if actor_id:
         try:
-            db.table('hg_ambassador_monthly_reports').insert({
+            saved = db.table('hg_ambassador_monthly_reports').insert({
                 'ambassador_id': ambassador_id, 'month': month,
                 'generated_text': text, 'generated_by': actor_id,
                 'score': None if score is None else float(score),
                 'level': level,
             }).execute()
+            saved = saved[0] if isinstance(saved, list) and saved else saved
+            report_id = (saved or {}).get('id')
         except Exception:  # a report is not worth failing a screen over
             pass
 
     return {
         'ambassador_id': ambassador_id,
+        'report_id': report_id,
         'name': name,
         'phone': phone,
         'month': month,
@@ -216,7 +234,7 @@ def monthly_report(db, ambassador_id: str, month: str, actor_id: str | None = No
         'has_record': score is not None or bool(review.get('id')),
         'earned': {
             'hp': hp, 'free_sides': sides, 'meal_discount': float(meal or 0),
-            'video_hp': video_hp, 'videos': videos,
+            'video_hp': video_hp, 'videos': videos, 'wallet_credit': float(wallet_credit or 0),
             'recognitions': [r.get('label') or r.get('recognition') for r in recognitions],
         },
         'counted': {'signups': signups, 'orders': orders, 'shared_count': shared,

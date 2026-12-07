@@ -28,20 +28,21 @@ export function MonthlyReportModal({ ambassadorId, month, onClose }: {
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
-  const active = useRef(true);
-  useEffect(() => () => { active.current = false; }, []);
+  const loadVersion = useRef(0);
+  useEffect(() => () => { loadVersion.current += 1; }, []);
 
   const generate = async () => {
-    setLoading(true); setError(false);
+    const version = ++loadVersion.current;
+    setLoading(true); setError(false); setReport(null); setText('');
     try {
       const res = await liveApi.ambassadors.monthlyReport(ambassadorId, month);
-      if (!active.current) return;
+      if (version !== loadVersion.current) return;
       setReport(res);
       setText(res?.message || '');
     } catch {
-      if (active.current) setError(true);
+      if (version === loadVersion.current) setError(true);
     } finally {
-      if (active.current) setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   };
   useEffect(() => { void generate(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ambassadorId, month]);

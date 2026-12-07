@@ -196,7 +196,7 @@ function ReviewCard({ review, isFinancialAdmin, onRecommend, onDecide, onGrant, 
         <Metric label={msg('FE_ADMIN_AMBASSADOR_SIGNUPS', 'Signups')} value={review.signups_count} />
         <Metric label={msg('FE_ADMIN_AMBASSADOR_ORDERS', 'Referred orders')} value={review.orders_count} />
         <Metric label={msg('FE_ADMIN_AMBASSADOR_TARGET', 'Share target')} value={pct(review.share_target_progress ?? 0)} />
-        <Metric label="Weekly target" value={`${review.weekly_share_target ?? 4}/wk`} />
+        <Metric label="Weekly target" value={`${review.weekly_share_target ?? 6}/wk`} />
       </div>
 
       {Array.isArray(review.milestones) && review.milestones.length > 0 && (

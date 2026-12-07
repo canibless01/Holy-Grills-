@@ -330,16 +330,25 @@ def _assignment_metrics(db, ambassador_id: str, month: str) -> dict:
     shared = sum(1 for r in rows if r.get("status") == "shared")
     seen = sum(1 for r in rows if r.get("status") in ("seen", "shared"))
     rate = round((shared / assigned) * 100, 2) if assigned else 0.0
-    # 4 shares/week expectation → target for the month's number of weeks.
-    year, mon = map(int, month.split("-"))
-    weeks = max(1, round(calendar.monthrange(year, mon)[1] / 7))
-    target = weeks * 4
+    ambassador = _request_read(db, ('share_target_campus', ambassador_id), lambda:
+        db.table(AMBASSADOR_TABLE).select('campus_id').eq('profile_id', ambassador_id).single().execute() or {})
+    from app.utils.settings import get_validated_setting, SettingError
+    try:
+        weekly = int(get_validated_setting(db, 'ambassador_expected_weekly_shares', default=6,
+            minimum=1, maximum=999, campus_id=ambassador.get('campus_id')))
+    except SettingError:
+        weekly = 6
+    year, mon = map(int, month.split('-'))
+    # Monday-Saturday, including partial weeks; never count a Sunday.
+    working_days = sum(calendar.weekday(year, mon, day) != 6
+                       for day in range(1, calendar.monthrange(year, mon)[1] + 1))
+    target = (weekly * working_days + 5) // 6
     return {
         "assigned_count": assigned,
         "seen_count": seen,
         "shared_count": shared,
         "completion_rate": rate,
-        "weekly_share_target": 4,
+        "weekly_share_target": weekly,
         "monthly_share_target": target,
         "share_target_progress": round(min(100.0, (shared / target) * 100), 2) if target else 0.0,
     }
@@ -524,20 +533,39 @@ DEFAULT_SCORE_TARGETS = {
 
 
 def _score_targets(db) -> dict:
-    """Thresholds from settings, falling back to the agreed defaults."""
+    """Read all grading settings together instead of up to fourteen HTTP reads."""
+    import json
+    import math
     targets = dict(DEFAULT_SCORE_TARGETS)
-    for name, bounds in (("signups", (1, 10000)), ("orders", (1, 10000)),
-                         ("consistency", (1, 100)),
-                         ("starter", (0, 100)), ("active", (0, 100)),
-                         ("strong_impact", (0, 100)), ("exceptional", (0, 100))):
-        key = f"ambassador_score_{name}_target" if name in ("signups", "orders", "consistency") \
-            else f"ambassador_level_{name}"
-        value = setting_or_config(db, key, None, minimum=bounds[0], maximum=bounds[1])
-        if value is not None:
-            try:
-                targets[name] = float(value) if name == "consistency" else int(value)
-            except (TypeError, ValueError):
-                logger.warning("setting '%s' is not a number — using %s", key, targets[name])
+    bounds = {"signups": (1, 10000), "orders": (1, 10000), "consistency": (1, 100),
+              "starter": (0, 100), "active": (0, 100), "strong_impact": (0, 100), "exceptional": (0, 100)}
+    keys = {name: f"ambassador_score_{name}_target" if name in ("signups", "orders", "consistency")
+            else f"ambassador_level_{name}" for name in bounds}
+    campus = getattr(g, 'campus_id', None) if has_request_context() else None
+    def read():
+        global_rows = db.table('system_settings').select('key,value').in_('key', list(keys.values())).is_('campus_id', 'null').execute() or []
+        campus_rows = []
+        if campus:
+            campus_rows = db.table('system_settings').select('key,value').in_('key', list(keys.values())).eq('campus_id', campus).execute() or []
+        return {row['key']: row.get('value') for row in [*global_rows, *campus_rows]}
+    try:
+        values = _request_read(db, ('score_targets', campus), read)
+    except Exception:
+        logger.warning('ambassador grading settings unavailable; using defaults', exc_info=True)
+        return targets
+    for name, (minimum, maximum) in bounds.items():
+        value = values.get(keys[name])
+        try:
+            if isinstance(value, str):
+                value = json.loads(value)
+            if isinstance(value, dict):
+                value = value.get('value', value.get('val'))
+            number = float(value)
+            if isinstance(value, bool) or not math.isfinite(number) or not minimum <= number <= maximum:
+                continue
+            targets[name] = number if name == 'consistency' else int(number)
+        except (ValueError, TypeError):
+            continue
     return targets
 
 
@@ -1093,7 +1121,7 @@ def list_monthly_reviews(db, month: str, campus_id: str | None,
             "seen_count": metrics.get("seen_count", previous.get("seen_count") or 0),
             "shared_count": metrics.get("shared_count", previous.get("shared_count") or 0),
             "completion_rate": metrics.get("completion_rate", previous.get("completion_rate") or 0),
-            "weekly_share_target": 4,
+            "weekly_share_target": metrics.get("weekly_share_target", 6),
             "monthly_share_target": metrics.get(
                 "monthly_share_target", previous.get("monthly_share_target") or 0),
             "share_target_progress": metrics.get(

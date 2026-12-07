@@ -67,6 +67,7 @@ export default function AmbassadorWeeklyReport() {
     </div>
     <p className="text-xs text-muted-foreground">{msg('FE_AMBASSADOR_REPORT_HELP', 'Delivered, paid orders after completed refunds. Sharing is confirmed manually; opening WhatsApp is not proof of a share.')}</p>
 
+    <p className="text-xs text-muted-foreground">{msg('FE_AMBASSADOR_SHARE_CADENCE', 'Monday–Saturday · 6 shares per week. Shared counts are confirmed posts out of posts assigned, not the weekly target.')}</p>
     <div className="flex flex-wrap items-end gap-3">
       {mode === 'week' ? (
         <label className="text-xs font-bold">{msg('FE_AMBASSADOR_REPORT_WEEK', 'Week containing')}
@@ -120,7 +121,7 @@ export default function AmbassadorWeeklyReport() {
               <span className="font-bold min-w-0 break-words">{r.name}</span>
               <span className="tabular-nums text-muted-foreground">
                 {r.graded ? `${Number(r.score).toFixed(0)}/100 · ${r.level_label}` : 'not graded'}
-                {' · '}{r.signups} sign-ups · {r.orders} orders · {r.shared_count}/{r.assigned_count} shares
+                {' · '}{r.signups} sign-ups · {r.orders} orders · {msg('FE_AMBASSADOR_SHARED_OF_ASSIGNED', '{shared} shared of {assigned} assigned', { shared: r.shared_count, assigned: r.assigned_count })}
               </span>
             </div>
           ))}
