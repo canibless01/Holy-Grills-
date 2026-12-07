@@ -6,6 +6,7 @@ import pytest
 from flask import Flask, g
 from app.services import engagement_campaigns as s
 from app.routes import engagement_campaigns as routes
+from app.messages import MSG
 from app.services import notification_outbox as outbox, notification_service as ns
 U='11111111-1111-4111-8111-111111111111';C='22222222-2222-4222-8222-222222222222'
 NOW=datetime(2026,11,25,8,15,tzinfo=timezone.utc)
@@ -15,6 +16,15 @@ def test_default_cycle_complete_and_paused():
     value=s.validate(s.defaults());assert not value['is_active'];assert len(value['steps'])==28
     for step in value['steps']:
         assert '{{' not in s.render(step,{},'FUTA','16:00')['body']
+
+
+def test_community_copy_has_matching_destinations_without_unlisted_menu_claims():
+    steps=s.defaults()['steps']
+    assert sum(step['action_url']=='/events' for step in steps)==6
+    assert sum(step['action_url']=='/dashboard' for step in steps)==3
+    assert any('menu is growing' in step['body'] for step in steps)
+    assert all('Loaded Spark' not in step['body'] and 'Loaded Spag' not in step['body'] for step in steps)
+    assert 'seven veggies' in MSG.MENU_PILOT_ANNOUNCEMENT_DRAFT_BODY
 
 
 @pytest.mark.parametrize('mutate',[

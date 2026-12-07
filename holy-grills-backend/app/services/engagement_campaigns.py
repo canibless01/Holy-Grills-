@@ -20,7 +20,8 @@ def defaults():
             'morning_time': '09:00', 'afternoon_time': '15:00',
             'steps': [{'day': day, 'slot': slot,
                        'title': getattr(MSG, f'CYCLE_{day}_{slot.upper()}_TITLE'),
-                       'body': getattr(MSG, f'CYCLE_{day}_{slot.upper()}_BODY'), 'action_url': '/menu', 'push_image': None}
+                       'body': getattr(MSG, f'CYCLE_{day}_{slot.upper()}_BODY'),
+                       'action_url': getattr(MSG, f'CYCLE_{day}_{slot.upper()}_PATH', '/menu'), 'push_image': None}
                       for day in range(1, 15) for slot in ('morning', 'afternoon')]}
 
 
