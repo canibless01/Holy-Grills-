@@ -1,3 +1,4 @@
+import { ALL_MENU_DAYS, dateMatchesDays } from '@/lib/menuDeliveryDays';
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { liveApi } from '@/lib/liveApi';
@@ -5,23 +6,25 @@ import { useCampus } from '@/lib/campusContext';
 import { msg } from '@/lib/messages';
 import type { DeliveryWindow, DeliveryWindowsStatus } from '@/types/orders';
 
-export default function ScheduleOrderPanel({ status: _status, windows: _windows = [], onBack, onConfirm, showBack = true }: {
+export default function ScheduleOrderPanel({ status: _status, windows: _windows = [], onBack, onConfirm, showBack = true, allowedWeekdays = ALL_MENU_DAYS }: {
   status?: DeliveryWindowsStatus | null; windows?: DeliveryWindow[]; onBack?: () => void;
-  onConfirm?: (window: DeliveryWindow) => void; showBack?: boolean;
+  onConfirm?: (window: DeliveryWindow) => void; showBack?: boolean; allowedWeekdays?: number[];
 }) {
   const navigate = useNavigate(); const { pathname } = useLocation(); const { campusId } = useCampus();
+  const daysKey = allowedWeekdays.join(',');
   const [calendar, setCalendar] = useState<any[]>([]); const [selected, setSelected] = useState<DeliveryWindow | null>(null);
   const [loading, setLoading] = useState(true); const [error, setError] = useState(false); const [retry, setRetry] = useState(0);
   useEffect(() => {
     let alive = true; setLoading(true); setError(false); setSelected(null); setCalendar([]);
     liveApi.orders.getScheduleCalendar(campusId).then(data => {
       if (!alive) return;
-      setCalendar(data.calendar || []);
-      const first = (data.calendar || []).flatMap(day => day.windows || []).find(w => !w.is_closed && !w.is_full);
+      const days = (data.calendar || []).filter(day => dateMatchesDays(day.date, daysKey.split(',').map(Number)));
+      setCalendar(days);
+      const first = days.flatMap(day => day.windows || []).find(w => !w.is_closed && !w.is_full);
       setSelected(first || null);
     }).catch(() => { if (alive) setError(true); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [campusId, retry]);
+  }, [campusId, retry, daysKey]);
   const confirm = () => {
     if (!selected) return;
     const window = { ...selected, campus_id: campusId, starts_at: `${selected.date}T${selected.opens_at || '00:00'}+01:00` };

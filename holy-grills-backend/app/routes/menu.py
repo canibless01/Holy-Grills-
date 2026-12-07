@@ -11,7 +11,7 @@ from app.middleware.auth import require_role, optional_auth, resolve_scoped_camp
 from app.db import get_db, get_user_client, SupabaseError, UserSupabaseClient
 from app.utils.campus_scope import assert_can_modify
 from app.utils.tz import today_wat, WAT_OFFSET, is_within_availability_window
-from app.services.menu_schedule import available_on_day, validate_weekdays
+from app.services.menu_schedule import validate_weekdays
 from app.utils.upload_urls import is_cms_image_url
 from datetime import datetime, timezone, timedelta
 import math
@@ -258,7 +258,7 @@ def _apply_campus_availability(db, item, campus_id, availability=_UNLOADED_AVAIL
         availability = db.table('menu_item_availability').select('is_available,daily_limit,price_override,opens_at,closes_at,available_weekdays').eq('menu_item_id', item['id']).eq('campus_id', campus_id).single().execute()
     if availability:
         item['campus_availability'] = availability
-        item['is_available'] = bool(item.get('is_available')) and bool(availability.get('is_available')) and available_on_day(availability) and is_within_availability_window(availability.get('opens_at'), availability.get('closes_at'))
+        item['is_available'] = bool(item.get('is_available')) and bool(availability.get('is_available')) and is_within_availability_window(availability.get('opens_at'), availability.get('closes_at'))
         if availability.get('price_override') is not None:
             item['price'] = availability['price_override']
         if availability.get('daily_limit') is not None:
@@ -608,7 +608,7 @@ def list_items():
         item['campus_availability'] = avail
         if avail:
             item["is_available"] = (
-                bool(item.get("is_available")) and bool(avail.get("is_available")) and available_on_day(avail)
+                bool(item.get("is_available")) and bool(avail.get("is_available"))
                 and is_within_availability_window(avail.get("opens_at"), avail.get("closes_at"))
             )
             if avail.get("price_override") is not None:

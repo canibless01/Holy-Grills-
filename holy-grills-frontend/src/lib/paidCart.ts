@@ -10,7 +10,7 @@ const read = () => {
 const fingerprint = row => JSON.stringify([row.id, row.menu_item_id, row.quantity, row.selected_variations || [], row.selected_addons || [], row.notes || row.options?.notes || '']);
 
 export function rememberPaymentCart(order, items) {
-  if (!order?.user_id || order.payment_status !== 'pending' || !items?.length) return;
+  if (!order?.user_id || !['pending', 'paid', 'partially_refunded'].includes(order.payment_status) || !items?.length) return;
   const snapshots = read();
   // An idempotent retry must retain the original cart, not newer edits.
   if (snapshots[order.id]) return;

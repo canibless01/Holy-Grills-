@@ -43,7 +43,7 @@ def get_cart():
     campus_id = getattr(g, 'campus_id', None)
     item_ids = sorted({item['menu_item_id'] for item in items if item.get('menu_item_id')})
     availability_rows = (db.table('menu_item_availability')
-        .select('menu_item_id,is_available,daily_limit,price_override,opens_at,closes_at')
+        .select('menu_item_id,is_available,daily_limit,price_override,opens_at,closes_at,available_weekdays')
         .eq('campus_id', campus_id).in_('menu_item_id', item_ids).execute() or []) if campus_id and item_ids else []
     availability = {row['menu_item_id']: row for row in availability_rows}
 

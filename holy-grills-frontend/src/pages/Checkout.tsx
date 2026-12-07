@@ -1,3 +1,5 @@
+import CheckoutDeliveryGroups from '@/components/checkout/CheckoutDeliveryGroups';
+import { cartDeliveryPlan, dateMatchesDays } from '@/lib/menuDeliveryDays';
 import { launchPayment } from '@/native/payments';
 import { useCheckoutStore } from '@/hooks/useCheckoutStore';
 import { useStorePickup } from '@/hooks/useStorePickup';
@@ -52,7 +54,11 @@ export default function Checkout() {
   const passed = location.state || {};
   const redemptionId = new URLSearchParams(location.search).get('reward') || passed.reward_redemption_id || null;
   const rewardOnly = !!redemptionId;
-  const { cart, wallet, user, refreshUser, refreshCart, clearCart, isAuthenticated } = useHolyGrill();
+  const { cart: fullCart, wallet, user, refreshUser, refreshCart, clearCart, isAuthenticated } = useHolyGrill();
+  const [deliveryGroup, setDeliveryGroup] = useState('all');
+  const dayPlan = cartDeliveryPlan(fullCart?.items || [], rewardOnly ? 'all' : deliveryGroup);
+  const cart = dayPlan.split ? { ...fullCart, items: dayPlan.items,
+    subtotal: dayPlan.items.reduce((sum, item) => sum + Number(item.menu_items?.price || item.unit_price || 0) * Number(item.quantity || 1), 0) } : fullCart;
   const orderRequest = useRef<Promise<any> | null>(null);
   // Some Paystack methods finish in another tab without returning this one.
   // Resume only this tab's unpaid receipt; verify server-side, never from URL flags.
@@ -223,6 +229,8 @@ export default function Checkout() {
   const [selectedGlobalAddonIds, setSelectedGlobalAddonIds] = useState([]);
   const [scheduledWindow, setScheduledWindow] = useState(null);
   const [showSchedulePicker, setShowSchedulePicker] = useState(false);
+  const needsMealDate = !rewardOnly && (dayPlan.incompatible || (dayPlan.restricted && !dateMatchesDays(scheduledWindow?.date, dayPlan.days)));
+
   // E3: this used to be seeded from location.state.squadId, which the cart could
   // never set (its squad switch was unreachable). Squad selection is made here.
   const [squadSelection, setSquadSelection] = useState(null);
@@ -291,8 +299,8 @@ export default function Checkout() {
   // showing the popup then would tell a guest who has not picked a campus that
   // the kitchen is shut.
   useEffect(() => {
-    if (windowStatus?.is_open === false && !scheduledWindow && !scheduleRequested && !pendingCheckout) setShowClosedPopup(true);
-  }, [windowStatus, scheduledWindow, scheduleRequested, pendingCheckout]);
+    if (!dayPlan.restricted && windowStatus?.is_open === false && !scheduledWindow && !scheduleRequested && !pendingCheckout) setShowClosedPopup(true);
+  }, [windowStatus, scheduledWindow, scheduleRequested, pendingCheckout, dayPlan.restricted]);
 
   // Addresses + free side credits are auth-scoped. The auth state resolves
   // AFTER mount, so this has to react to it — a mount-only fetch left both
@@ -313,7 +321,7 @@ export default function Checkout() {
 
   const [quoteState, setQuoteState] = useState<{ key: string; data?: any; error?: string } | null>(null);
   const [quoteRetry, setQuoteRetry] = useState(0);
-  const quoteKey = JSON.stringify({ store: checkoutStore.selectedId, user: user?.id, campus: campus?.id, items: cart?.items, redemptionId, deliveryType, hostelId, gateId, deliveryPin, selectedAddressId, promo: promoResult?.code, squadSelection, selectedGlobalAddonIds, freeSideSelections, freeSidesReleased, hpRewardId, deliveryRewardId, rewardChoicesReady, mealDiscount: selectedMealDiscountId });
+  const quoteKey = JSON.stringify({ mealDate: needsMealDate, schedule: scheduledWindow, scheduleRequested, store: checkoutStore.selectedId, user: user?.id, campus: campus?.id, items: cart?.items, redemptionId, deliveryType, hostelId, gateId, deliveryPin, selectedAddressId, promo: promoResult?.code, squadSelection, selectedGlobalAddonIds, freeSideSelections, freeSidesReleased, hpRewardId, deliveryRewardId, rewardChoicesReady, mealDiscount: selectedMealDiscountId });
   const quote = quoteState?.key === quoteKey ? quoteState.data : null;
   const rewardPreviewKey = `${user?.id || ''}:${campus?.id || ''}:${!!squadSelection?.squad_id}`;
   const ownedRewards = rewardPreview?.key === rewardPreviewKey ? rewardPreview : null;
@@ -334,7 +342,7 @@ export default function Checkout() {
     const terms = reward.percentage != null ? `${reward.percentage}% off delivery${reward.cap ? `, up to ${formatNaira(reward.cap)}` : ''}` : 'Delivery reward';
     return `${reward.name} · ${terms}${quote ? ` · ${formatNaira(reward.discount)} off this order` : ''}`;
   };
-  const quoteReady = !!quote;
+  const quoteReady = !!quote && !needsMealDate;
   const quoteError = quoteState?.key === quoteKey ? quoteState.error : null;
   const subtotal = quote?.subtotal ?? (rewardOnly ? 0 : (cart?.subtotal != null ? cart.subtotal : (passed.subtotal || 0)));
   const promoDiscount = quote?.promo_discount ?? (promoResult?.calculated_discount || 0);
@@ -553,7 +561,7 @@ export default function Checkout() {
     let active = true;
     const hasLocation = deliveryType === 'store_pickup' ? !!storePickup.option : deliveryType === 'on_campus' ? !!hostelId : deliveryType === 'off_campus' && (!!gateId || deliveryPin?.lat != null);
     if (storeRelease && !checkoutStore.selected) return;
-    if (!campus?.id || (!cart?.items?.length && !redemptionId) || !hasLocation || addressNeedsReselect || !rewardChoicesReady || pendingCheckout) return;
+    if (needsMealDate || !campus?.id || (!cart?.items?.length && !redemptionId) || !hasLocation || addressNeedsReselect || !rewardChoicesReady || pendingCheckout) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -567,7 +575,7 @@ export default function Checkout() {
       }
     }, 300);
     return () => { active = false; clearTimeout(timer); controller.abort(); };
-  }, [quoteKey, quoteRetry, addressNeedsReselect, !!pendingCheckout, !!storePickup.option]);
+  }, [quoteKey, quoteRetry, addressNeedsReselect, !!pendingCheckout, !!storePickup.option, needsMealDate]);
 
   const validateCheckout = () => {
     setError(null);
@@ -885,6 +893,8 @@ export default function Checkout() {
       <StorefrontSlider sectionType="promo" variant="poster" placement="checkout" headline={msg('FE_STOREFRONT_PROMOTIONS', 'From the grill')} />
 
       <h1 className="font-heading font-bold text-xl text-foreground mt-0.5">Checkout</h1>
+      {!rewardOnly && <CheckoutDeliveryGroups plan={dayPlan} disabled={placing || !!pendingCheckout} onSelect={value => { setDeliveryGroup(value); setScheduledWindow(null); setScheduleRequested(false); setShowClosedPopup(false); try { sessionStorage.removeItem('hg_scheduled_window'); } catch { /* optional */ } }} />}
+
         <p className="text-sm text-muted-foreground mt-1">One step to the table.</p>
       </div>
 
@@ -975,7 +985,7 @@ export default function Checkout() {
 
       {isFeatureEnabled('scheduled_orders') && !pendingCheckout && <div className="rounded-xl border border-border p-4">
         <button type="button" onClick={() => setShowSchedulePicker(v => !v)} className="text-sm font-bold text-primary">{msg('FE_SCHEDULE_TITLE', 'Choose your delivery date')}</button>
-        {showSchedulePicker && <div className="mt-4"><ScheduleOrderPanel showBack={false} onConfirm={window => { setScheduledWindow(window); setScheduleRequested(false); setShowClosedPopup(false); setShowSchedulePicker(false); }} /></div>}
+        {(showSchedulePicker || needsMealDate) && <div className="mt-4"><ScheduleOrderPanel allowedWeekdays={rewardOnly ? undefined : dayPlan.days} showBack={false} onConfirm={window => { setScheduledWindow(window); setScheduleRequested(false); setShowClosedPopup(false); setShowSchedulePicker(false); }} /></div>}
       </div>}
       {scheduledWindow && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-accent/20 border border-accent/40">
@@ -1347,7 +1357,7 @@ export default function Checkout() {
       )}
 
       {quoteError && <div role="alert" className="p-3 rounded-xl bg-destructive/10 text-sm text-destructive">{quoteError} <button onClick={() => { setQuoteState(null); setQuoteRetry((value) => value + 1); }} className="font-bold underline">{msg('FE_CHECKOUT_QUOTE_RETRY', 'Retry total')}</button></div>}
-      {!quoteReady && !quoteError && deliveryType && <p role="status" className="text-sm text-muted-foreground">{msg('FE_CHECKOUT_QUOTE_PENDING', 'Your total will be verified after selecting your delivery location.')}</p>}
+      {!needsMealDate && !quoteReady && !quoteError && deliveryType && <p role="status" className="text-sm text-muted-foreground">{msg('FE_CHECKOUT_QUOTE_PENDING', 'Your total will be verified after selecting your delivery location.')}</p>}
 
       <motion.button whileTap={{ scale: 0.97 }} onClick={handlePlaceOrder} disabled={placing || !quoteReady} className="w-full py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50 transition-opacity">
         {placing ? <span className="flex items-center justify-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Placing order...</span> : `Place Order · ${formatNaira(total)}`}

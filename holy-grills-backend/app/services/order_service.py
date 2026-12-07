@@ -630,19 +630,21 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
     if user_id is None:
         db = get_db()
 
-    # Pre-fetch today's active order IDs once for daily-limit checks (excludes cancelled/refunded)
+    from app.services.menu_schedule import available_on_day, fulfilment_day
+    from app.utils.tz import wat_day_bounds_utc
+    menu_day = fulfilment_day(payload, scheduled_for)
+    menu_start, menu_end = wat_day_bounds_utc(menu_day)
+    # Count the fulfilment day, including preorders created on earlier dates.
     today_orders = (
         get_db().table("orders")
         .select("id").neq("is_test", True)
-        .gte("created_at", _today_start_iso())
+        .or_(f"and(is_scheduled.eq.true,scheduled_for.gte.{menu_start},scheduled_for.lt.{menu_end}),and(is_scheduled.eq.false,created_at.gte.{menu_start},created_at.lt.{menu_end})")
         .eq("campus_id", campus_id)
         .not_.in_("status", ["cancelled", "refunded"])
         .execute()
     ) or []
     today_order_ids = {o["id"] for o in today_orders}
 
-    from app.services.menu_schedule import available_on_day, fulfilment_day
-    menu_day = fulfilment_day(payload, scheduled_for)
     subtotal = 0.0
     order_items = []
     for item in raw_items:

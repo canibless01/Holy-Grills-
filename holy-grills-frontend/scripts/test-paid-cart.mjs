@@ -35,5 +35,10 @@ try {
   removed=[]; const other={...order,id:'edited'};rememberPaymentCart(other,[original]);
   rows=[{...original,quantity:2}];await settlePaidCart({...other,payment_status:'paid'});
   assert.deepEqual(removed,[]);
+  // An immediately paid wallet order clears only this delivery group's rows.
+  removed=[];const weekend={id:'weekend',menu_item_id:'weekend-meal',quantity:1};
+  const walletOrder={...order,id:'paid-wallet-group',payment_status:'paid'};
+  rememberPaymentCart(walletOrder,[original]);rows=[original,weekend];
+  await settlePaidCart(walletOrder);assert.deepEqual(removed,['a']);
   console.log('PASS unpaid cart retained; verified payment settles original rows once; new and edited rows survive');
 } finally {await rm(temp,{recursive:true,force:true});}

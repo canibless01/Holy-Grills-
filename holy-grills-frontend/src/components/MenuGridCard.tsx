@@ -1,3 +1,4 @@
+import MenuDayTag from '@/components/MenuDayTag';
 import { menuImage, menuImageSet } from '@/lib/menuImages';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -79,6 +80,7 @@ export default function MenuGridCard({ item, onAdd, priority = false }) {
 
         {/* Content */}
         <div className="p-2.5 sm:p-3 flex flex-col flex-1 gap-1 min-w-0">
+          <MenuDayTag item={item} />
           <div className="flex items-start justify-between gap-1">
             <h3 className="font-heading font-bold text-[13px] sm:text-sm text-foreground leading-tight line-clamp-1">{item.name}</h3>
             <button
