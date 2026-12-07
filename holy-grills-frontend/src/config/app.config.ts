@@ -16,7 +16,11 @@ export const APP_CONFIG = {
   shortName: 'HolyGrills',
   tagline: "Made With More Than Flame",
   brand: {
-    introduction: 'Holy Grills is a student ecosystem built around connection and participation in campus life. We started with flame-grilled food at FUTA in Akure, bringing students together over shared meals. Today, food, campus events and Holy Points give students more ways to discover what is happening and be part of it.',
+    signatureDish: {
+      name: 'Loaded Spag',
+      description: 'Our signature spaghetti with beef, plantain and seven different veggies, including cabbage, carrots and bell pepper. Big flavour, made for good food and better company.',
+    },
+    introduction: 'Holy Grills is a student ecosystem built around connection, shared experiences and participation in campus life. We started with one grill outside a hostel at FUTA in Akure, bringing students together over food. Today, our growing menu, campus events and student opportunities create more ways to discover what is happening, show up with your people and build lasting bonds.',
     mission: 'To strengthen the connections between students, each other and campus life by making it easier to discover, participate and find value in the experiences around them.',
     vision: 'A connected campus network where students, local businesses and event organisers can find each other, share opportunities and make campus life more rewarding to be part of.',
   },
@@ -58,9 +62,9 @@ export const APP_CONFIG = {
   // routes every "enable push" action through OneSignal.
 
   seo: {
-    defaultTitle: "Holy Grills — Food, Events & Campus Life at FUTA, Akure",
+    defaultTitle: "Holy Grills — Food, Friends & Campus Life at FUTA, Akure",
     defaultDescription:
-      "Connect with campus life at FUTA, Akure. Discover flame-grilled meals, shared experiences, student events and Holy Points with Holy Grills.",
+      "Food, friends and campus experiences at FUTA, Akure. Discover Loaded Spag, flame-grilled favourites and student events with Holy Grills.",
     ogType: 'website',
     twitterCard: 'summary_large_image',
     // Default social share image. App-relative is fine: useSEO runs it through
@@ -74,7 +78,7 @@ export const APP_CONFIG = {
     business: {
       type: 'Restaurant',
       description:
-        "Holy Grills is a student ecosystem connecting students with each other and campus life, starting at the Federal University of Technology Akure (FUTA), Ondo State, Nigeria. Flame-grilled chicken, wings, skewers, plates, buns and shared meals bring people together. Campus events and Holy Points create more reasons to discover, participate and return. Food is the everyday starting point; connection is the purpose. Made With More Than Flame. Faith. Love. Energy. Flavor.",
+        "Holy Grills is a student ecosystem connecting students with each other and campus life at the Federal University of Technology Akure (FUTA), Ondo State, Nigeria. Our signature Loaded Spag brings together spaghetti, beef, plantain and seven veggies, including cabbage, carrots and bell pepper. Flame-grilled favourites and shared meals bring people together too. Discover campus events, shared experiences and opportunities to participate in student life. From one grill outside a hostel to a community built around showing up for your people, food is the everyday starting point and connection is the purpose. Made With More Than Flame. Faith. Love. Energy. Flavor.",
       profileUrl: 'https://g.page/r/CT3sD6yYtneQECA',
       mapUrl: 'https://www.google.com/maps?cid=10409989830528199741',
       logo: '/icons/icon.svg',

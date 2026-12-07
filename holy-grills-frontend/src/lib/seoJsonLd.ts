@@ -45,7 +45,7 @@ export const restaurantJsonLd = () => {
     '@id': `${APP_CONFIG.domain}/#business`,
     name: APP_CONFIG.name,
     slogan: APP_CONFIG.tagline,
-    knowsAbout: ['Student connection', 'Campus participation', 'Campus events', 'Shared meals', 'Real flame cooking'],
+    knowsAbout: ['Loaded Spag', 'Student connection', 'Campus participation', 'Campus events', 'Student opportunities', 'Shared experiences', 'Shared meals', 'Real flame cooking'],
     url: APP_CONFIG.domain,
     description: b.description || APP_CONFIG.seo.defaultDescription,
     hasMenu: `${APP_CONFIG.domain}/menu`,

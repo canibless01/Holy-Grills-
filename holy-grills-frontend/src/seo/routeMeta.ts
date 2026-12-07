@@ -42,22 +42,27 @@ export interface RouteMeta {
    * pushed it past the ~60-character limit search results show.
    */
   bareTitle?: boolean;
+  /** Actual content-edit date; never advanced merely because an APK is rebuilt. */
+  lastModified?: string;
 }
 
 export const ROUTE_META: Record<string, RouteMeta> = {
   '/': {
+    lastModified: '2026-12-07',
     title: APP_CONFIG.seo.defaultTitle,
     description: APP_CONFIG.seo.defaultDescription,
     path: '/',
     useAppDefaultTitle: true,
   },
   '/faq': {
+    lastModified: '2026-12-07',
     title: 'FAQ',
     description:
       'What is Holy Grills? Learn about student connection, campus events, grilled food at FUTA, Akure, Holy Points, orders and delivery.',
     path: '/faq',
   },
   '/our-story': {
+    lastModified: '2026-12-07',
     // verbatim from src/pages/OurStory.tsx — 59 chars, so no brand suffix
     bareTitle: true,
     title: 'Holy Grills — Food, Friendship & Campus Connection',
@@ -66,16 +71,18 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     path: '/our-story',
   },
   '/menu': {
+    lastModified: '2026-12-07',
     // verbatim from src/pages/Menu.tsx
-    title: 'Grilled Chicken, Wings & Sides at FUTA, Akure',
+    title: 'Meals, Grills & Sides at FUTA, Akure',
     description:
-      'Order flame-grilled chicken, wings, skewers, buns and sides at FUTA, Akure. Find a meal to share, with delivery to campus gates and hostels.',
+      'Explore the live Holy Grills menu at FUTA, Akure: flame-grilled favourites, meals and sides to share. See current dishes and delivery options.',
     path: '/menu',
   },
   '/events': {
+    lastModified: '2026-12-07',
     title: 'Campus Events',
     description:
-      'Events around campus: ticket tiers with live availability, QR check-in on the day and Holy Points for attending.',
+      'Discover campus events and shared experiences with Holy Grills at FUTA, Akure. Find something to join, bring your people and connect with campus life.',
     path: '/events',
   },
   '/marketplace': {
@@ -143,3 +150,14 @@ export const PRERENDER_ROUTES = [
   '/our-story',
   '/terms',
 ];
+
+/** One production sitemap from the same public routes that are actually rendered. */
+export function publicSitemap(): string {
+  const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const urls = PRERENDER_ROUTES.filter(path => path !== '/vendor').map(path => {
+    const meta = ROUTE_META[path];
+    if (!meta) throw new Error(`Missing public metadata: ${path}`);
+    return `  <url><loc>${xml(SITE_ORIGIN + path)}</loc>${meta.lastModified ? `<lastmod>${meta.lastModified}</lastmod>` : ''}</url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+}
