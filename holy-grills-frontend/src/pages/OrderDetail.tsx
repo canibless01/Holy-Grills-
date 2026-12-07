@@ -7,6 +7,7 @@ import { ownedOrderId } from '@/lib/orderLink';
 import { confirmAction } from '@/lib/confirmAction';
 import OrderRewardSummary from '@/components/OrderRewardSummary';
 import OrderPaymentActions from '@/components/OrderPaymentActions';
+import OrderWhatsAppConfirmation from '@/components/OrderWhatsAppConfirmation';
 import OrderItemCustomizations from '@/components/OrderItemCustomizations';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -411,6 +412,8 @@ export default function OrderDetail() {
           </motion.button>
         )}
       </div>
+
+      <OrderWhatsAppConfirmation order={order} />
 
       {reviewSubmitted && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-success/10 border border-success/20 p-4 flex items-center gap-2">

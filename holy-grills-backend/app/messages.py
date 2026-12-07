@@ -45,6 +45,8 @@ class MSG:
     FE_CUSTOMER_OUTREACH_NO_PHONE = "Phone number unavailable"
     FE_CUSTOMER_OUTREACH_FALLBACK = "Your message is ready. Open WhatsApp to continue."
     FE_ORDER_WHATSAPP = "Confirm on WhatsApp"
+    FE_ORDER_WHATSAPP_RETRY = "Reload WhatsApp contact"
+    FE_CUSTOMER_OUTREACH_EMPTY_PAGE = "Nothing on this page. Try the previous page."
     FE_ORDER_WHATSAPP_BODY = "Hi Holy Grills! I've paid for order #{reference}.\n\n{items}\n\nPlease confirm you have my order. Thank you!"
     FE_ORDER_WHATSAPP_NOTE = "Optional — your paid order is already confirmed."
     AMBASSADOR_PENDING_POSTS_REMINDER_BODY = "{posts} assigned post(s) across {ambassadors} ambassador(s) have no outcome recorded for {month}. Until they are marked seen or shared, the consistency band of those scores stays artificially low."

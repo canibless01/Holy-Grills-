@@ -5,6 +5,7 @@ import { guestOrderToken, paymentReturnToken, saveGuestOrder, settleGuestCart } 
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import OrderRewardSummary from '@/components/OrderRewardSummary';
 import OrderPaymentActions from '@/components/OrderPaymentActions';
+import OrderWhatsAppConfirmation from '@/components/OrderWhatsAppConfirmation';
 import OrderItemCustomizations from '@/components/OrderItemCustomizations';
 import { msg, useMessages } from '@/lib/messages';
 import { useState, useEffect } from 'react';
@@ -296,6 +297,8 @@ export default function OrderConfirmation() {
           </button>}
         </div>
       </div>
+
+      <OrderWhatsAppConfirmation order={order} />
 
       <ShareSheet
         open={shareOpen}
