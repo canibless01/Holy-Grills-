@@ -1,3 +1,4 @@
+import MenuDayTag from '@/components/MenuDayTag';
 import { menuImage, menuImageSet } from '@/lib/menuImages';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -68,6 +69,7 @@ export default function MenuItemCard({ item, onAdd, variant = 'compact' }) {
 
           <div className="flex-1 p-3 flex flex-col justify-between min-w-0">
             <div>
+              <MenuDayTag item={item} />
               <div className="flex items-start justify-between gap-2 mb-1">
                 <h3 className="font-heading font-bold text-sm text-foreground leading-tight line-clamp-1">{item.name}</h3>
                 {/* HP badge — gold (brand rule: rewards/HP = gold, not gradient) */}
@@ -148,6 +150,7 @@ export default function MenuItemCard({ item, onAdd, variant = 'compact' }) {
         </div>
 
         <div className="p-3 flex-1 flex flex-col">
+          <MenuDayTag item={item} />
           <h3 className="font-heading font-bold text-sm text-foreground leading-tight mb-1 line-clamp-1">{item.name}</h3>
           {item.avg_rating != null && <div className="mb-1"><RatingStars rating={item.avg_rating} count={item.review_count} size="sm" /></div>}
           <p className="text-xs text-muted-foreground line-clamp-1 leading-relaxed mb-2">{item.description}</p>

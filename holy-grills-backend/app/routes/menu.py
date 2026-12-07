@@ -11,6 +11,7 @@ from app.middleware.auth import require_role, optional_auth, resolve_scoped_camp
 from app.db import get_db, get_user_client, SupabaseError, UserSupabaseClient
 from app.utils.campus_scope import assert_can_modify
 from app.utils.tz import today_wat, WAT_OFFSET, is_within_availability_window
+from app.services.menu_schedule import validate_weekdays
 from app.utils.upload_urls import is_cms_image_url
 from datetime import datetime, timezone, timedelta
 import math
@@ -254,7 +255,7 @@ def _apply_campus_availability(db, item, campus_id, availability=_UNLOADED_AVAIL
     if not campus_id:
         return item
     if availability is _UNLOADED_AVAILABILITY:
-        availability = db.table('menu_item_availability').select('is_available,daily_limit,price_override,opens_at,closes_at').eq('menu_item_id', item['id']).eq('campus_id', campus_id).single().execute()
+        availability = db.table('menu_item_availability').select('is_available,daily_limit,price_override,opens_at,closes_at,available_weekdays').eq('menu_item_id', item['id']).eq('campus_id', campus_id).single().execute()
     if availability:
         item['campus_availability'] = availability
         item['is_available'] = bool(item.get('is_available')) and bool(availability.get('is_available')) and is_within_availability_window(availability.get('opens_at'), availability.get('closes_at'))
@@ -594,7 +595,7 @@ def list_items():
     item_ids = [item["id"] for item in items]
     availability_rows = (
         db.table("menu_item_availability")
-        .select("menu_item_id,is_available,daily_limit,price_override,opens_at,closes_at")
+        .select("menu_item_id,is_available,daily_limit,price_override,opens_at,closes_at,available_weekdays")
         .in_("menu_item_id", item_ids)
         .eq("campus_id", campus_id)
         .execute()
@@ -1128,7 +1129,12 @@ def update_item_availability(item_id):
     for field in ('opens_at', 'closes_at'):
         if data.get(field) is not None and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?', str(data[field])):
             return jsonify({'error': MSG.MENU_TIME_FIELD_INVALID.format(field=field)}), 400
-    AVAILABILITY_FIELDS = {"is_available", "daily_limit", "price_override", "opens_at", "closes_at"}
+    if 'available_weekdays' in data:
+        try:
+            data['available_weekdays'] = validate_weekdays(data['available_weekdays'])
+        except ValueError as exc:
+            return jsonify({'error': str(exc)}), 400
+    AVAILABILITY_FIELDS = {"is_available", "daily_limit", "price_override", "opens_at", "closes_at", "available_weekdays"}
     safe = {k: v for k, v in data.items() if k in AVAILABILITY_FIELDS}
     if not safe:
         return jsonify({"error": MSG.MENU_AVAILABILITY_FIELDS_REQUIRED}), 400

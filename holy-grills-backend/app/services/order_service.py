@@ -467,6 +467,8 @@ _RPC_ERROR_MAP = (
 def _normalize_rpc_error(message: str) -> str:
     if any(code in str(message) for code in ('store_pickup_unavailable','store_pickup_location_changed')):
         return MSG.STORE_PICKUP_UNAVAILABLE
+    if 'menu_item_weekday_unavailable' in str(message):
+        return MSG.MENU_WEEKDAY_CHANGED
     if 'store_pickup_no_rider' in str(message):
         return MSG.STORE_PICKUP_NO_RIDER
     """Map a raw RPC refusal to the customer-facing wording, else pass it through."""
@@ -628,11 +630,15 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
     if user_id is None:
         db = get_db()
 
-    # Pre-fetch today's active order IDs once for daily-limit checks (excludes cancelled/refunded)
+    from app.services.menu_schedule import available_on_day, fulfilment_day
+    from app.utils.tz import wat_day_bounds_utc
+    menu_day = fulfilment_day(payload, scheduled_for)
+    menu_start, menu_end = wat_day_bounds_utc(menu_day)
+    # Count the fulfilment day, including preorders created on earlier dates.
     today_orders = (
         get_db().table("orders")
         .select("id").neq("is_test", True)
-        .gte("created_at", _today_start_iso())
+        .or_(f"and(is_scheduled.eq.true,scheduled_for.gte.{menu_start},scheduled_for.lt.{menu_end}),and(is_scheduled.eq.false,created_at.gte.{menu_start},created_at.lt.{menu_end})")
         .eq("campus_id", campus_id)
         .not_.in_("status", ["cancelled", "refunded"])
         .execute()
@@ -667,7 +673,7 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
         try:
             availability = (
                 db.table("menu_item_availability")
-                .select("is_available,daily_limit,price_override,opens_at,closes_at")
+                .select("is_available,daily_limit,price_override,opens_at,closes_at,available_weekdays")
                 .eq("menu_item_id", menu_item["id"])
                 .eq("campus_id", campus_id)
                 .single()
@@ -677,6 +683,8 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
             logger.warning("create_order: availability lookup failed for %s: %s", menu_item["id"], av_exc)
             raise ValueError(MSG.ORDER_PRICE_UNVERIFIED) from av_exc
 
+        if not available_on_day(availability, menu_day):
+            raise ValueError(MSG.MENU_WEEKDAY_UNAVAILABLE.format(name=menu_item['name']))
         is_item_available = bool(menu_item.get("is_available"))
         if availability:
             from app.utils.tz import is_within_availability_window
@@ -787,7 +795,7 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
 
     from app.services.reward_checkout import reward_checkout_plan
     reward_plan = reward_checkout_plan(get_db(), user_id, campus_id, redemption_id,
-                                       include_next_order=not reward_only)
+                                       include_next_order=not reward_only, for_date=menu_day)
     order_items.extend(reward_plan["items"])
 
     subtotal = float(Decimal(str(subtotal)).quantize(Decimal("0.01")))
@@ -2175,10 +2183,13 @@ def _apply_promo(user_id: str, code: str, order_subtotal: float, campus_id=None,
         if campus_id and promo.get("campus_id") and promo["campus_id"] != campus_id:
             raise ValueError(MSG.ORDER_PROMO_INVALID.format(code=code))
 
-    now = datetime.now(timezone.utc).isoformat()
-    if promo.get("ends_at") and promo["ends_at"] < now:
+    now = datetime.now(timezone.utc)
+    def promo_instant(value):
+        parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    if promo.get("ends_at") and promo_instant(promo["ends_at"]) < now:
         raise ValueError(MSG.STOREFRONT_PROMO_EXPIRED)
-    if promo.get("starts_at") and promo["starts_at"] > now:
+    if promo.get("starts_at") and promo_instant(promo["starts_at"]) > now:
         raise ValueError(MSG.STOREFRONT_PROMO_NOT_ACTIVE)
     if promo.get("max_uses"):
         total_uses = (

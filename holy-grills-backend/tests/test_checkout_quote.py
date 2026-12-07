@@ -262,3 +262,22 @@ class ScopedPromoTests(unittest.TestCase):
         self.assertTrue(self.apply(promo,None)['requires_quote'])
         with self.assertRaisesRegex(ValueError,'does not apply'):
             self.apply(promo,[{'menu_item_id':'other','line_total':1000}])
+
+class PromoTimezoneTests(ScopedPromoTests):
+    def test_expiry_and_start_use_instants_not_iso_string_order(self):
+        from datetime import datetime,timezone
+        promo={'id':'promo','scope':'item','campus_id':CAMPUS,'discount_type':'flat','discount_value':50,'applicable_item_ids':[MEAL]}
+        lines=[{'menu_item_id':MEAL,'line_total':200}]
+        instant=datetime(2026,12,7,10,30,tzinfo=timezone.utc)
+        with patch.object(service,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=instant
+            # 11:00 WAT is 10:00 UTC, already expired at 10:30 UTC.
+            with self.assertRaises(ValueError):self.apply({**promo,'ends_at':'2026-12-07T11:00:00+01:00'},lines)
+            # 11:00 WAT is also already started, despite its larger clock string.
+            self.assertEqual(self.apply({**promo,'starts_at':'2026-12-07T11:00:00+01:00'},lines)['discount'],50)
+            with self.assertRaises(ValueError):self.apply({**promo,'starts_at':'2026-12-07T12:00:00+01:00'},lines)
+
+    def test_foreign_campus_and_minimum_spend_are_rejected(self):
+        promo={'id':'promo','scope':'item','campus_id':'foreign','discount_type':'percentage','discount_value':50,'applicable_item_ids':[MEAL]}
+        with self.assertRaises(ValueError):self.apply(promo,[{'menu_item_id':MEAL,'line_total':200}])
+        with self.assertRaises(ValueError):self.apply({**promo,'campus_id':CAMPUS,'min_order_amount':2000},[{'menu_item_id':MEAL,'line_total':200}])

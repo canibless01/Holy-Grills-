@@ -4,7 +4,7 @@ from app.utils.validators import validate_uuid
 from app.services.reward_promises import earned_reward
 
 
-def reward_checkout_plan(db, user_id, campus_id, redemption_id=None, include_next_order=True):
+def reward_checkout_plan(db, user_id, campus_id, redemption_id=None, include_next_order=True, for_date=None):
     """Explicit claims fail closed. Unavailable automatic rewards remain saved."""
     if redemption_id and (not user_id or not validate_uuid(redemption_id)):
         raise ValueError(MSG.REWARD_REDEMPTION_UNAVAILABLE)
@@ -42,11 +42,12 @@ def reward_checkout_plan(db, user_id, campus_id, redemption_id=None, include_nex
             valid = bool(menu and menu.get('is_available') and not menu.get('deleted_at')
                          and menu.get('campus_id') in (None, campus_id))
             if valid:
-                availability = (db.table('menu_item_availability').select('is_available,opens_at,closes_at')
+                availability = (db.table('menu_item_availability').select('is_available,opens_at,closes_at,available_weekdays')
                                 .eq('menu_item_id', menu_id).eq('campus_id', campus_id).single().execute())
                 if availability:
                     from app.utils.tz import is_within_availability_window
-                    valid = bool(availability.get('is_available') and is_within_availability_window(
+                    from app.services.menu_schedule import available_on_day
+                    valid = bool(availability.get('is_available') and available_on_day(availability, for_date) and is_within_availability_window(
                         availability.get('opens_at'), availability.get('closes_at')))
         elif valid:
             menu_id = None

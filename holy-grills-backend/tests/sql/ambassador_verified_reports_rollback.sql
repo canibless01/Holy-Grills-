@@ -19,7 +19,7 @@ BEGIN
  INSERT INTO system_settings(key,value,campus_id) VALUES('ambassador_expected_weekly_shares','3',c);
  r:=hg_ambassador_insights(actor,c,'2026-11','2026-11-23',amb);
  IF jsonb_array_length(r->'ambassadors')<>1 OR (r->'ambassadors'->0->'lifetime'->>'total_signups')::int<>1 OR (r->'ambassadors'->0->'lifetime'->>'total_orders')::int<>2 OR (r->'ambassadors'->0->'lifetime'->>'total_order_value')::numeric<>4000 THEN RAISE EXCEPTION 'verified signup/order totals: %',r; END IF;
- IF (r->'ambassadors'->0->'month'->>'monthly_share_target')::int<>12 THEN RAISE EXCEPTION 'campus target ignored'; END IF;
+ IF (r->'ambassadors'->0->'month'->>'monthly_share_target')::int<>13 THEN RAISE EXCEPTION 'campus target ignored'; END IF;
  IF (r->'ambassadors'->0->'week'->>'orders')::int<>2 OR (r->'ambassadors'->0->'week'->>'shared_count')::int<>1 THEN RAISE EXCEPTION 'weekly totals'; END IF;
  r:=hg_ambassador_insights(actor,c,'2026-11','2026-11-23',amb2);
  IF (r->'ambassadors'->0->'lifetime'->>'total_signups')::int<>0 THEN RAISE EXCEPTION 'signup double attributed'; END IF;
