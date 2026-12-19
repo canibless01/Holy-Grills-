@@ -402,7 +402,7 @@ export default function ItemDetail() {
       </motion.div>
 
       {/* Action bar */}
-      <motion.div variants={fadeUp} initial="hidden" animate="show" className="hg-card space-y-3">
+      <motion.div variants={fadeUp} initial="hidden" animate="show" className="hg-card space-y-3 sticky bottom-20 z-30 bg-card/95 backdrop-blur-md shadow-xl lg:static lg:bg-card lg:shadow-card">
         {/* Checkout — primary, full-width, the one that pops */}
         <motion.button
           whileTap={{ scale: 0.97 }}
