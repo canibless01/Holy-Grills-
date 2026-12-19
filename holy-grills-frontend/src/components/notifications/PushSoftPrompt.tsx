@@ -1,3 +1,5 @@
+import { claimInterruption, releaseInterruption } from '@/lib/interruptionLease';
+import { isPushPromptEligible, onPushPromptEligible, dismissPushPromptForSession, wasPushPromptDismissed } from '@/lib/pushPromptTrigger';
 import { isNativeApp } from '@/native/platform';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -32,13 +34,16 @@ function WebPushSoftPrompt() {
   const currentKey = useRef(seenKey); currentKey.current = seenKey;
   const titleId = useId();
   const [show, setShow] = useState(false);
+  const [eligible, setEligible] = useState(isPushPromptEligible);
+  useEffect(() => onPushPromptEligible(() => setEligible(true)), []);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [adoptionFailed, setAdoptionFailed] = useState(false);
   const enabling = useRef(false);
   const adopting = useRef<string | null>(null);
 
-  useEffect(() => { setShow(false); setError(''); setBusy(false); }, [seenKey]);
+  useEffect(() => { setShow(false); setError(''); setBusy(false); setAdoptionFailed(false); }, [seenKey]);
   useEffect(() => {
     if (isLoading || !userId || !isPushSupported() || Notification.permission !== 'granted' || adopting.current === userId) return;
     const consentAt = Number(localStore.getItem(GUEST_CONSENT) || 0);
@@ -49,33 +54,40 @@ function WebPushSoftPrompt() {
     subscribeToWebPush(userId).then(ok => {
       if (currentKey.current !== seenKey) return;
       if (ok) { localStore.removeItem(GUEST_CONSENT); localStore.setItem(seenKey, String(Date.now())); }
-      else { setError(msg('FE_PUSH_NOT_REGISTERED', 'Notifications are not enabled yet. Please retry.')); setShow(true); }
-    }).catch(failure => { if (currentKey.current === seenKey) { setError(failure.message); setShow(true); } });
+      else { setError(msg('FE_PUSH_NOT_REGISTERED', 'Notifications are not enabled yet. Please retry.')); setAdoptionFailed(true); }
+    }).catch(failure => { if (currentKey.current === seenKey) { setError(failure.message); setAdoptionFailed(true); } });
   }, [userId, user?.created_at, user?.profile?.created_at, isLoading, seenKey]);
 
   useEffect(() => {
-    if (isLoading || gateOpen || AUTH_PAGES.has(pathname) || !APP_CONFIG.onesignal.appId || !isPushSupported()
-        || Notification.permission !== 'default' || isPushRegistered()) return;
+    if (!eligible || wasPushPromptDismissed() || isLoading || gateOpen || AUTH_PAGES.has(pathname) || !APP_CONFIG.onesignal.appId || !isPushSupported()
+        || (!adoptionFailed && (Notification.permission !== 'default' || isPushRegistered()))) return;
     if (Date.now() - Number(localStore.getItem(seenKey) || 0) < COOLDOWN) return;
     let active = true;
     const openedAt = Date.now();
     const timer = setInterval(() => {
       if (Date.now() - openedAt < 3000 || !getConsent() || document.visibilityState === 'hidden'
           || document.querySelector('[aria-modal="true"]')) return;
+      if (!claimInterruption('push')) return;
       clearInterval(timer);
-      if (Notification.permission !== 'default' || isPushRegistered()) return;
-      setShow(true); setPreparing(true);
+      if (!adoptionFailed && (Notification.permission !== 'default' || isPushRegistered())) { releaseInterruption('push'); return; }
+      setShow(true);
+      if (adoptionFailed) return;
+      setPreparing(true);
       // Warm the existing SDK without asking permission. The Allow gesture can
       // then reach the native browser request without waiting for a CDN load.
       ensurePushReady(userId).catch(failure => { if (active) setError(failure.message); })
         .finally(() => { if (active) setPreparing(false); });
     }, 500);
     return () => { active = false; clearInterval(timer); };
-  }, [seenKey, userId, pathname, isLoading, gateOpen]);
+  }, [seenKey, userId, pathname, isLoading, gateOpen, eligible, adoptionFailed]);
+
+  useEffect(() => { if (!show || gateOpen) releaseInterruption('push'); }, [show, gateOpen]);
+  useEffect(() => () => releaseInterruption('push'), []);
+  useEffect(() => { if (gateOpen) setShow(false); }, [gateOpen]);
 
   const dismiss = () => {
     if (enabling.current) return;
-    localStore.setItem(seenKey, String(Date.now())); setShow(false);
+    dismissPushPromptForSession(); localStore.setItem(seenKey, String(Date.now())); setShow(false);
   };
   const enable = async () => {
     if (enabling.current) return;
@@ -95,13 +107,13 @@ function WebPushSoftPrompt() {
 
   if (!show || gateOpen || isLoading || AUTH_PAGES.has(pathname) || !isPushSupported() || Notification.permission === 'denied') return null;
   return (
-    <section role="dialog" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl border border-border bg-card p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
+    <section role="dialog" data-hg-interruption="push" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl border border-border bg-card p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
       <button type="button" onClick={dismiss} disabled={busy} className="absolute right-3 top-3 rounded-full p-1 hover:bg-muted disabled:opacity-50" aria-label={msg('FE_PUSH_SOFT_DISMISS', 'Dismiss')}><X className="h-4 w-4" /></button>
       <div className="flex items-start gap-3 pr-5">
         <div className="rounded-xl bg-primary/10 p-2.5"><Bell className="h-5 w-5 text-primary" /></div>
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-sm font-bold">{msg('FE_PUSH_SOFT_TITLE', 'Never miss an update')}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{msg('FE_PUSH_GUEST_BODY', 'Allow Holy Grills notifications on this device. You can change this in your browser settings.')}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{msg('FE_PUSH_GUEST_BODY', 'Get updates about your order. You can change this in your browser settings.')}</p>
           {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={enable} disabled={preparing || busy} className="flex items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{(preparing || busy) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{msg('FE_PUSH_ALLOW', 'Allow notifications')}</button>

@@ -6,7 +6,7 @@ import { lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import ScrollToTop from './components/ScrollToTop';
 import { HolyGrillProvider } from '@/lib/HolyGrillContext';
@@ -39,6 +39,7 @@ import Register from '@/pages/Register';
 // which keeps the initial JS to the landing/auth screens instead of the
 // whole app. <Suspense> below renders the app skeleton during the fetch.
 const Menu = lazy(() => import('@/pages/Menu'));
+const Discover = lazy(() => import('@/pages/Discover'));
 const ItemDetail = lazy(() => import('@/pages/ItemDetail'));
 const Cart = lazy(() => import('@/pages/Cart'));
 const Checkout = lazy(() => import('@/pages/Checkout'));
@@ -46,7 +47,6 @@ const OrderConfirmation = lazy(() => import('@/pages/OrderConfirmation'));
 const Orders = lazy(() => import('@/pages/Orders'));
 const OrderDetail = lazy(() => import('@/pages/OrderDetail'));
 const TrackOrders = lazy(() => import('@/pages/TrackOrders'));
-const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const HpEducation = lazy(() => import('@/pages/HpEducation'));
 const Rewards = lazy(() => import('@/pages/Rewards'));
 const Leaderboard = lazy(() => import('@/pages/Leaderboard'));
@@ -92,6 +92,11 @@ const AppRoutes = () => {
             CampusGate before these; authenticated users are scoped by their
             own campus_id. Static pages (FAQ, Terms, Our Story) stay open. */}
         <Route element={<CampusScope />}>
+          <Route path="/discover" element={<Discover />}>
+            <Route index element={<Navigate to="/discover/events" replace />} />
+            <Route element={<EventReleaseGate />}><Route path="events" element={<Events />} /></Route>
+            <Route path="marketplace" element={<Marketplace />} />
+          </Route>
           <Route path="/menu" element={<Menu />} />
           <Route path="/menu/:id" element={<ItemDetail />} />
           <Route path="/cart" element={<Cart />} />
@@ -120,7 +125,7 @@ const AppRoutes = () => {
         <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribe />} />
         {/* Authenticated student routes */}
         <Route element={<RequireAuth />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<Navigate to="/" replace />} />
           <Route path="/hp-education" element={<HpEducation />} />
           <Route path="/rewards" element={<Rewards />} />
           <Route path="/wallet" element={<Wallet />} />
@@ -183,11 +188,11 @@ export function AppShell() {
           <EngagementTracker />
           <AppRoutes />
           <PushSoftPrompt />
+          <ClientOnly>
+            <InstallPrompt />
+            <CookieConsent />
+          </ClientOnly>
         </CampusProvider>
-        <ClientOnly>
-          <InstallPrompt />
-          <CookieConsent />
-        </ClientOnly>
       </HolyGrillProvider>
     </SoundProvider>
   );

@@ -4,7 +4,7 @@ import AmbassadorMealDiscounts from '@/components/AmbassadorMealDiscounts';
 import GiftCampaignCard from '@/components/GiftCampaignCard';
 import { formatNaira } from '@/lib/hgUtils';
 import { useState, useEffect } from 'react';
-import { Flame, Lock, Gift, Target, X, Check, History, Sparkles, Crown, Zap, Clock, ChevronRight, Award, Download } from 'lucide-react';
+import { Flame, Lock, Gift, Target, X, Check, History, Crown, Zap, Clock, ChevronRight, Award, Download } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
@@ -72,7 +72,7 @@ export default function Rewards() {
   const { campusId } = useCampus();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(() => searchParams.get('tab') === 'challenges' ? 'challenges' : 'redeem');
+  const [tab, setTab] = useState(() => searchParams.get('tab') === 'challenges' ? 'challenges' : ['history', 'redeemed', 'activity'].includes(searchParams.get('tab') || '') ? 'activity' : 'redeem');
   const [rewards, setRewards] = useState([]);
   const [redemptions, setRedemptions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -135,8 +135,7 @@ export default function Rewards() {
   };
 
   useEffect(() => {
-    if (tab === 'history') loadHistory();
-    if (tab === 'redeemed') loadRedemptions();
+    if (tab === 'activity') { loadHistory(); loadRedemptions(); }
   }, [tab]);
 
   const handleFlashRedeem = async (reward) => {
@@ -207,11 +206,9 @@ export default function Rewards() {
   const tierOverall = getTierOverallProgress(hpBalance?.hp_earned_120day ?? 0);
 
   const tabs = [
-    { id: 'dashboard', label: 'My Rewards', icon: Sparkles },
-    { id: 'redeem', label: 'Redeem', icon: Gift },
-    { id: 'challenges', label: 'Challenges', icon: Target },
-    { id: 'redeemed', label: 'Redeemed', icon: Download },
-    { id: 'history', label: 'History', icon: History },
+    { id: 'redeem', label: 'Rewards', icon: Gift },
+    { id: 'challenges', label: 'Earn HP', icon: Target },
+    { id: 'activity', label: 'Activity', icon: History },
   ];
 
   return (
@@ -312,7 +309,7 @@ export default function Rewards() {
       </div>
 
       {/* Dashboard tab */}
-      {tab === 'dashboard' && (
+      {tab === 'redeem' && (
         <div className="space-y-3">
           {freeSidesReleased && <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
             <div className="flex items-center gap-2 mb-1">
@@ -557,7 +554,7 @@ export default function Rewards() {
       )}
 
       {/* Redeemed tab */}
-      {tab === 'redeemed' && (
+      {tab === 'activity' && (
         <div className="space-y-2">
           {redemptions.length === 0 ? (
             <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
@@ -589,7 +586,7 @@ export default function Rewards() {
       )}
 
       {/* History tab */}
-      {tab === 'history' && (
+      {tab === 'activity' && (
         <div className="space-y-4">
           <h3 className="font-heading font-bold text-sm text-foreground">Your HP story</h3>
           <div>

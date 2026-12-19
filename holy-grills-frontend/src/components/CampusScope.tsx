@@ -20,6 +20,7 @@ import { useHolyGrill } from '@/lib/HolyGrillContext';
 // Static pages (Home, FAQ, Terms, Our Story) are intentionally NOT wrapped here.
 const ACTION_BY_PATH = {
   '/menu': 'browse the menu',
+  '/discover': 'discover campus events and deals',
   '/cart': 'review your cart',
   '/checkout': 'place your order',
   '/events': 'see campus events',
@@ -31,6 +32,7 @@ const ACTION_BY_PATH = {
 // URLs still carry indexable content instead of an empty shell.
 const TITLE_BY_PATH: Record<string, string> = {
   '/menu': "Today's menu",
+  '/discover': 'Discover campus events and deals',
   '/events': 'Campus events',
   '/marketplace': 'The campus marketplace',
   '/leaderboard': 'The Holy Grills leaderboard',

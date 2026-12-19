@@ -1,3 +1,4 @@
+import { markPushPromptEligible } from '@/lib/pushPromptTrigger';
 import { publicSiteUrl } from '@/native/publicLinks';
 import DeliveryAddress from '@/components/DeliveryAddress';
 import { settlePaidCart } from '@/lib/paidCart';
@@ -50,6 +51,7 @@ export default function OrderConfirmation() {
     if (claimToken) saveGuestOrder(updated, claimToken);
     if (settleGuestCart(updated) || await settlePaidCart(updated).catch(() => false)) await refreshCart();
     setOrder(updated);
+    if (updated?.payment_status === 'paid' && !['cancelled', 'refunded'].includes(updated?.status)) markPushPromptEligible();
   };
   const giftItemName = order?.order_items?.find(item => item.options_snapshot?.is_gift === true)?.name_snapshot;
 
@@ -62,6 +64,7 @@ export default function OrderConfirmation() {
           if (claimToken) saveGuestOrder(o, claimToken);
           
           if (o?.payment_status === 'paid') {
+            if (!['cancelled', 'refunded'].includes(o?.status)) markPushPromptEligible();
             if (settleGuestCart(o) || await settlePaidCart(o).catch(() => false)) await refreshCart();
             playSound('order_placed');
             setTimeout(() => triggerMascotCelebration('cheering'), 900);

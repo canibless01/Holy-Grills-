@@ -5,13 +5,14 @@
 // always on and never depended on this consent.
 
 const KEY = 'hg_cookie_consent';
+let sessionConsent: ReturnType<typeof setConsent> | null = null;
 
 export function getConsent() {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : null;
+    return raw ? JSON.parse(raw) : sessionConsent;
   } catch {
-    return null;
+    return sessionConsent;
   }
 }
 
@@ -26,6 +27,7 @@ export function hasAnalyticsConsent() {
 
 export function setConsent({ analytics }) {
   const record = { essential: true, analytics: !!analytics, date: new Date().toISOString() };
+  sessionConsent = record;
   try { localStorage.setItem(KEY, JSON.stringify(record)); } catch { /* ignore */ }
   notify(record);
   return record;

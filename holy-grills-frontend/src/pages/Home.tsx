@@ -1,6 +1,7 @@
 import AndroidDownloadCard from '@/components/android/AndroidDownloadCard';
 import { useResumeEffect } from '@/hooks/useResumeEffect';
-import { useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronRight, TrendingUp, Gift, Mail, Check, Trophy, Zap, Loader2, Flame } from 'lucide-react';
@@ -30,6 +31,7 @@ import ModalPortal from '@/components/ModalPortal';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { msg } from '@/lib/messages';
 import { useCurrentRank } from '@/hooks/useCurrentRank';
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
 
 const HOLY_POINTS_FEATURES = [
   { icon: Flame, title: 'Earn on orders', body: 'Every plate counts.', to: '/menu' },
@@ -41,7 +43,19 @@ const HOLY_POINTS_FEATURES = [
 export default function Home() {
   const navigate = useNavigate();
   const { campusId } = useCampus();
-  const { hpBalance, addToCart, isAuthenticated, streak } = useHolyGrill();
+  const { hpBalance, addToCart, isAuthenticated, streak, user } = useHolyGrill();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return;
+    const pendingKey = 'hg_onboarding_tour_pending';
+    if (localStorage.getItem(pendingKey) === '1' || searchParams.get('tour') === '1') {
+      setTourStep(0);
+      localStorage.removeItem(pendingKey);
+      if (searchParams.has('tour')) { const next = new URLSearchParams(searchParams); next.delete('tour'); setSearchParams(next, { replace: true }); }
+    }
+  }, [isAuthenticated, user?.id]);
+  const finishTour = () => setTourStep(null);
   const [kitchenStatus, setKitchenStatus] = useState<KitchenStatus | null>(null);
   const [featuredItems, setFeaturedItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +63,7 @@ export default function Home() {
   const [subscribed, setSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
   const [showStreakPopup, setShowStreakPopup] = useState(false);
+  const [showKitchenDetails, setShowKitchenDetails] = useState(false);
   const myRank = useCurrentRank();
   const storefront = useStorefrontContent('sections');
   const testimonials = (storefront.data || []).filter(s => s.section_type === 'testimonial' && s.is_active !== false).map(s => ({
@@ -76,7 +91,7 @@ export default function Home() {
         // items so the carousel always has content.
         const all = items.items || [];
         let featured = all.filter((i) => i.is_featured && i.is_available !== false);
-        if (!featured.length) featured = all.filter((i) => i.is_available !== false).slice(0, 8);
+        if (!featured.length) featured = all.filter((i) => i.is_available !== false);
         setFeaturedItems(featured);
 
       } catch (e) { console.error(e); }
@@ -121,6 +136,21 @@ export default function Home() {
   return (
     <>
       <SEO />
+      {tourStep !== null && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-5" role="presentation">
+            <section role="dialog" aria-modal="true" aria-labelledby="welcome-tour-title" className="w-full max-w-sm rounded-3xl bg-card p-6 shadow-xl animate-slide-up">
+              <div className="text-xs font-bold uppercase tracking-wider text-primary">Welcome tour · {tourStep + 1} of 4</div>
+              <h2 id="welcome-tour-title" className="mt-2 font-heading text-xl font-extrabold">{['Choose your campus', 'Explore the menu', 'Discover what is happening', 'Track orders and earn rewards'][tourStep]}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{['Your campus keeps menus, availability and offers relevant to you.', 'Browse the live menu, choose your meal and add it to your cart.', 'Find campus events and marketplace listings in Discover.', 'Follow orders, build your Holy Points balance and use rewards when they are available.'][tourStep]}</p>
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <button type="button" onClick={finishTour} className="text-sm font-semibold text-muted-foreground">Skip tour</button>
+                <button type="button" autoFocus onClick={() => tourStep === 3 ? finishTour() : setTourStep(tourStep + 1)} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground">{tourStep === 3 ? 'Get started' : 'Next'}</button>
+              </div>
+            </section>
+          </div>
+        </ModalPortal>
+      )}
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: 'easeOut' }} className="space-y-7">
 
@@ -131,9 +161,10 @@ export default function Home() {
       <OrderSuggestionCard />
 
       {/* 2. Kitchen Radar — live box shared with the menu page */}
-      <KitchenStatusBox onStatus={setKitchenStatus} />
+      <KitchenStatusBox onStatus={setKitchenStatus} onClosedDetails={() => setShowKitchenDetails(true)} />
 
       {isAuthenticated && (
+      <>
       <div className="grid grid-cols-3 gap-2">
         <Link to="/dashboard" className="flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5 hover:border-primary/40 active:scale-95 transition">
           <Flame className="w-3.5 h-3.5 text-primary" />
@@ -147,8 +178,17 @@ export default function Home() {
         </Link>
         <ActiveOrderCard />
       </div>
+      <Dashboard embedded />
+      </>
       )}
 
+      {/* Campus-scoped food is loaded only after a selection. */}
+      {!campusId && !isAuthenticated && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <div><h2 className="font-heading font-bold text-sm">Find food on your campus</h2><p className="text-xs text-muted-foreground">Choose your campus to see its menu.</p></div>
+          <Link to="/menu" className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">See menu</Link>
+        </div>
+      )}
       {/* 3. Featured menu */}
       {featuredItems.length > 0 && (
         <div>
@@ -330,7 +370,7 @@ export default function Home() {
         </ModalPortal>
       )}
 
-      <KitchenClosedPopup status={kitchenStatus} scheduledWindows={kitchenStatus?.scheduled_windows || []} />
+      <KitchenClosedPopup status={kitchenStatus} scheduledWindows={kitchenStatus?.scheduled_windows || []} requested={showKitchenDetails} onClose={() => setShowKitchenDetails(false)} />
     </>
   );
 }

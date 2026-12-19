@@ -44,7 +44,6 @@ export const CampusProvider = ({ children }) => {
   const [gateAction, setGateAction] = useState('continue');
   // 'prompt' — dismissible (browse pages). 'blocking' — campus-scoped routes.
   const [gateMode, setGateMode] = useState('prompt');
-  const [gateDismissed, setGateDismissed] = useState(false);
   // Effects of a child (CampusScope) run BEFORE the provider's own effects in
   // the same commit, so a state read here would still be the pre-update value.
   // requireCampus() therefore raises this flag synchronously: the prompt effect
@@ -122,22 +121,8 @@ export const CampusProvider = ({ children }) => {
     if (user || savedSession) closeGate();
   }, [user, savedSession, closeGate]);
 
-  // Guests get a dismissible campus prompt once on the homepage — it must
-  // never block browsing the storefront. Campus-scoped routes open the
-  // non-cancelable gate via requireCampus. Once dismissed, the prompt stays
-  // away until the user hits a campus-scoped page.
-  // An unresolved saved session is not a guest: let account retry recover its
-  // verified campus without asking the user to select another one.
-  useEffect(() => {
-    // Skip the prompt on the guest order-tracking page — tracking by code is
-    // campus-agnostic, so a guest shouldn't be forced to pick a campus to reach
-    // the tracking box. Campus-scoped pages still open the blocking gate.
-    if (isLoading || campusesLoading || savedSession) return;
-    if (gateOpenRef.current) return;
-    if (!user && !validGuestCampusId && campuses.length > 0 && !gateDismissed && !location.pathname.startsWith('/track-orders') && location.pathname === '/') {
-      openGate('continue', 'prompt');
-    }
-  }, [isLoading, campusesLoading, savedSession, user, validGuestCampusId, campuses, gateDismissed, location.pathname, openGate]);
+  // Do not interrupt the landing page. CampusScope still opens the blocking
+  // picker when a guest enters a campus-scoped route.
 
   // The dismissible homepage prompt can follow a guest onto the tracking page
   // (the effect above only runs on mount). Close it whenever the guest reaches
@@ -210,10 +195,8 @@ export const CampusProvider = ({ children }) => {
     closeGate();
   }, [closeGate]);
 
-  // Homepage dismissal — closes the prompt without a selection; the next
-  // campus-scoped page re-opens it in blocking mode.
+  // Dismiss a non-blocking picker; scoped routes still require a selection.
   const dismissGate = useCallback(() => {
-    setGateDismissed(true);
     closeGate();
   }, [closeGate]);
 

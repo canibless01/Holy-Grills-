@@ -3,7 +3,7 @@ import { useFeatureFlags, isFeatureEnabled } from '@/lib/featureConfig';
 import { useLocation } from 'react-router-dom';
 import {
   Flame, Wallet, Gift, CalendarCheck, Users, Store, Ticket, UserCog, BellRing,
-  BookOpen, HelpCircle, FileText, LogOut, X,
+  BookOpen, HelpCircle, FileText, LogOut, X, LayoutDashboard, Trophy, Sparkles,
 } from 'lucide-react';
 import TierIcon from '@/components/TierIcon';
 import TierAvatar from '@/components/TierAvatar';
@@ -27,6 +27,9 @@ import type { HpBalance } from '@/types/hp';
 // (Home, Menu, Dashboard, My Orders, Rewards, Leaderboard are all there) plus
 // the static pages, so the drawer stays short on small screens.
 const ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/?tour=1', label: 'Replay welcome tour', icon: Sparkles },
+  { to: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/hp-education', label: 'Holy Points', icon: Flame },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
   { to: '/referrals', label: 'Referrals', icon: Gift },

@@ -23,9 +23,8 @@ import { useScrollNav } from '@/hooks/useScrollNav';
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/menu', label: 'Menu' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/orders', label: 'My Orders' },
-  { to: '/leaderboard', label: 'Leaderboard' },
+  { to: '/discover', label: 'Discover' },
+  { to: '/orders', label: 'Orders' },
   { to: '/rewards', label: 'Rewards' },
 ];
 
@@ -63,7 +62,7 @@ export default function TopNav() {
     return () => { document.removeEventListener('keydown', escape); window.removeEventListener('resize', resized); };
   }, []);
 
-  const isActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
+  const isActive = (to) => to === '/discover' ? ['/discover', '/events', '/marketplace'].some(path => location.pathname === path || location.pathname.startsWith(path + '/')) : (to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(to + '/'));
 
   const tierInfo = hpBalance ? getTierProgress(hpBalance.hp_earned_120day) : null;
   const hpActive = hpBalance?.active ?? 0;

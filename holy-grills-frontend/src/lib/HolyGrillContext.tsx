@@ -1,3 +1,4 @@
+import { markPushPromptEligible } from '@/lib/pushPromptTrigger';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { liveApi, isAuthenticated, clearTokens } from './liveApi';
@@ -465,6 +466,7 @@ export const HolyGrillProvider = ({ children }) => {
       loadGuestCart();
     }
     haptic('tap');
+    markPushPromptEligible();
   };
 
   const updateCartItem = async (itemId, body) => {

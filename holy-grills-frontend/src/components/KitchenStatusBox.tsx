@@ -72,9 +72,10 @@ interface KitchenStatusBoxProps {
   // Optional observer: pages that only want the visual radar pass nothing.
   onStatus?: (status: KitchenStatus) => void;
   compact?: boolean;
+  onClosedDetails?: () => void;
 }
 
-export default function KitchenStatusBox({ onStatus, compact = false }: KitchenStatusBoxProps) {
+export default function KitchenStatusBox({ onStatus, compact = false, onClosedDetails }: KitchenStatusBoxProps) {
   const [status, setStatus] = useState<KitchenStatus | null>(null);
   const [showSchedule, setShowSchedule] = useState(false);
 
@@ -272,7 +273,7 @@ export default function KitchenStatusBox({ onStatus, compact = false }: KitchenS
       </div>
 
       {!isOpen && (
-        <button type="button" onClick={() => setShowSchedule(true)} className="w-full mt-3 py-2.5 rounded-full bg-gradient-cta text-white font-bold text-xs shadow-glow hg-press">
+        <button type="button" onClick={() => onClosedDetails ? onClosedDetails() : setShowSchedule(true)} className="w-full mt-3 py-2.5 rounded-full bg-gradient-cta text-white font-bold text-xs shadow-glow hg-press">
           Schedule my order
         </button>
       )}

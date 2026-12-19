@@ -14,7 +14,7 @@ import AmbassadorProgrammeCard from '@/components/AmbassadorProgrammeCard';
 import FlameMark from '@/components/FlameMark';
 import TierIcon from '@/components/TierIcon';
 
-export default function Dashboard() {
+export default function Dashboard({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const { user, hpBalance, wallet, streak } = useHolyGrill();
   const [recentOrders, setRecentOrders] = useState([]);
@@ -105,10 +105,10 @@ export default function Dashboard() {
 
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <section aria-label={embedded ? 'Your account overview' : undefined} className={embedded ? 'space-y-4 border-t border-border pt-5' : 'space-y-4 animate-fade-in'}>
       {/* Greeting */}
       <div>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></h1>
+        <h2 className="font-heading font-extrabold text-xl text-foreground flex items-center gap-1.5">Your account <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></h2>
       </div>
 
       {/* Login streak — auto/system-read, no button. Aligned to the backend's
@@ -342,6 +342,6 @@ export default function Dashboard() {
 
       {/* Campus Ambassador programme — renders only for tagged accounts */}
       <AmbassadorProgrammeCard />
-    </div>
+    </section>
   );
 }

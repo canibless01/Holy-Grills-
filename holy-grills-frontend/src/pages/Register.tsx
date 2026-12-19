@@ -26,6 +26,7 @@ export default function Register() {
     full_name: '', nickname: '', email: searchParams.get('email') || '', password: '', confirm: '',
     phone: '', date_of_birth: '', campus_id: getStoredCampusId() || '', department_id: '', academic_level_id: '', referred_by: searchParams.get('ref') || searchParams.get('referral') || '',
   });
+  const [step, setStep] = useState(1);
   const [terms, setTerms] = useState(false);
   const [promotionalEmails, setPromotionalEmails] = useState(false);
   const [error, setError] = useState(null);
@@ -106,18 +107,24 @@ export default function Register() {
   // Only guard the form's own integrity here — never the business rules.
   // Age, password policy, phone format and every other rule belong to the
   // backend: it decides what is valid and its message is what the user sees.
-  const validate = () => {
-    if (!form.full_name.trim()) return msg('FE_REGISTER_NAME_REQUIRED', 'Please enter your full name.');
-    if (!form.email.trim()) return msg('FE_REGISTER_EMAIL_REQUIRED', 'Please enter your email.');
-    if (!form.phone.trim()) return msg('FE_REGISTER_PHONE_REQUIRED', 'Please enter your phone number.');
-    if (!form.campus_id && campuses.length > 1) return msg('FE_REGISTER_CAMPUS_REQUIRED', 'Please select your campus.');
-    if (!form.date_of_birth) return msg('FE_REGISTER_DOB_REQUIRED', 'Please enter your date of birth.');
-    if (hasSchools && !faculty) return msg('FE_REGISTER_SCHOOL_REQUIRED', 'Please select your school or faculty.');
-    if (!form.department_id) return msg('FE_REGISTER_DEPARTMENT_REQUIRED', 'Please select your department.');
-    if (!form.academic_level_id) return msg('FE_REGISTER_LEVEL_REQUIRED', 'Please select your academic level.');
-    if (!form.password) return msg('FE_REGISTER_PASSWORD_REQUIRED', 'Please enter a password.');
-    if (form.password !== form.confirm) return msg('FE_REGISTER_PASSWORD_MISMATCH', 'Passwords do not match.');
-    if (!terms) return msg('FE_REGISTER_TERMS_REQUIRED', 'Please accept the Terms & Conditions.');
+  const validateStep = (current: number) => {
+    if (current === 1) {
+      if (!form.full_name.trim()) return msg('FE_REGISTER_NAME_REQUIRED', 'Please enter your full name.');
+      if (!form.email.trim()) return msg('FE_REGISTER_EMAIL_REQUIRED', 'Please enter your email.');
+      if (!form.phone.trim()) return msg('FE_REGISTER_PHONE_REQUIRED', 'Please enter your phone number.');
+      if (!form.password) return msg('FE_REGISTER_PASSWORD_REQUIRED', 'Please enter a password.');
+      if (form.password !== form.confirm) return msg('FE_REGISTER_PASSWORD_MISMATCH', 'Passwords do not match.');
+    }
+    if (current === 2) {
+      if (!form.campus_id && campuses.length > 1) return msg('FE_REGISTER_CAMPUS_REQUIRED', 'Please select your campus.');
+      if (!form.date_of_birth) return msg('FE_REGISTER_DOB_REQUIRED', 'Please enter your date of birth.');
+    }
+    if (current === 3) {
+      if (hasSchools && !faculty) return msg('FE_REGISTER_SCHOOL_REQUIRED', 'Please select your school or faculty.');
+      if (!form.department_id) return msg('FE_REGISTER_DEPARTMENT_REQUIRED', 'Please select your department.');
+      if (!form.academic_level_id) return msg('FE_REGISTER_LEVEL_REQUIRED', 'Please select your academic level.');
+      if (!terms) return msg('FE_REGISTER_TERMS_REQUIRED', 'Please accept the Terms & Conditions.');
+    }
     return null;
   };
 
@@ -125,9 +132,15 @@ export default function Register() {
     e.preventDefault();
     setError(null);
     setInfo(null);
-    if (referencesLoading || referencesError) return;
-    const v = validate();
+    if (step > 1 && (referencesLoading || referencesError)) return;
+    const v = validateStep(step);
     if (v) { setError(v); return; }
+    if (step < 3) { setStep(step + 1); return; }
+    // Recheck all steps before submitting, including after campus changes.
+    for (const previous of [1, 2]) {
+      const issue = validateStep(previous);
+      if (issue) { setStep(previous); setError(issue); return; }
+    }
     setLoading(true);
     try {
       const phone = form.phone.startsWith('0') ? '+234' + form.phone.slice(1) : form.phone;
@@ -146,13 +159,16 @@ export default function Register() {
         academic_level: (() => { const l = academicLevels.find((x) => x.id === form.academic_level_id); return l ? (l.value || l.name || l.label || l.level) : undefined; })(),
         referred_by_code: form.referred_by || undefined,
       });
-      // Supabase email confirmation is OFF — if session exists, navigate to home
+      // Supabase email confirmation is OFF — if session exists, navigate to home.
+      // Queue the student tour even when the backend requires a separate login;
+      // Home consumes it only after an authenticated student session is ready.
+      const role = data?.role || data?.user?.role || 'student';
+      const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);
+      if (!isStaff) localStorage.setItem('hg_onboarding_tour_pending', '1');
       const hasSession = data?.session || data?.access_token;
       if (hasSession) {
         haptic('success');
         toast({ title: msg('FE_REGISTER_SUCCESS_TITLE', "You're in ❤️‍🔥"), description: msg('FE_REGISTER_SUCCESS_BODY', 'Welcome to Holy Grills.') });
-        const role = data?.role || data?.user?.role || 'student';
-        const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);
         if (isNativeApp()) await flushNativeSession();
         window.location.href = isStaff ? (ROLE_HOME[role] || '/admin') : (guestOrderReturn || giftReturn || STUDENT_HOME);
         return;
@@ -172,57 +188,24 @@ export default function Register() {
       <form onSubmit={handleSubmit} className="w-full bg-card rounded-2xl border border-border shadow-card p-6 space-y-3.5 animate-slide-up">
         <div className="text-center mb-1">
           <h1 className="font-heading font-bold text-xl text-foreground">Join Holy Grills</h1>
-          <p className="text-xs text-muted-foreground mt-1">Start showing up.</p>
+          <p className="text-xs text-muted-foreground mt-1">Create your account in three short steps.</p>
+        </div>
+        <div aria-label={`Step ${step} of 3`} className="space-y-2">
+          <div className="flex justify-between text-xs font-bold text-muted-foreground"><span>{['Your details', 'Your campus', 'Your studies'][step - 1]}</span><span>Step {step} of 3</span></div>
+          <div className="flex gap-1" aria-hidden="true">{[1, 2, 3].map(n => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? 'bg-primary' : 'bg-border'}`} />)}</div>
         </div>
 
         {referencesError && <div role="alert" className="text-sm text-destructive">
           {msg('REFERENCE_DATA_UNAVAILABLE', 'This list is temporarily unavailable. Please try again.')}
           <button type="button" onClick={() => setReferenceRetry((v) => v + 1)} className="ml-2 underline">{msg('FE_PLATFORM_RETRY', 'Retry')}</button>
         </div>}
+        {step === 1 && <>
         <AuthField icon={User} label="Full Name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} placeholder="Jane Doe" autoComplete="name" />
         <AuthField icon={User} label="Nickname (optional)" value={form.nickname} onChange={(e) => set('nickname', e.target.value)} placeholder="e.g. Speedy" />
 
         <AuthField icon={Mail} label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="student@futa.edu.ng" autoComplete="email" />
 
         <AuthField icon={Phone} label="Phone Number" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08012345678 or +2348012345678" autoComplete="tel" />
-
-        {/* Campus — Domain 0 multi-tenancy. Prefilled from the guest gate
-            selection; user can confirm/switch. Sent as campus_id on register. */}
-        {campuses.length > 0 && (
-          <SelectField icon={MapPin} label="Campus" value={form.campus_id} onChange={(e) => set('campus_id', e.target.value)} placeholder="Pick your campus">
-            {campuses.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </SelectField>
-        )}
-
-        <AuthField icon={Calendar} label="When's your birthday?" type="date" value={form.date_of_birth} onChange={(e) => set('date_of_birth', e.target.value)} />
-
-        {hasSchools && <SelectField
-          disabled={referencesLoading || referencesError || !form.campus_id}
-          icon={GraduationCap}
-          label={msg('FE_REGISTER_SCHOOL_LABEL', 'School / faculty')}
-          value={faculty}
-          onChange={(event) => { setFaculty(event.target.value); setSchoolSearch(''); setDepartmentSearch(''); set('department_id', ''); }}
-          searchValue={schoolSearch} onSearchChange={setSchoolSearch}
-          searchLabel={msg('FE_REGISTER_SEARCH_SCHOOLS', 'Search schools or faculties')}
-          noMatches={matchingSchools.length === 0}
-          placeholder={msg('FE_REGISTER_SCHOOL_PLACEHOLDER', 'Pick your school or faculty')}
-        >
-          {visibleSchools.map((school) => <option key={school} value={school}>{school}</option>)}
-        </SelectField>}
-
-        <SelectField disabled={referencesLoading || referencesError || (hasSchools && !faculty)} icon={BookOpen} searchValue={departmentSearch} onSearchChange={setDepartmentSearch} searchLabel={msg('FE_REGISTER_SEARCH_DEPARTMENTS', 'Search departments')} noMatches={matchingDepartments.length === 0} label="What are you studying?" value={form.department_id || ''} onChange={(e) => set('department_id', e.target.value)} placeholder={hasSchools && !faculty ? msg('FE_REGISTER_SCHOOL_FIRST', 'Choose your school or faculty first') : msg('FE_REGISTER_DEPARTMENT_PLACEHOLDER', 'Pick your department')}>
-          {visibleDepartments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </SelectField>
-
-        <SelectField disabled={referencesLoading || referencesError} icon={GraduationCap} label="Your level" value={form.academic_level_id || ''} onChange={(e) => set('academic_level_id', e.target.value)} placeholder="Pick your level">
-          {academicLevels.map((l) => (
-            <option key={l.id} value={l.id}>{l.name || l.label || l.level}</option>
-          ))}
-        </SelectField>
 
         <AuthField
           icon={Lock}
@@ -261,6 +244,48 @@ export default function Register() {
           }
         />
 
+        </>}
+        {step === 2 && <>
+        {/* Campus — Domain 0 multi-tenancy. Prefilled from the guest gate
+            selection; user can confirm/switch. Sent as campus_id on register. */}
+        {campuses.length > 0 && (
+          <SelectField icon={MapPin} label="Campus" value={form.campus_id} onChange={(e) => set('campus_id', e.target.value)} placeholder="Pick your campus">
+            {campuses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </SelectField>
+        )}
+
+        <AuthField icon={Calendar} label="When's your birthday?" type="date" value={form.date_of_birth} onChange={(e) => set('date_of_birth', e.target.value)} />
+
+        </>}
+        {step === 3 && <>
+        {hasSchools && <SelectField
+          disabled={referencesLoading || referencesError || !form.campus_id}
+          icon={GraduationCap}
+          label={msg('FE_REGISTER_SCHOOL_LABEL', 'School / faculty')}
+          value={faculty}
+          onChange={(event) => { setFaculty(event.target.value); setSchoolSearch(''); setDepartmentSearch(''); set('department_id', ''); }}
+          searchValue={schoolSearch} onSearchChange={setSchoolSearch}
+          searchLabel={msg('FE_REGISTER_SEARCH_SCHOOLS', 'Search schools or faculties')}
+          noMatches={matchingSchools.length === 0}
+          placeholder={msg('FE_REGISTER_SCHOOL_PLACEHOLDER', 'Pick your school or faculty')}
+        >
+          {visibleSchools.map((school) => <option key={school} value={school}>{school}</option>)}
+        </SelectField>}
+
+        <SelectField disabled={referencesLoading || referencesError || (hasSchools && !faculty)} icon={BookOpen} searchValue={departmentSearch} onSearchChange={setDepartmentSearch} searchLabel={msg('FE_REGISTER_SEARCH_DEPARTMENTS', 'Search departments')} noMatches={matchingDepartments.length === 0} label="What are you studying?" value={form.department_id || ''} onChange={(e) => set('department_id', e.target.value)} placeholder={hasSchools && !faculty ? msg('FE_REGISTER_SCHOOL_FIRST', 'Choose your school or faculty first') : msg('FE_REGISTER_DEPARTMENT_PLACEHOLDER', 'Pick your department')}>
+          {visibleDepartments.map((d) => (
+            <option key={d.id} value={d.id}>{d.name}</option>
+          ))}
+        </SelectField>
+
+        <SelectField disabled={referencesLoading || referencesError} icon={GraduationCap} label="Your level" value={form.academic_level_id || ''} onChange={(e) => set('academic_level_id', e.target.value)} placeholder="Pick your level">
+          {academicLevels.map((l) => (
+            <option key={l.id} value={l.id}>{l.name || l.label || l.level}</option>
+          ))}
+        </SelectField>
+
         <AuthField icon={Gift} label="Referral Code (optional)" value={form.referred_by} onChange={(e) => set('referred_by', e.target.value.toUpperCase())} placeholder="JANE123" />
 
         <label className="flex items-start gap-2.5 p-3 rounded-xl bg-beige-soft/60 border border-border cursor-pointer">
@@ -274,6 +299,8 @@ export default function Register() {
           <input type="checkbox" checked={promotionalEmails} onChange={(e) => setPromotionalEmails(e.target.checked)} className="mt-0.5 w-4 h-4 accent-primary shrink-0" />
           <span className="text-[11px] text-foreground leading-relaxed">{msg('FE_REGISTER_PROMOTIONAL_EMAILS', 'Email me promotions, offers and product news (optional). You can unsubscribe at any time.')}</span>
         </label>
+
+        </>}
 
         {error && (
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-destructive/10 border border-destructive/20">
@@ -296,11 +323,12 @@ export default function Register() {
           </div>
         )}
 
-        <button type="submit" disabled={loading || referencesLoading || referencesError} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-60 active:scale-[0.98] transition-transform">
+        {step > 1 && <button type="button" disabled={loading} onClick={() => { setStep(step - 1); setError(null); setInfo(null); }} className="w-full py-2 text-sm font-bold text-muted-foreground hover:text-foreground">Back</button>}
+        <button type="submit" disabled={loading || (step > 1 && (referencesLoading || referencesError))} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-60 active:scale-[0.98] transition-transform">
           {loading ? (
             <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
           ) : (
-            <>Create Account <ArrowRight className="w-4 h-4" /></>
+            <>{step === 3 ? 'Create Account' : 'Continue'} <ArrowRight className="w-4 h-4" /></>
           )}
         </button>
       </form>

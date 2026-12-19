@@ -4,17 +4,15 @@ import { isNativeApp } from '@/native/platform';
 /**
  * Holy Grill — PWA Install Prompt
  * ----------------------------------------------------------------------------
- * Custom install banner (Android/Chrome) + iOS-specific instructions modal.
- * Listens for `beforeinstallprompt`, shows a dismissible banner, and triggers
- * the native prompt. On iOS (no beforeinstallprompt) shows a "Add to Home
- * Screen" instruction sheet.
+ * On-demand install UI (Android/Chrome) + iOS instructions. The shared store
+ * captures `beforeinstallprompt` without interrupting the visitor on load.
  *
  * Rendered once at the app root (App.tsx) — covers every page automatically.
  */
 import { startTransition, useEffect, useState } from 'react';
 import { Download, X, Share2, Plus, Flame } from 'lucide-react';
 import ModalPortal from '@/components/ModalPortal';
-import { hasInstallPrompt, isStandalone, triggerInstall, subscribeInstallPrompt } from '@/lib/installPromptStore';
+import { hasInstallPrompt, isStandalone, triggerInstall } from '@/lib/installPromptStore';
 import { localStore } from '@/lib/storage';
 import { msg, useMessages } from '@/lib/messages';
 
@@ -38,13 +36,8 @@ function WebInstallPrompt() {
     return () => { active = false; };
   }, []);
   const isIOS = typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
-  const isMobile = isIOS || (typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent));
-  const recentlyDismissed = () => {
-    const saved = Number(localStore.getItem(DISMISS_KEY));
-    return saved > 1 && Date.now() >= saved && Date.now() - saved < 7 * 86400000;
-  };
   useEffect(() => {
-    const update = () => startTransition(() => setShow(!isStandalone() && hasInstallPrompt() && !recentlyDismissed()));
+    // Installation is offered only when a visitor asks for it, never on load.
     const manual = () => {
       if (isStandalone()) return;
       startTransition(() => {
@@ -54,22 +47,13 @@ function WebInstallPrompt() {
       });
     };
     const installed = () => { setShow(false); setShowIOS(false); };
-    update();
-    const unsubscribe = subscribeInstallPrompt(update);
     window.addEventListener('hg:install-help', manual);
     window.addEventListener('appinstalled', installed);
     return () => {
-      unsubscribe();
       window.removeEventListener('hg:install-help', manual);
       window.removeEventListener('appinstalled', installed);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isMobile || isStandalone() || recentlyDismissed()) return;
-    const timer = setTimeout(() => startTransition(() => setShow(true)), 4000);
-    return () => clearTimeout(timer);
-  }, [isMobile]);
 
   const handleInstall = async () => {
     if (busy) return;

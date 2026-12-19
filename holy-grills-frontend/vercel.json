@@ -115,6 +115,14 @@
       "dest": "/app-shell.html"
     },
     {
+      "src": "/discover",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/discover/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/event-manager",
       "dest": "/app-shell.html"
     },

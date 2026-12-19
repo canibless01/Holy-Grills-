@@ -1,11 +1,13 @@
+import { claimInterruption, releaseInterruption } from '@/lib/interruptionLease';
 import { msg } from '@/lib/messages';
+import { getConsent } from '@/lib/cookieConsent';
 import { useCampus } from '@/lib/campusContext';
 import { sessionStore } from '@/lib/storage';
 import { sundayOffer, sundayDismissKey } from '@/lib/sundayClosure';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS, ICON_SIZES } from '@/config/icons';
-import FlameMark from '@/components/FlameMark';
+import { LockKeyhole } from 'lucide-react';
 import ScheduleOrderPanel from '@/components/ScheduleOrderPanel';
 import ModalPortal from '@/components/ModalPortal';
 
@@ -31,8 +33,8 @@ const parts = (ms) => {
 };
 const pad = (n) => String(n).padStart(2, '0');
 
-export default function KitchenClosedPopup({ status, scheduledWindows = [] }) {
-  const { campusId } = useCampus();
+export default function KitchenClosedPopup({ status, scheduledWindows = [], requested, onClose }: { status: any; scheduledWindows?: any[]; requested?: boolean; onClose?: () => void }) {
+  const { campusId, gateOpen } = useCampus();
   const [open, setOpen] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -43,8 +45,22 @@ export default function KitchenClosedPopup({ status, scheduledWindows = [] }) {
 
   // Explicit closed only — `unknown` (no campus yet) must never trigger this.
   useEffect(() => {
-    setOpen(!!status && status.unknown !== true && status.is_open === false && !dismissed);
-  }, [status, dismissed]);
+    const allowed = requested === undefined ? !dismissed : requested;
+    if (!status || status.unknown === true || status.is_open !== false || !allowed || gateOpen) {
+      setOpen(false);
+      return;
+    }
+    if (open) return;
+    // Let the consent bar and any other modal finish before offering scheduling.
+    const maybeOpen = () => {
+      if (getConsent() && !document.querySelector('[aria-modal="true"], [data-hg-interruption]') && claimInterruption('kitchen')) setOpen(true);
+    };
+    const timer = setInterval(maybeOpen, 500);
+    return () => clearInterval(timer);
+  }, [status, dismissed, gateOpen, open, requested]);
+
+  useEffect(() => { if (!open) releaseInterruption('kitchen'); }, [open]);
+  useEffect(() => () => releaseInterruption('kitchen'), []);
 
   // Live clock — drives the reopening countdown.
   useEffect(() => {
@@ -60,6 +76,7 @@ export default function KitchenClosedPopup({ status, scheduledWindows = [] }) {
   const close = () => {
     setOpen(false);
     sessionStore.setItem(dismissKey, '1');
+    onClose?.();
   };
 
   return (
@@ -70,6 +87,7 @@ export default function KitchenClosedPopup({ status, scheduledWindows = [] }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          role="dialog" aria-modal="true" aria-label="Kitchen status"
           className="fixed inset-0 z-50 hg-scrim flex items-end sm:items-center justify-center p-4"
         >
           <motion.div
@@ -85,9 +103,10 @@ export default function KitchenClosedPopup({ status, scheduledWindows = [] }) {
 
             {!scheduling ? (
               <div className="px-6 pt-8 pb-6 text-center">
-                <FlameMark className="w-16 h-16 mx-auto mb-4" />
-                <h2 className="font-heading font-extrabold text-xl text-foreground">{sunday.sunday ? msg('FE_SUNDAY_CLOSED_TITLE', 'We’re closed on Sundays') : 'The grill is resting 🔥'}</h2>
-                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{sunday.sunday ? (sunday.mondayNext ? msg('FE_SUNDAY_MONDAY_BODY', 'We don’t open on Sundays. Place your order today and we’ll prepare and deliver it on Monday.') : msg('FE_SUNDAY_NEXT_BODY', 'We don’t open on Sundays. You can still place your order for the next available delivery day.')) : 'Next window soon.'}</p>
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"><LockKeyhole className="h-7 w-7" aria-hidden="true" /></div>
+                <h2 className="font-heading font-extrabold text-xl text-foreground">{sunday.sunday ? msg('FE_SUNDAY_CLOSED_TITLE', 'We’re closed on Sundays') : opensAt ? `Kitchen opens ${opensAt.toLocaleTimeString('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true })}` : 'The kitchen is closed'}</h2>
+                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{sunday.sunday ? (sunday.mondayNext ? msg('FE_SUNDAY_MONDAY_BODY', 'We don’t open on Sundays. Place your order today and we’ll prepare and deliver it on Monday.') : msg('FE_SUNDAY_NEXT_BODY', 'We don’t open on Sundays. You can still place your order for the next available delivery day.')) : 'Schedule an order for the next available window.'}</p>
+                {opensAt && <p className="mt-3 inline-flex rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground">{opensAt.toLocaleDateString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short' })}</p>}
 
                 {t && (
                   <div className="mt-5">

@@ -1,4 +1,7 @@
+import { claimInterruption, releaseInterruption } from '@/lib/interruptionLease';
 import { useCampus } from '@/lib/campusContext';
+import { getConsent } from '@/lib/cookieConsent';
+import { sessionStore } from '@/lib/storage';
 import { msg } from '@/lib/messages';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -29,13 +32,13 @@ export default function PromoFlyerPopup() {
   const placement = ({ '/': 'home', '/menu': 'menu', '/dashboard': 'dashboard', '/orders': 'orders', '/rewards': 'rewards' } as Record<string, string>)[pathname];
   const reducedMotion = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const { campusId } = useCampus();
+  const { campusId, gateOpen } = useCampus();
   const [section, setSection] = useState(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
     setOpen(false);
     setSection(null);
     if (!campusId || !placement) return;
@@ -50,10 +53,14 @@ export default function PromoFlyerPopup() {
         const revision = popupRevision(active);
         let receipt: unknown = memoryReceipts.get(key);
         try { receipt = JSON.parse(localStorage.getItem(key) || 'null') || receipt; } catch { /* Private-mode storage may be unavailable. */ }
-        if (!popupDue(receipt, revision)) return;
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => {
-          if (cancelled) return;
+        const dismissedKey = `${key}:dismissed`;
+        if (sessionStore.getItem(dismissedKey) === '1' || !popupDue(receipt, revision)) return;
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+          if (cancelled || gateOpen || !getConsent() || document.visibilityState === 'hidden'
+              || document.querySelector('[aria-modal="true"], [data-hg-interruption]')) return;
+          if (!claimInterruption('promo')) return;
+          if (timer) clearInterval(timer);
           const shown = { revision, shownAt: Date.now() };
           memoryReceipts.set(key, shown);
           try { localStorage.setItem(key, JSON.stringify(shown)); } catch { /* In-memory receipt still protects this visit. */ }
@@ -69,19 +76,24 @@ export default function PromoFlyerPopup() {
     document.addEventListener('visibilitychange', onFocus);
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      if (timer) clearInterval(timer);
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
-  }, [campusId, placement]);
+  }, [campusId, placement, gateOpen]);
+
+  useEffect(() => {
+    if (!open) releaseInterruption('promo');
+  }, [open]);
+  useEffect(() => () => releaseInterruption('promo'), []);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') dismiss();
       if (event.key === 'Tab') {
         const buttons = closeRef.current?.parentElement?.querySelectorAll<HTMLButtonElement>('button');
         if (!buttons?.length) return;
@@ -94,7 +106,10 @@ export default function PromoFlyerPopup() {
     return () => { document.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [open]);
 
-  const dismiss = () => setOpen(false);
+  const dismiss = () => {
+    if (section && campusId && placement) sessionStore.setItem(`${popupReceiptKey(campusId, placement, section.id)}:dismissed`, '1');
+    setOpen(false);
+  };
 
   const go = () => {
     const dest = section?.content?.cta_url || section?.content?.cta_link || section?.cta_url || section?.content?.destination;

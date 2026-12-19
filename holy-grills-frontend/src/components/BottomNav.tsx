@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home, Menu, LayoutDashboard, ClipboardList, Award } from 'lucide-react';
+import { Home, Menu, Compass, ClipboardList, Award } from 'lucide-react';
 import { useScrollNav } from '@/hooks/useScrollNav';
 
 const navItems = [
   { to: '/', label: 'Home', icon: Home },
   { to: '/menu', label: 'Menu', icon: Menu },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/orders', label: 'Orders', icon: ClipboardList },
   { to: '/rewards', label: 'Rewards', icon: Award },
 ];
@@ -28,7 +28,7 @@ export default function BottomNav() {
     <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden pb-safe pointer-events-none">
       <div className={`pointer-events-auto mx-3 mb-3 flex items-center justify-between gap-1 rounded-[26px] border border-border/70 bg-card/95 px-2 py-1.5 backdrop-blur-xl shadow-[0_14px_38px_-12px_rgba(31,10,0,0.38)] transition-transform duration-300 ease-out ${visible ? 'translate-y-0' : 'translate-y-[150%]'}`}>
         {navItems.map((item) => {
-          const isActive = currentPath === item.to || (item.to !== '/' && currentPath.startsWith(item.to));
+          const isActive = currentPath === item.to || (item.to !== '/' && currentPath.startsWith(item.to + '/')) || (item.to === '/discover' && ['/events', '/marketplace'].some(path => currentPath === path || currentPath.startsWith(path + '/')));
           const Icon = item.icon;
           return (
             <Link

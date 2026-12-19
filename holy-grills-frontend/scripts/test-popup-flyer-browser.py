@@ -16,7 +16,7 @@ try:
   browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
   for width,height,account in ((393,852,'guest'),(1280,800,'guest'),(740,400,'guest'),(393,852,'unselected'),(393,852,'member')):
    state={'revision':1};errors=[]
-   ctx=browser.new_context(viewport={'width':width,'height':height});ctx.add_init_script(f"localStorage.setItem('hg_campus_id','{A}');window.__offset=0;window.__realNow=Date.now.bind(Date);Date.now=()=>window.__realNow()+window.__offset;")
+   ctx=browser.new_context(viewport={'width':width,'height':height});ctx.add_init_script(f"localStorage.setItem('hg_campus_id','{A}');localStorage.setItem('hg_cookie_consent',JSON.stringify({{essential:true,analytics:false,date:'2026-12-01'}}));window.__offset=0;window.__realNow=Date.now.bind(Date);Date.now=()=>window.__realNow()+window.__offset;")
    if account=='unselected':ctx.add_init_script("localStorage.removeItem('hg_campus_id')")
    if account=='member':ctx.add_init_script(f"localStorage.setItem('hg_access_token','synthetic');localStorage.setItem('hg_user_campus_id','{A}');localStorage.setItem('hg_user_role','student');")
    def api(route):
@@ -38,8 +38,8 @@ try:
    for placement in ('dashboard','orders','rewards'):
     page.get_by_role('link',name=placement,exact=True).click();expect(page.get_by_role('dialog',name=f'{placement} promo 1',exact=True)).to_be_visible();page.get_by_role('button',name='Close promotion',exact=True).click()
    page.get_by_role('link',name='faq',exact=True).click();page.wait_for_timeout(750);expect(page.get_by_role('dialog')).to_have_count(0);page.get_by_role('link',name='Home',exact=True).click();page.wait_for_timeout(800);expect(page.get_by_role('dialog')).to_have_count(0)
-   page.evaluate('window.__offset+=86400001;window.dispatchEvent(new Event("focus"))');expect(page.get_by_role('dialog',name='home promo 1',exact=True)).to_be_visible();page.get_by_role('button',name='Close promotion',exact=True).click()
-   state['revision']=2;page.evaluate('window.__offset+=16000;window.dispatchEvent(new Event("focus"))');expect(page.get_by_role('dialog',name='home promo 2',exact=True)).to_be_visible();page.get_by_role('button',name='Close promotion',exact=True).click();page.get_by_role('button',name='Campus B',exact=True).click();
+   page.evaluate('window.__offset+=86400001;window.dispatchEvent(new Event("focus"))');page.wait_for_timeout(900);expect(page.get_by_role('dialog')).to_have_count(0);page.evaluate('sessionStorage.clear();window.dispatchEvent(new Event("focus"))');expect(page.get_by_role('dialog',name='home promo 1',exact=True)).to_be_visible();page.get_by_role('button',name='Close promotion',exact=True).click()
+   state['revision']=2;page.evaluate('window.__offset+=16000;window.dispatchEvent(new Event("focus"))');page.wait_for_timeout(900);expect(page.get_by_role('dialog')).to_have_count(0);page.evaluate('sessionStorage.clear();window.dispatchEvent(new Event("focus"))');expect(page.get_by_role('dialog',name='home promo 2',exact=True)).to_be_visible();page.get_by_role('button',name='Close promotion',exact=True).click();page.get_by_role('button',name='Campus B',exact=True).click();
    if account=='member':
     page.wait_for_timeout(800);expect(page.get_by_role('dialog')).to_have_count(0);page.evaluate('window.__offset+=86400001;window.dispatchEvent(new Event("focus"))')
    expect(page.get_by_role('dialog',name='home promo 2',exact=True)).to_be_visible();page.get_by_role('button',name='Open menu',exact=True).click();expect(page).to_have_url(re.compile('/menu$'));expect(page.get_by_label('Preserved draft',exact=True)).to_have_value('keep this');assert not errors,errors

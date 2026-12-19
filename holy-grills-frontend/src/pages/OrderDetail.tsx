@@ -1,3 +1,4 @@
+import { markPushPromptEligible } from '@/lib/pushPromptTrigger';
 import { publicSiteUrl } from '@/native/publicLinks';
 import DeliveryAddress from '@/components/DeliveryAddress';
 import { googleReviewUrl as configuredGoogleReviewUrl } from '@/lib/googleReviews';
@@ -95,6 +96,13 @@ export default function OrderDetail() {
     const timer = setInterval(load, 30000);
     return () => { active = false; clearInterval(timer); };
   }, [id, user?.id, accountLoading, resolveClaimToken, retry]);
+
+  useEffect(() => {
+    // A card-payment return can bypass the confirmation route. Trust only the
+    // fetched order's paid status, never the query parameter by itself.
+    if (new URLSearchParams(location.search).has('payment_return') && order?.payment_status === 'paid'
+        && !['cancelled', 'refunded'].includes(order?.status)) markPushPromptEligible();
+  }, [location.search, order?.payment_status, order?.status]);
 
   // F5 GAP (reported): the guest "Resend tracking email" action was removed — the
   // backend exposes no tracking route at all (no /orders/<id>/resend-tracking, no
