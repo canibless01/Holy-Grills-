@@ -1,15 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, Check, Loader2, Store, Truck, Users } from 'lucide-react';
+import { BellRing, Check, Clock, Loader2, Store, Truck, Users } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { PublicActions, PublicPage, PublicSection } from '@/components/public/PublicPage';
+import { Bed, CTAPanel, Chip, FeatureTile, PageHero, SectionHead } from '@/components/public/PublicUI';
+import MascotStandee from '@/components/mascot/MascotStandee';
 import { liveApi } from '@/lib/liveApi';
 import { toast } from '@/components/ui/use-toast';
 
 const META = metaForPath('/explore/marketplace');
 const TRAIL = trailFor(META.path);
+
+const BUILDING = [
+  'A place to discover businesses and offerings.',
+  'A connection between students and relevant sellers.',
+  'More opportunities for businesses to reach student communities.',
+  'A wider commerce layer within the Holy Grills ecosystem.',
+];
 
 /**
  * Marketplace — the public information page.
@@ -45,97 +53,150 @@ export default function ExploreMarketplace() {
   return (
     <>
       <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
-      <PublicPage
-        eyebrow="Marketplace"
-        title="More to discover. More ways to connect."
-        trail={TRAIL}
-        status="Developed · awaiting activation"
-        intro="Students interact with many businesses and services throughout their university experience. The Holy Grills marketplace is being developed to create a more connected way for students to discover products, businesses and offerings serving their communities."
-      >
-        <div className="max-w-3xl rounded-2xl border border-border bg-card p-5 shadow-card">
-          <p className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <BellRing className="w-4 h-4 text-primary" aria-hidden="true" />
-            Not open yet
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            The marketplace infrastructure has been built, but it is not activated for general use. Nothing on
-            Holy Grills should imply it is a live service until the company turns it on — so there are no
-            listings, sellers or checkout here yet.
-          </p>
-        </div>
 
-        <PublicSection eyebrow="What we are building" title="A commerce layer for campus life" id="building">
-          <ul className="space-y-2">
-            <li>A place to discover businesses and offerings.</li>
-            <li>A connection between students and relevant sellers.</li>
-            <li>More opportunities for businesses to reach student communities.</li>
-            <li>A wider commerce layer within the Holy Grills ecosystem.</li>
-          </ul>
-          <p>
-            It is intended to extend the ecosystem beyond Holy Grills&rsquo; own food operation and create
-            opportunities for other businesses to participate in the student network.
-          </p>
-        </PublicSection>
-
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {[
-            { icon: Store, title: 'Businesses', body: 'A route into campus communities that is more than a flyer.' },
-            { icon: Users, title: 'Students', body: 'One place to find what is actually available nearby.' },
-            { icon: Truck, title: 'Commerce', body: 'Built to sit alongside ordering, rewards and events.' },
-          ].map((item) => (
-            <div key={item.title} className="rounded-2xl bg-card border border-border p-4 shadow-card">
-              <item.icon className="w-4 h-4 text-primary" aria-hidden="true" />
-              <h2 className="font-heading font-extrabold text-sm text-foreground mt-1.5">{item.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{item.body}</p>
+      <div className="space-y-5 sm:space-y-7">
+        <PageHero
+          tone="dark"
+          trail={TRAIL}
+          eyebrow="Marketplace"
+          title="More to discover."
+          accent="More ways to connect."
+          lead="Students interact with many businesses and services throughout their university experience. The Holy Grills marketplace is being developed to create a more connected way for students to discover products, businesses and offerings serving their communities."
+          actions={
+            <>
+              <Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">
+                Order Food
+              </Link>
+              <Link to="/businesses" className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white">
+                Partner with Holy Grills
+              </Link>
+            </>
+          }
+          footnotes="Status: developed · awaiting activation. Nothing here is a live marketplace."
+          aside={
+            <div className="rounded-3xl border border-white/20 bg-white/[0.07] p-5">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-[#F2B84B]/40 bg-[#F2B84B]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#F2B84B]">
+                <Clock className="h-3 w-3" aria-hidden="true" /> Not open yet
+              </p>
+              <p className="mt-3 text-xs leading-relaxed text-beige-soft/85">
+                The marketplace infrastructure has been built, but it is not activated for general use. There are no
+                listings, sellers or checkout until the company turns it on.
+              </p>
+              <div className="mt-4 flex justify-end">
+                <MascotStandee mascot="thinking" className="w-20" alt="Holy Grills mascot thinking" />
+              </div>
             </div>
-          ))}
-        </section>
+          }
+        />
 
-        <PublicSection eyebrow="In the meantime" title="What is available today" id="available">
-          <p>
-            Food ordering, Holy Points, events and the community are live. If you are here for food, the menu is
-            the place to start.
-          </p>
-          <Link to="/menu" className="inline-flex items-center gap-1 text-sm font-bold text-primary">
-            Open the menu →
-          </Link>
-        </PublicSection>
+        <Bed tone="gold">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-foreground shadow-sm">
+              <BellRing className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-heading text-lg font-extrabold text-foreground">Not open yet — and we say so.</h2>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                Nothing on Holy Grills should imply a service is live before it is. The marketplace is developed
+                infrastructure awaiting activation, so this page explains the intent instead of showing fake listings.
+              </p>
+            </div>
+          </div>
+        </Bed>
 
-        <section aria-labelledby="notify-heading" className="rounded-3xl bg-gradient-dark p-6 text-white shadow-card max-w-3xl">
-          <h2 id="notify-heading" className="font-heading font-extrabold text-lg">Get the update when it opens</h2>
-          <p className="mt-1.5 text-sm text-white/80">
-            Leave an email and we will tell you when the marketplace goes live. No other use of it.
-          </p>
-          {done ? (
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-success/40 bg-success/20 px-4 py-2.5 text-xs font-bold text-success">
-              <Check className="w-3.5 h-3.5" aria-hidden="true" /> You&rsquo;re on the list.
-            </p>
-          ) : (
-            <form onSubmit={subscribe} className="mt-4 flex flex-col sm:flex-row gap-2">
-              <label htmlFor="marketplace-notify-email" className="sr-only">Your email</label>
-              <input
-                id="marketplace-notify-email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Your email"
-                className="flex-1 px-4 py-3 rounded-full text-foreground text-sm bg-card border-0 focus:outline-none focus:ring-2 focus:ring-accent/50"
-              />
-              <button type="submit" disabled={busy} className="px-5 py-3 rounded-full bg-gradient-cta text-white font-bold text-sm disabled:opacity-60">
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : 'Notify me'}
-              </button>
-            </form>
-          )}
-        </section>
-
-        <div className="max-w-3xl">
-          <PublicActions
-            primary={{ to: '/businesses', label: 'Partner with Holy Grills' }}
-            secondary={{ to: '/explore', label: 'Back to Explore' }}
+        <section id="building" aria-label="What we are building" className="scroll-mt-24">
+          <SectionHead
+            eyebrow="What we are building"
+            title="A commerce layer for campus life."
+            lead="It is intended to extend the ecosystem beyond Holy Grills' own food operation and create opportunities for other businesses to participate in the student network."
           />
-        </div>
-      </PublicPage>
+          <div className="mt-4 grid gap-4 lg:grid-cols-12">
+            <ul className="grid gap-2 lg:col-span-7">
+              {BUILDING.map((item, index) => (
+                <li key={item} className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-[11px] font-extrabold tabular-nums text-primary">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm text-foreground">{item}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-hidden rounded-3xl border border-border lg:col-span-5">
+              <img src="/photos/catering-fire.jpg" alt="Students being served food at a campus grill" loading="lazy" decoding="async" className="h-48 w-full object-cover sm:h-56" />
+              <div className="bg-card p-4">
+                <p className="text-sm font-bold text-foreground">Built to sit alongside ordering, rewards and events.</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">One account, one platform, more of campus life.</p>
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FeatureTile icon={<Store className="h-5 w-5" aria-hidden="true" />} title="Businesses" body="A route into campus communities that is more than a flyer." />
+            <FeatureTile icon={<Users className="h-5 w-5" aria-hidden="true" />} title="Students" body="One place to find what is actually available nearby." />
+            <FeatureTile icon={<Truck className="h-5 w-5" aria-hidden="true" />} title="Commerce" body="Built to sit alongside ordering, rewards and events." />
+          </div>
+        </section>
+
+        <Bed tone="cream" id="available">
+          <div className="grid gap-5 sm:grid-cols-12 sm:items-center">
+            <div className="sm:col-span-8">
+              <Chip>In the meantime</Chip>
+              <h2 className="mt-3 font-heading text-xl font-extrabold text-foreground sm:text-2xl">What is available today.</h2>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                Food ordering, Holy Points, events and the community are live. If you are here for food, the menu is
+                the place to start.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link to="/menu" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Open the menu</Link>
+                <Link to="/holy-points" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">Holy Points</Link>
+                <Link to="/events" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">Events</Link>
+              </div>
+            </div>
+            <div className="flex justify-center sm:col-span-4">
+              <MascotStandee mascot="hips" className="w-28 sm:w-32" alt="Holy Grills mascot with hands on hips" />
+            </div>
+          </div>
+        </Bed>
+
+        <Bed tone="brand">
+          <div className="grid gap-5 sm:grid-cols-12 sm:items-center">
+            <div className="sm:col-span-6">
+              <h2 id="notify-heading" className="font-heading text-xl font-extrabold text-white sm:text-2xl">Get the update when it opens.</h2>
+              <p className="mt-1.5 text-sm text-white/80">Leave an email and we will tell you when the marketplace goes live. No other use of it.</p>
+            </div>
+            <div className="sm:col-span-6">
+              {done ? (
+                <p className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-3 text-xs font-bold text-white">
+                  <Check className="h-4 w-4" aria-hidden="true" /> You&rsquo;re on the list.
+                </p>
+              ) : (
+                <form onSubmit={subscribe} className="flex gap-2">
+                  <label htmlFor="marketplace-notify-email" className="sr-only">Your email</label>
+                  <input
+                    id="marketplace-notify-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="Your email"
+                    className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-white/60"
+                  />
+                  <button type="submit" disabled={busy} className="shrink-0 rounded-full border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Notify me'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </Bed>
+
+        <CTAPanel
+          title="Talk to us about the marketplace."
+          body="If you run a business that serves students, we would rather hear from you now than after launch."
+          primary={{ to: '/businesses', label: 'Partner with Holy Grills' }}
+          secondary={{ to: '/explore', label: 'Back to Explore' }}
+          mascot={<MascotStandee mascot="waving" className="w-24 sm:w-32" alt="Holy Grills mascot waving" />}
+        />
+      </div>
     </>
   );
 }

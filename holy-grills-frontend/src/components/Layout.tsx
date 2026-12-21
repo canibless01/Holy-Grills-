@@ -34,8 +34,15 @@ export default function Layout() {
   const staticPage = ['/faq', '/contact', '/terms', '/newsletter/unsubscribe'].includes(pathname);
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col">
+      {/* Keyboard users get past the header in one Tab, in both shells. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-background"
+      >
+        Skip to content
+      </a>
       {isAuthenticated ? <TopNav /> : <PublicHeader />}
-      <main className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex-1" style={{
+      <main id="main-content" tabIndex={-1} className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex-1 focus:outline-none" style={{
         paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
         // The floating tab bar owns the bottom of the screen only when a
         // customer is signed in, so public pages reserve less space.

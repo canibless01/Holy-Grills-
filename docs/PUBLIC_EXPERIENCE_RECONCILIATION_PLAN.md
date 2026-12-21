@@ -283,9 +283,9 @@ Manual/verifiable acceptance mapping (brief §20.5):
 | `holy-grills-frontend/src/config/founder.ts` | Founder name (verbatim supplied order), role — the single place to correct it |
 | `holy-grills-frontend/src/components/public/PublicHeader.tsx` | Logged-out header: logo · Explore disclosure · About · FAQs · Sign In · Cart · Order Food, plus the mobile sheet |
 | `holy-grills-frontend/src/components/public/PublicFooter.tsx` | Company · Explore · Support · Connect, legal line (`Holy Grills LTD`), backend contact details |
-| `holy-grills-frontend/src/components/public/PublicPage.tsx` | Page primitives (breadcrumb, page header, section, card, action pair) on the existing design tokens |
+| `holy-grills-frontend/src/components/public/PublicUI.tsx` | The public design kit — `PageHero` (photo/brand/fire/dark/cream), `Bed` section bands, `SectionHead`, `FeatureTile`, `ImageTile`, `StatRow`, `StepRail`, `PullQuote`, `LoopPath`, `CTAPanel`, `Chip`, `Breadcrumb`, `Prose` (replaces the earlier `PublicPage.tsx` primitives, now deleted) |
 | `holy-grills-frontend/src/components/public/BrandHero.tsx` | Static brand cover + `<h1>` + CTAs, upgraded by the admin hero image when it loads |
-| `holy-grills-frontend/src/components/public/MealCard.tsx` | Read-only menu tile (name, description, price, photo, availability) linking to the real `/menu/:id` |
+| `holy-grills-frontend/public/photos/` | Real photography from the brand's own campus set (`campus-grill`, `one-grill-story`, `hostel-table`, `hostel-feast`, `catering-fire` + portrait crops), used by heroes and tiles |
 | `holy-grills-frontend/src/pages/PublicHome.tsx` | Logged-out homepage, eleven sections per brief |
 | `holy-grills-frontend/src/pages/{Explore,About,OurFounder,OurEcosystem,FoodOrdering,HolyPoints,Businesses,ExploreMarketplace,News,NewsArticle}.tsx` | Public pages |
 | `holy-grills-frontend/src/content/newsPosts.ts` | Seven authored articles (one source for pages, metadata and sitemap) |
@@ -324,3 +324,63 @@ Manual/verifiable acceptance mapping (brief §20.5):
 ### Deliberately not done (see §7)
 
 Google Search Console + Google Business Profile actions, founder portrait/professional links, `Adara Onjẹ` wording, HP rates and tier thresholds, marketplace activation dates, physical outlet dates, pre-rendering individual product pages (product data is request-time; `/menu/:id` already emits `MenuItem` JSON-LD).
+
+---
+
+## 9. UI redesign round (2026-12-21)
+
+The first pass was content-correct but visually flat: every page was a stack of the
+same white card, so the public site read as a document rather than as the product
+behind it. This round rebuilds the presentation only — routes, copy, metadata,
+JSON-LD, pre-rendering and behaviour are unchanged — on the signed-in app's own
+visual language.
+
+### What changed
+
+- **A public design kit** (`src/components/public/PublicUI.tsx`). `PageHero`
+  (tones `image | brand | fire | dark | cream`, breadcrumb trail, headline split
+  into a white run and a brand-gradient tail, optional aside panel, `picture`
+  source for a portrait phone crop), `Bed` bands (`paper | cream | dark | brand |
+  fire | gold`) so consecutive sections change surface, `SectionHead`,
+  `FeatureTile`, `ImageTile` (photo + scrim + kicker + title + meta), `StatRow`,
+  `StepRail`, `PullQuote`, `LoopPath`, `CTAPanel`, `Chip`, `Breadcrumb`, `Prose`.
+- **All ten public pages rebuilt** on that kit (home, Explore, Food, Holy Points,
+  About, Founder, Ecosystem, Businesses, Marketplace, News + article). Long copy
+  is now carried by alternating cream/dark/fire beds with photography, oversized
+  numerals, the mascot art and pull quotes, not by card after card.
+- **The shell**: the header gains a grouped pill nav and an Explore panel that
+  leads with a dark platform band; the footer becomes a deep brand bed with the
+  brand statement as the largest type in it; a brand hairline ties the bar to the
+  page.
+- **A real marquee** on the homepage (the five parts of the platform), CSS-only,
+  paused under `prefers-reduced-motion`.
+- **Skip link**: `Layout` now renders "Skip to content" as the first focusable
+  element in both shells and `main` carries `id="main-content"` — this closes one
+  of the accessibility gaps recorded earlier.
+- **Photography**: five real images from the brand's campus set were copied into
+  `public/photos/` (with the two portrait crops the set already shipped). The
+  `/og-cover.jpg` social card is no longer used as a page hero anywhere — it is a
+  1200×630 social image with baked-in type.
+- **Founder portrait slot**: `FOUNDER.photo` points at
+  `/photos/founder-portrait.jpg`. `/our-founder` probes for that file and renders
+  the photograph when it exists; until then it renders a brand monogram frame
+  (never a stock face). Dropping the approved portrait at that path is the only
+  step needed.
+- **Deleted**: `PublicPage.tsx` and `MealCard.tsx`, the superseded primitives, so
+  there is exactly one public design kit in the tree.
+
+### Verification (this round)
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass, exit 0, 24 pre-rendered routes |
+| `npm run test:brand-publication` | pass |
+| `npm run smoke` | pass |
+| Public paths checked on `dist/` | 11/11 return 200 with real photography and full copy |
+
+### Still open (unchanged by this round)
+
+Events information page, the brief's additional FAQ entries, the Contact split
+(customer support vs business/partnership), and pre-rendering individual product
+pages. The signed-in simplification remains a proposal awaiting approval.

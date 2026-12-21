@@ -596,4 +596,17 @@
     0%, 100% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
   }
+
+  /* Public marquee band — one slow, steady scroll of the five platform parts.
+     Paused entirely for visitors who ask for reduced motion. */
+  @keyframes hg-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .hg-marquee {
+    animation: hg-marquee 34s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hg-marquee { animation: none; }
+  }
 }

@@ -22,6 +22,14 @@ export const FOUNDER = {
   role: 'Founder & CEO',
   /** Used by copy that prefers a lighter reference instead of the full name. */
   shortName: 'Oluwasegun',
+  /**
+   * Portrait, when one exists. `/our-founder` renders a brand monogram until the
+   * file below is present; dropping an approved portrait at
+   * `public/photos/founder-portrait.jpg` is all that is needed, because the page
+   * probes for it before choosing which frame to show. A different filename only
+   * requires changing this path.
+   */
+  photo: '/photos/founder-portrait.jpg',
 } as const;
 
 export default FOUNDER;

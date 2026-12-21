@@ -1,28 +1,33 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, MapPin } from 'lucide-react';
+import { ArrowRight, Check, Flame, ShoppingBag, Ticket } from 'lucide-react';
+import MascotStandee from '@/components/mascot/MascotStandee';
+import { PageHero } from '@/components/public/PublicUI';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { bannerSlides } from '@/lib/bannerSlides';
 
 /**
  * BrandHero — the logged-out homepage hero.
  *
- * Two rules from the brief meet here:
+ * Photo hero: a real Holy Grills grill photograph behind a scrim, the company
+ * headline split into a white run and a brand-gradient tail, two calls to action,
+ * and a glass "start here" panel that spells out guest ordering in three steps.
+ * The mascot stands over the bottom edge so the hero does not read as a flat
+ * banner.
  *
- *  1. The hero must be complete the moment the page renders. The build-time
- *     pre-render runs no API calls, so the hero uses a static brand cover
- *     (`/og-cover.jpg`, a real Holy Grills asset) and its own headline, body
- *     copy and calls to action. No skeleton, no shift, no empty `<h1>`.
+ * Two rules from the brief still hold:
  *
+ *  1. Complete on first paint. The build-time pre-render runs no API calls, so
+ *     the hero uses the static campus photograph (`/photos/campus-grill.jpg`,
+ *     plus its portrait crop on phones) and static copy —
+ *     no skeleton, no shift, no empty `<h1>`.
  *  2. The admin-managed hero image stays authoritative. When the storefront
- *     banner query answers, the backend slide image replaces the static cover.
- *     If the request fails, the static cover simply stays — a fallback, never a
- *     replacement, and never an access-controlled read.
- *
- * The static cover carries the wordmark on its left third, so the fallback is
- * cropped from the right (grill + flame) instead of stacking a second logo
- * beside the page heading.
+ *     banner query answers, the backend slide image replaces the static cover;
+ *     if the request fails the static cover simply stays (fallback, never a
+ *     replacement, never an authenticated read).
  */
-const STATIC_COVER = '/og-cover.jpg';
+/** Real photography from the brand's own campus set, not a generic stock hero. */
+const STATIC_COVER = '/photos/campus-grill.jpg';
+const STATIC_COVER_MOBILE = '/photos/campus-grill-mobile.jpg';
 
 function backendHeroImage(banners: unknown): { src: string; mobile: string } | null {
   if (!Array.isArray(banners)) return null;
@@ -35,60 +40,65 @@ function backendHeroImage(banners: unknown): { src: string; mobile: string } | n
   return null;
 }
 
-export default function BrandHero() {
+const STEPS = [
+  { icon: Flame, label: 'Browse the menu for your campus' },
+  { icon: ShoppingBag, label: 'Check out as a guest — no account needed' },
+  { icon: Ticket, label: 'Track it with the code we send you' },
+];
+
+export function BrandHero() {
   const banners = useStorefrontContent('banners');
   const managed = backendHeroImage(banners.data);
   const image = managed?.src || STATIC_COVER;
-  const mobileImage = managed?.mobile || '';
+  const imageMobile = managed?.mobile || (managed ? undefined : STATIC_COVER_MOBILE);
 
   return (
-    <section aria-labelledby="brand-hero-heading" className="relative isolate overflow-hidden rounded-3xl border border-border bg-foreground shadow-card">
-      <div className="absolute inset-0 -z-10">
-        <picture>
-          {mobileImage ? <source media="(max-width: 640px)" srcSet={mobileImage} /> : null}
-          <img
-            src={image}
-            alt=""
-            width={1600}
-            height={900}
-            loading="eager"
-            decoding="async"
-            className={`w-full h-full object-cover ${managed ? 'object-center' : 'object-right'}`}
-          />
-        </picture>
-        <div className="absolute inset-0 bg-gradient-to-tr from-foreground/95 via-foreground/70 to-foreground/25" aria-hidden="true" />
-      </div>
-
-      <div className="px-5 py-12 sm:px-10 sm:py-16 lg:px-14 lg:py-20 max-w-2xl">
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white">
-          <MapPin className="w-3 h-3" aria-hidden="true" />
-          FUTA · Akure · Nigeria
-        </p>
-
-        <h1 id="brand-hero-heading" className="font-heading font-extrabold text-white text-3xl sm:text-4xl lg:text-5xl leading-[1.05] tracking-tight mt-4">
-          Campus life is better when you&rsquo;re part of it.
-        </h1>
-
-        <p className="mt-4 text-sm sm:text-base text-white/85 leading-relaxed max-w-xl">
-          Holy Grills is a student ecosystem built around campus participation. Discover food, people,
-          events, businesses and experiences around you.
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center gap-2.5">
-          <Link to="/explore" className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-gradient-cta text-white text-sm font-bold shadow-glow">
-            Explore Holy Grills
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-          <Link to="/menu" className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-white text-foreground text-sm font-bold">
-            <Flame className="w-4 h-4 text-primary" aria-hidden="true" />
-            Order Food
-          </Link>
-        </div>
-
-        <p className="mt-5 text-xs text-white/70">
-          Order as a guest or create an account — whichever suits you.
-        </p>
-      </div>
-    </section>
+    <div className="relative">
+      <PageHero
+        tone="image"
+        image={image}
+        imageMobile={imageMobile}
+        imagePosition={managed ? 'center' : '58% center'}
+        eyebrow="FUTA · Akure · Nigeria"
+        title="Campus life is better when you’re"
+        accent="part of it."
+        lead="Holy Grills is a student ecosystem built around campus participation. Discover food, people, events, businesses and experiences around you."
+        actions={
+          <>
+            <Link to="/explore" className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-bold text-foreground">
+              Explore Holy Grills
+              <ArrowRight className="h-4 w-4 text-primary" aria-hidden="true" />
+            </Link>
+            <Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">
+              <Flame className="h-4 w-4" aria-hidden="true" />
+              Order Food
+            </Link>
+          </>
+        }
+        footnotes="No account required to order. An account is only needed for order history, Holy Points and rewards."
+        aside={
+          <div className="rounded-3xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F2B84B]">Start here</p>
+            <ul className="mt-2.5 space-y-2.5">
+              {STEPS.map((step) => (
+                <li key={step.label} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+                    <step.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs leading-relaxed text-white/90">{step.label}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex items-center gap-1.5 border-t border-white/15 pt-2.5 text-[11px] text-white/70">
+              <Check className="h-3.5 w-3.5 text-[#F2B84B]" aria-hidden="true" />
+              Guest checkout stays available
+            </p>
+          </div>
+        }
+      />
+      <MascotStandee mascot="waving" className="pointer-events-none absolute -bottom-8 right-5 hidden w-24 sm:block sm:w-28" alt="Holy Grills mascot waving" />
+    </div>
   );
 }
+
+export default BrandHero;

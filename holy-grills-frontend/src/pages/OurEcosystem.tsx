@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { CalendarDays, Flame, Gift, Store, Users, ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays, Flame, Gift, Store, Users } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { PublicPage, PublicSection } from '@/components/public/PublicPage';
+import { Bed, CTAPanel, Chip, PageHero, PullQuote, SectionHead } from '@/components/public/PublicUI';
+import MascotStandee from '@/components/mascot/MascotStandee';
 
 const META = metaForPath('/our-ecosystem');
 const TRAIL = trailFor(META.path);
@@ -73,74 +74,137 @@ export default function OurEcosystem() {
         path={META.path}
         jsonLd={pageJsonLdFor(META.path)}
       />
-      <PublicPage
-        eyebrow="Our Ecosystem"
-        title="One campus. More ways to connect."
-        trail={TRAIL}
-        intro="Holy Grills is designed around the idea that campus life becomes more rewarding when students have more opportunities to participate."
-      >
-        <div className="max-w-3xl space-y-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
-          <p>
-            We are bringing together different parts of the student experience through a connected platform.
-          </p>
-          <p>
-            Food creates everyday interaction. Holy Points encourage participation. Events create shared
-            experiences. Businesses and the marketplace extend the opportunities available to students.
-          </p>
-          <p className="font-semibold text-foreground">
-            Together, these elements form the Holy Grills ecosystem.
-          </p>
-        </div>
 
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {PARTS.map((part) => (
-            <li key={part.title} className="rounded-2xl bg-card border border-border p-5 shadow-card">
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex items-center gap-2">
-                  <part.icon className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                  <h2 className="font-heading font-extrabold text-base text-foreground">{part.title}</h2>
-                </span>
-                <span className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                  {part.status}
-                </span>
-              </div>
-              <div className="mt-2 space-y-2 text-sm text-muted-foreground leading-relaxed">
-                {part.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              </div>
-              <Link to={part.to} className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
-                Open <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+      <div className="space-y-5 sm:space-y-7">
+        <PageHero
+          tone="brand"
+          trail={TRAIL}
+          eyebrow="Our Ecosystem"
+          title="One campus."
+          accent="More ways to connect."
+          lead="Holy Grills is designed around the idea that campus life becomes more rewarding when students have more opportunities to participate. Food creates everyday interaction. Holy Points encourage participation. Events create shared experiences. Businesses and the marketplace extend what is available."
+          actions={
+            <>
+              <Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-bold text-foreground">
+                Order Food
               </Link>
-            </li>
-          ))}
-        </ul>
+              <Link to="/explore" className="inline-flex items-center gap-1.5 rounded-full border border-white/35 px-5 py-3 text-sm font-bold text-white">
+                Explore Holy Grills
+              </Link>
+            </>
+          }
+          aside={
+            <div className="rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-md">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F2B84B]">The participation loop</p>
+              <ol className="mt-3 space-y-2.5">
+                {LOOP.map((step, index) => (
+                  <li key={step} className="flex items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 font-heading text-[11px] font-extrabold tabular-nums text-white">
+                      {index + 1}
+                    </span>
+                    <span className="text-xs font-semibold text-white/90">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          }
+        />
 
-        <PublicSection eyebrow="How it compounds" title="The participation loop" id="loop">
-          <p>Each interaction creates opportunities for further engagement.</p>
-          <ol className="flex flex-wrap items-center gap-2">
-            {LOOP.map((step, index) => (
-              <li key={step} className="flex items-center gap-2">
-                <span className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground shadow-card">
-                  <span className="text-primary mr-1.5 tabular-nums">{index + 1}</span>
-                  {step}
-                </span>
-                {index < LOOP.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />}
-              </li>
+        <Bed tone="cream">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <Chip>The whole picture</Chip>
+              <h2 className="mt-3 font-heading text-xl font-extrabold leading-tight text-foreground sm:text-2xl">
+                Different parts of one student experience.
+              </h2>
+              <div className="mt-2 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                <p>We are bringing together different parts of the student experience through a connected platform.</p>
+                <p>
+                  Food creates everyday interaction. Holy Points encourage participation. Events create shared
+                  experiences. Businesses and the marketplace extend the opportunities available to students.
+                </p>
+                <p className="font-semibold text-foreground">Together, these elements form the Holy Grills ecosystem.</p>
+              </div>
+            </div>
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-3xl border border-border shadow-card">
+                <img src="/photos/hostel-feast.jpg" alt="Students sharing a Holy Grills meal together in a hostel room" loading="lazy" decoding="async" className="h-52 w-full object-cover sm:h-64" />
+              </div>
+              <PullQuote cite="How it compounds">
+                Each interaction creates opportunities for further engagement.
+              </PullQuote>
+            </div>
+          </div>
+        </Bed>
+
+        <section aria-labelledby="parts-heading">
+          <SectionHead
+            eyebrow="The parts"
+            title="What the ecosystem is made of."
+            lead="Five parts, each with an honest status. Nothing here is presented as live unless it is."
+          />
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {PARTS.map((part, index) => (
+              <article key={part.title} className={`flex flex-col rounded-3xl border border-border bg-card p-5 shadow-card ${index === 4 ? 'lg:col-span-2' : ''}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-cta text-white shadow-glow">
+                      <part.icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">Part {index + 1}</p>
+                      <h2 className="font-heading text-base font-extrabold leading-snug text-foreground">{part.title}</h2>
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${part.status === 'Awaiting activation' ? 'border-amber-300/60 bg-amber-50 text-amber-700' : 'border-emerald-300/60 bg-emerald-50 text-emerald-700'}`}>
+                    {part.status}
+                  </span>
+                </div>
+                <div className={`mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground ${index === 4 ? 'lg:columns-2 lg:gap-8' : ''}`}>
+                  {part.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                </div>
+                <Link to={part.to} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                  Open <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </article>
             ))}
-          </ol>
-          <p>
-            The ecosystem should become more valuable as more students, businesses and organisers participate.
-          </p>
-        </PublicSection>
+          </div>
+        </section>
 
-        <div className="max-w-3xl flex flex-wrap gap-2.5">
-          <Link to="/menu" className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full bg-gradient-cta text-white text-sm font-bold shadow-glow">
-            Order Food
-          </Link>
-          <Link to="/explore" className="inline-flex items-center gap-1.5 px-5 py-3 rounded-full border border-border bg-card text-sm font-bold text-foreground">
-            Explore Holy Grills
-          </Link>
-        </div>
-      </PublicPage>
+        <Bed tone="dark" id="loop">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <Chip tone="dark">How it compounds</Chip>
+              <h2 className="mt-3 font-heading text-xl font-extrabold text-white sm:text-2xl">The participation loop.</h2>
+              <p className="mt-2 text-sm leading-relaxed text-beige-soft/85">
+                The ecosystem should become more valuable as more students, businesses and organisers participate.
+              </p>
+              <ol className="mt-4 flex flex-wrap items-center gap-2">
+                {LOOP.map((step, index) => (
+                  <li key={step} className="flex items-center gap-2">
+                    <span className="rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-xs font-bold text-white">
+                      <span className="mr-1.5 tabular-nums text-[#F2B84B]">{index + 1}</span>
+                      {step}
+                    </span>
+                    {index < LOOP.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-white/40" aria-hidden="true" />}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="flex justify-center lg:col-span-5 lg:justify-end">
+              <MascotStandee mascot="cheering" className="w-36 sm:w-44" alt="Holy Grills mascot cheering" />
+            </div>
+          </div>
+        </Bed>
+
+        <CTAPanel
+          title="Start with a plate."
+          body="The ecosystem is easiest to understand from the inside: order once, create an account, and the rest follows."
+          primary={{ to: '/menu', label: 'Order Food' }}
+          secondary={{ to: '/explore', label: 'Explore Holy Grills' }}
+          mascot={<MascotStandee mascot="thumbsup" className="w-24 sm:w-32" alt="Holy Grills mascot giving a thumbs up" />}
+        />
+      </div>
     </>
   );
 }
