@@ -1011,3 +1011,32 @@ in the photo brief. Real photographs replace them by name, no code change.
 | `smoke` | pass |
 | Screenshots | 15 mobile pages and six desktop pages under `docs/evidence/public-ui/round3/` |
 | Checkpoint | tag `checkpoint-public-round4` |
+
+---
+
+## 19. One hero, full bleed, both widths
+
+The split hero from the checkpoint is reverted at the owner's request. The
+homepage now opens with a single full-bleed photograph on phone, tablet and
+desktop, the same crop in every case, so the site is uniform wherever it is
+looked at.
+
+- One file, `hero.jpg`, used by both breakpoints. The desktop-only 4:5 photo card
+  and its "Grilled on open flame" chip are gone.
+- The supplied close-up was 554 × 554. It is resampled once with Lanczos to
+  1800 × 1013 with a light unsharp pass, which is what a full-width band at
+  1440px actually needs, and the bottom scrim does the rest of the work of
+  keeping the headline readable.
+- The fallback is unchanged: if the file is missing, the brand gradient and the
+  flame glyph render instead of a broken frame.
+
+`checkpoint-public-round4` still points at the split-hero build, so the previous
+look is recoverable if this needs to go back.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui32.log`) |
+| Screenshots | home at 390 and 1440 replaced in `docs/evidence/public-ui/round3/` |
