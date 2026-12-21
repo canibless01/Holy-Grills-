@@ -2,21 +2,14 @@ import { Flame } from 'lucide-react';
 import { getTierProgress } from '@/lib/hgUtils';
 import FlameMark from '@/components/FlameMark';
 import TierIcon from '@/components/TierIcon';
+import HpBalanceChip from '@/components/HpBalanceChip';
 
 export default function HpDisplay({ hpBalance, compact = false }) {
   if (!hpBalance) return null;
   const tierInfo = getTierProgress(hpBalance.hp_earned_120day);
 
   if (compact) {
-    return (
-      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-accent/10 border border-primary/20">
-        <Flame className="w-4 h-4 text-primary" />
-        <div className="flex items-baseline gap-1">
-          <span className="font-bold text-lg text-foreground">{hpBalance.total_visible}</span>
-          <span className="text-xs font-semibold text-primary uppercase">HP</span>
-        </div>
-      </div>
-    );
+    return <HpBalanceChip active={hpBalance.active} pending={hpBalance.pending} />;
   }
 
   return (
@@ -24,29 +17,16 @@ export default function HpDisplay({ hpBalance, compact = false }) {
       {/* Flame decoration */}
       <FlameMark className="absolute -right-4 -top-4 w-20 h-20 opacity-10" />
 
-      <div className="flex items-center justify-between mb-4 relative">
-        <div>
+      <div className="flex items-start justify-between gap-3 mb-4 relative">
+        <div className="min-w-0">
           <div className="text-xs text-accent font-bold uppercase tracking-wide">Holy Points</div>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-4xl font-heading font-extrabold">{hpBalance.total_visible}</span>
-            <span className="text-sm text-white/70 font-bold">HP</span>
-          </div>
+          {/* One chip, active and pending together, everywhere in the app. */}
+          <div className="mt-1.5"><HpBalanceChip active={hpBalance.active} pending={hpBalance.pending} tone="dark" className="text-sm" /></div>
         </div>
-        <div className="text-right">
+        <div className="text-right shrink-0">
           <TierIcon slug={tierInfo.current.slug} tier={tierInfo.current} className="w-8 h-8 text-3xl ml-auto" />
           <div className="text-sm font-bold mt-0.5">{tierInfo.current.name}</div>
           <div className="text-[10px] text-white/70">{tierInfo.current.earn_multiplier}x multiplier</div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="rounded-xl bg-white/10 p-3">
-          <div className="text-[10px] text-white/60 uppercase tracking-wide">Active</div>
-          <div className="text-xl font-bold">{hpBalance.active}</div>
-        </div>
-        <div className="rounded-xl bg-white/10 p-3">
-          <div className="text-[10px] text-white/60 uppercase tracking-wide">Pending</div>
-          <div className="text-xl font-bold text-accent">{hpBalance.pending}</div>
         </div>
       </div>
 
@@ -63,12 +43,12 @@ export default function HpDisplay({ hpBalance, compact = false }) {
         </div>
       )}
 
-      {/* Pending unlock hint */}
+      {/* Pending unlock hint. The number lives in the chip above, not here. */}
       {hpBalance.pending > 0 && (
         <div className="mt-3 rounded-xl bg-primary/20 border border-primary/30 p-3 text-xs">
           <div className="flex items-center gap-1.5 text-accent font-semibold mb-1">
             <Flame className="w-3 h-3" />
-            {hpBalance.pending} HP pending — order food to unlock
+            Order food to unlock pending HP
           </div>
           <p className="text-white/70">Every ₦1,000 food spend unlocks 30 HP from your pending pool.</p>
         </div>

@@ -1,13 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, ShoppingCart, Bell, ChevronDown } from 'lucide-react';
+import { ShoppingCart, Bell, ChevronDown } from 'lucide-react';
 import PanelSwitcher from '@/components/PanelSwitcher';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { getTierProgress } from '@/lib/hgUtils';
 import TierAvatar from '@/components/TierAvatar';
 import ProfileMenuContent from '@/components/ProfileMenuContent';
 import MobileProfileDrawer from '@/components/MobileProfileDrawer';
+import HpBalanceChip from '@/components/HpBalanceChip';
 import BrandLogo from '@/components/BrandLogo';
 import { msg } from '@/lib/messages';
 import { useScrollNav } from '@/hooks/useScrollNav';
@@ -73,7 +74,6 @@ export default function TopNav() {
   const isActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
 
   const tierInfo = hpBalance ? getTierProgress(hpBalance.hp_earned_120day) : null;
-  const hpActive = hpBalance?.active ?? 0;
 
   const closeMenus = () => { setDropdownOpen(false); setDrawerOpen(false); };
 
@@ -136,15 +136,14 @@ export default function TopNav() {
             labelClassName="hidden lg:inline"
           />
 
-          {/* HP pill — quiet status, only for signed-in users */}
+          {/* HP chip — the same active + pending wording as every other surface */}
           {user && (
             <button
               onClick={() => navigate('/hp-education')}
-              className="hidden sm:flex items-center gap-1.5 pl-2 pr-2 lg:pr-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors shrink-0"
-              title={`${hpActive} Holy Points`}
+              className="hidden lg:flex items-center rounded-full hover:opacity-90 transition-opacity shrink-0"
+              title="Your Holy Points"
             >
-              <Flame className="w-3.5 h-3.5 text-primary" />
-              <span className="hidden lg:inline text-xs font-bold text-primary tabular-nums">{hpActive}</span>
+              <HpBalanceChip active={hpBalance?.active} pending={hpBalance?.pending} className="text-[11px]" />
             </button>
           )}
 

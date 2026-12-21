@@ -1,58 +1,66 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Cookie, X, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getConsent, setConsent } from '@/lib/cookieConsent';
+import { dismissPrompt, promptDismissed, usePromptTurn, PROMPT_PRIORITY } from '@/lib/promptQueue';
 
+/**
+ * The cookie bar: one slim strip along the bottom, once, on first load.
+ *
+ * It used to be a two-paragraph card with a heading, which took a third of a
+ * phone screen to say one sentence. The sentence and the two choices are the
+ * whole point; the explanation lives in the Terms page it links to. It asks for
+ * the screen through the prompt queue, so it can never appear on top of the
+ * campus gate or the tour.
+ */
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Banner stays away once any dated consent record exists (accept or decline).
-    if (!getConsent()) {
-      // Small delay so it doesn't clash with page-load animations
-      const t = setTimeout(() => setVisible(true), 1500);
-      return () => clearTimeout(t);
-    }
+    // Stays away once any dated consent record exists (accept or decline), and
+    // for the rest of the session once it has been answered or closed.
+    if (getConsent() || promptDismissed('cookie')) return;
+    const timer = setTimeout(() => setVisible(true), 1200);
+    return () => clearTimeout(timer);
   }, []);
 
-  const handleAccept = () => {
-    setConsent({ analytics: true });
+  const holdsFloor = usePromptTurn('cookie', PROMPT_PRIORITY.cookie, visible);
+
+  const answer = (analytics: boolean) => {
+    setConsent({ analytics });
+    dismissPrompt('cookie');
     setVisible(false);
   };
 
-  const handleDecline = () => {
-    setConsent({ analytics: false });
-    setVisible(false);
-  };
-
-  if (!visible) return null;
+  if (!visible || !holdsFloor) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-4 animate-slide-up pointer-events-none">
-      <div className="max-w-2xl mx-auto pointer-events-auto rounded-2xl bg-gradient-dark text-white p-4 shadow-card border border-white/10">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <Cookie className="w-5 h-5 text-accent" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-heading font-bold text-sm text-white mb-1 flex items-center gap-1.5">We use cookies 🔥</h3>
-            <p className="text-xs text-white/75 leading-relaxed">
-              Essential cookies keep you logged in, remember your cart and deliver order updates — those are always on. Analytics cookies measure how the app is used so we can improve it.{' '}
-              <Link to="/terms" className="text-accent font-semibold underline">Terms & Privacy Policy</Link>.
-            </p>
-            <div className="flex gap-2 mt-3">
-              <button onClick={handleAccept} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-cta text-white text-xs font-bold shadow-glow">
-                <Check className="w-3.5 h-3.5" /> Accept all
-              </button>
-              <button onClick={handleDecline} className="px-4 py-2 rounded-full bg-white/10 text-white/80 text-xs font-bold border border-white/15 hover:bg-white/15 transition-colors">
-                Essential only
-              </button>
-            </div>
-          </div>
-          <button onClick={handleDecline} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0 transition-colors" aria-label="Dismiss">
-            <X className="w-4 h-4 text-white/60" />
-          </button>
-        </div>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-3 animate-slide-up">
+      <div className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-2.5 rounded-2xl border border-white/10 bg-gradient-dark px-3 py-2 text-white shadow-card">
+        <Cookie className="hidden h-4 w-4 shrink-0 text-accent sm:block" aria-hidden="true" />
+        <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/80">
+          Cookies keep you signed in and show us what to improve.{' '}
+          <Link to="/terms" className="font-semibold text-accent underline">
+            Terms
+          </Link>
+        </p>
+        <button
+          type="button"
+          onClick={() => answer(true)}
+          className="flex shrink-0 items-center gap-1 rounded-full bg-gradient-cta px-3 py-1.5 text-[11px] font-bold text-white"
+        >
+          <Check className="h-3 w-3" aria-hidden="true" /> Accept
+        </button>
+        <button
+          type="button"
+          onClick={() => answer(false)}
+          className="shrink-0 rounded-full border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white/80"
+        >
+          Essential only
+        </button>
+        <button type="button" onClick={() => answer(false)} aria-label="Dismiss" className="shrink-0 rounded-lg p-1 text-white/60 hover:bg-white/10">
+          <X className="h-3.5 w-3.5" />
+        </button>
       </div>
     </div>
   );

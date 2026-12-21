@@ -53,6 +53,7 @@ export default function Cart() {
   // and the squad selector). The state removed here could no longer be set, so
   // promoDiscount/squadDiscount were always 0 and `total` was always `subtotal`.
   const subtotal = cart?.subtotal || 0;
+  const total = subtotal;
 
   const handleQty = async (itemId, currentQty, delta) => {
     const newQty = currentQty + delta;
@@ -167,17 +168,14 @@ export default function Cart() {
               </div>
             )}
 
-            {/* HP Preview */}
+            {/* HP preview: one quiet line, not a second CTA. */}
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-gradient-cta text-white shadow-glow"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
             >
-              <Flame className="w-5 h-5 text-white shrink-0 animate-flame-flicker" />
-              <div className="flex-1">
-                <span className="font-bold text-sm">You'll earn {cart.hp_earn_preview} HP</span>
-                <span className="text-xs text-white/80"> on this order</span>
-              </div>
+              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              You&rsquo;ll earn {cart.hp_earn_preview} HP on this order
             </motion.div>
 
             {/* Items */}
@@ -227,10 +225,14 @@ export default function Cart() {
               ))}
             </motion.div>
 
-            {/* Summary */}
-            <div className="hg-card space-y-2">
-              <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="font-semibold text-foreground">{formatNaira(subtotal)}</span></div>
-              <div className="border-t border-border pt-2 flex items-center justify-between"><span className="font-semibold text-foreground">Total</span><span className="font-heading font-bold text-lg text-foreground">{formatNaira(subtotal)}</span></div>
+            {/* Summary. Checkout owns promo and squad discounts, so the cart
+                total always equals the subtotal; print one line instead of the
+                same number twice. */}
+            <div className="hg-card">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-foreground">{total === subtotal ? 'Total' : 'Subtotal'}</span>
+                <span className="font-heading font-bold text-lg text-foreground">{formatNaira(subtotal)}</span>
+              </div>
             </div>
 
             <motion.button whileTap={{ scale: 0.97 }} onClick={handleCheckout} disabled={cart.has_unavailable_items} className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50">

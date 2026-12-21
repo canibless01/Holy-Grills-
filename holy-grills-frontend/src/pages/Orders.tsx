@@ -50,7 +50,7 @@ export default function Orders() {
   const { isAuthenticated, user } = useHolyGrill();
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState([]);
-  const [dateFilter, setDateFilter] = useState('all');
+  const [view, setView] = useState('all');
   const [activeOrders, setActiveOrders] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -89,18 +89,10 @@ export default function Orders() {
     );
   }
 
-  const now = Date.now();
-  const dateCutoff = (range) => {
-    if (range === '7d') return now - 7 * 86400000;
-    if (range === '30d') return now - 30 * 86400000;
-    if (range === '90d') return now - 90 * 86400000;
-    return 0;
-  };
-  const inDateRange = (o) => new Date(o.created_at).getTime() >= dateCutoff(dateFilter);
   const liveActive = activeOrders.length > 0
     ? activeOrders
     : orders.filter((o) => !['delivered', 'cancelled', 'refunded'].includes(o.status));
-  const pastOrders = orders.filter((o) => ['delivered', 'cancelled', 'refunded'].includes(o.status) && inDateRange(o));
+  const pastOrders = orders.filter((o) => ['delivered', 'cancelled', 'refunded'].includes(o.status));
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -119,20 +111,25 @@ export default function Orders() {
         </motion.button>
       </div>
 
-      {/* Date Filter Pills */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+      {/* Two views, not five date buckets. Active is the one a student opens
+          this page for, so it gets the first slot and a live count. */}
+      <div className="grid grid-cols-2 gap-2">
         {[
-          { id: 'all', label: 'All Time' },
-          { id: '7d', label: 'Last 7 Days' },
-          { id: '30d', label: 'Last Month' },
-          { id: '90d', label: 'Last 3 Months' },
-        ].map((d) => (
+          { id: 'active', label: 'Active', count: liveActive.length, from: 'from-primary/10', ring: 'border-primary/30' },
+          { id: 'all', label: 'All orders', count: orders.length, from: 'from-secondary/60', ring: 'border-border' },
+        ].map((option) => (
           <button
-            key={d.id}
-            onClick={() => setDateFilter(d.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${dateFilter === d.id ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground border border-border'}`}
+            key={option.id}
+            onClick={() => setView(option.id)}
+            aria-pressed={view === option.id}
+            className={`rounded-2xl border p-3 text-left transition-all ${
+              view === option.id ? `${option.ring} bg-gradient-to-br ${option.from} to-transparent shadow-sm` : 'border-border bg-card'
+            }`}
           >
-            {d.label}
+            <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{option.label}</div>
+            <div className={`font-heading text-xl font-extrabold tabular-nums ${view === option.id ? 'text-primary' : 'text-foreground'}`}>
+              {option.count}
+            </div>
           </button>
         ))}
       </div>
@@ -152,7 +149,17 @@ export default function Orders() {
         </div>
       )}
 
+      {view === 'active' && liveActive.length === 0 && !loadError && (
+        <div className="rounded-2xl border border-border bg-card p-6 text-center">
+          <Package className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+          <p className="mt-2 text-sm font-bold text-foreground">Nothing on the way</p>
+          <p className="text-xs text-muted-foreground">Every order has landed. The all orders view has your history.</p>
+          <button onClick={() => setView('all')} className="mt-3 rounded-xl bg-gradient-cta px-4 py-2 text-xs font-bold text-white shadow-glow">See all orders</button>
+        </div>
+      )}
+
       {/* Past Orders */}
+      {view === 'all' && (
       <div>
         {pastOrders.length > 0 && (
           <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Past Orders</h2>
@@ -160,7 +167,7 @@ export default function Orders() {
         {pastOrders.length === 0 && liveActive.length === 0 && !loadError ? (
           <div className="text-center py-12 space-y-3">
             <MascotStandee mascot="waving" className="w-32 h-32 mx-auto" alt="No orders in this period" />
-            <p className="text-sm text-muted-foreground">{dateFilter === 'all' ? 'No orders yet.' : 'No past orders in this period.'}</p>
+            <p className="text-sm text-muted-foreground">No orders yet.</p>
             <button onClick={() => navigate('/menu')} className="px-4 py-2 rounded-xl bg-gradient-cta text-white text-xs font-bold shadow-glow">Browse Menu</button>
           </div>
         ) : (
@@ -171,6 +178,7 @@ export default function Orders() {
           </motion.div>
         )}
       </div>
+      )}
     </div>
   );
 }

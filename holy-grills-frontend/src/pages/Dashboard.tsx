@@ -99,7 +99,7 @@ export default function Dashboard() {
   const quickActions = [
     { label: 'Events', subtitle: 'Earn HP', icon: Calendar, to: '/events', bg: 'bg-brand-brown' },
     { label: 'Marketplace', subtitle: 'Browse deals', icon: ShoppingBag, to: '/marketplace', bg: 'bg-accent' },
-    { label: 'Leaderboard', subtitle: user?.role !== 'student' ? 'Student rankings' : rank?.unranked ? 'Not ranked yet' : `${rank?.period_type === 'all_time' ? 'Overall' : 'Monthly'} rank ${rank?.rank ? '#' + myRank : '—'}`, icon: Trophy, to: '/leaderboard', bg: 'bg-primary' },
+    { label: 'Leaderboard', subtitle: user?.role !== 'student' ? 'Student rankings' : rank?.unranked ? 'Not ranked yet' : `${rank?.period_type === 'all_time' ? 'Overall' : 'Monthly'} rank ${rank?.rank ? '#' + myRank : '—'}`, icon: Trophy, to: '/rewards?tab=compete', bg: 'bg-primary' },
     { label: 'Automatic funding', subtitle: 'Your amount. Your schedule.', icon: WalletIcon, to: '/wallet?auto_funding=1', bg: 'bg-success' },
   ];
 

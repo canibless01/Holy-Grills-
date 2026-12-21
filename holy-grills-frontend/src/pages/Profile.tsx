@@ -1,8 +1,7 @@
-import { openInstallHelp, isStandalone } from '@/lib/installPromptStore';
 import { confirmAction } from '@/lib/confirmAction';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Phone, Mail, Calendar, Lock, Bell, LogOut, ChevronRight, Shield, Trash2, Flame, MapPin as MapPinIcon, Wallet as WalletIcon, Volume2, VolumeX, Store, CalendarDays, Sparkles, Crown, GraduationCap, BookOpen, Users, X } from 'lucide-react';
+import { Phone, Mail, Calendar, LogOut, Shield, Trash2, Volume2, VolumeX, GraduationCap, BookOpen, X } from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { liveApi } from '@/lib/liveApi';
 import { useSound } from '@/lib/SoundProvider';
@@ -12,6 +11,7 @@ import TierAvatar from '@/components/TierAvatar';
 import TierIcon from '@/components/TierIcon';
 import ProfileSecurityPanel from '@/components/profile/ProfileSecurityPanel';
 import LoadingSpinner from '@/components/LoadingSpinner';
+import InstallChip from '@/components/InstallChip';
 import { msg } from '@/lib/messages';
 
 export default function Profile() {
@@ -33,10 +33,6 @@ export default function Profile() {
   const deleteLock = useRef(false);
   const referenceVersion = useRef(0);
   const [saveError,setSaveError] = useState('');
-  const [freeSideCredits, setFreeSideCredits] = useState(null);
-  const [exclusiveStatus, setExclusiveStatus] = useState(null);
-  const [rewardReadErrors, setRewardReadErrors] = useState({ sides: false, spins: false });
-  const [rewardRetry, setRewardRetry] = useState(0);
   const [departments, setDepartments] = useState([]);
   const [academicLevels, setAcademicLevels] = useState([]);
   const [showDelete, setShowDelete] = useState(false);
@@ -77,13 +73,9 @@ export default function Profile() {
   };
   useEffect(() => {
     if (!user) return;
-    let current = true;
-    setRewardReadErrors({ sides: false, spins: false });
-    liveApi.rewards.getFreeSideCredits().then(value => { if (current) setFreeSideCredits(value); }).catch(() => { if (current) setRewardReadErrors(value => ({ ...value, sides: true })); });
-    liveApi.hp.getExclusiveSpinStatus().then(value => { if (current) setExclusiveStatus(value); }).catch(() => { if (current) setRewardReadErrors(value => ({ ...value, spins: true })); });
     loadReferences();
-    return () => { current = false; referenceVersion.current++; };
-  }, [user?.id, user?.campus_id, rewardRetry]);
+    return () => { referenceVersion.current++; };
+  }, [user?.id, user?.campus_id]);
 
   const handleSave = async () => {
     if (saveLock.current || !referenceReady) return;
@@ -137,27 +129,13 @@ export default function Profile() {
 
   const tierInfo = hpBalance ? getTierProgress(hpBalance.hp_earned_120day) : null;
 
-  const links = [
-    { to: '/streak', icon: Flame, label: 'Check-in Streak' },
-    { to: '/leaderboard', icon: Sparkles, label: 'Exclusive Spin' },
-    { to: '/hall-of-fame', icon: Crown, label: 'Hall of Fame' },
-    { to: '/addresses', icon: MapPinIcon, label: 'Saved Addresses' },
-    { to: '/notification-preferences', icon: Bell, label: 'Notification Preferences' },
-    { to: '/referrals', icon: Flame, label: 'Referrals' },
-    { to: '/wallet', icon: WalletIcon, label: 'Wallet' },
-    { to: '/order-locks', icon: Lock, label: 'Order Locks' },
-    { to: '/squads', icon: Users, label: 'My Squads' },
-  ];
-
-  const staffLinks = [
-    { to: '/marketplace', icon: Store, label: 'Marketplace' },
-    { to: '/events', icon: CalendarDays, label: 'Events' },
-  ];
-
   if (!user) return <LoadingSpinner label={msg('FE_PROFILE_LOADING', 'Loading profile…')} />;
   return (
     <div className="space-y-4 animate-fade-in">
-      {!isStandalone() && <button onClick={openInstallHelp} className="w-full rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left text-primary font-bold text-sm">{msg('FE_INSTALL_PROFILE_ACTION', 'Install Holy Grills on this device')}</button>}
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5">
+        <span className="text-xs text-muted-foreground">{msg('FE_INSTALL_PROFILE_ACTION', 'Install Holy Grills on this device')}</span>
+        <InstallChip />
+      </div>
       {referenceError && <div className="rounded-xl border border-border p-3 space-y-2"><p>{msg('FE_PLATFORM_LOAD_FAILED', "We couldn't load this page. Please try again.")}</p><button onClick={loadReferences} className="text-primary font-bold">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}
       <h1 className="font-heading font-extrabold text-2xl text-foreground">Profile</h1>
 
@@ -283,27 +261,6 @@ export default function Profile() {
         )}
       </div>
 
-      {/* Rewards summary */}
-      <div className="rounded-2xl bg-card border border-border p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Flame className="w-4 h-4 text-primary" />
-          <span className="text-[11px] font-bold uppercase tracking-wide text-primary">My Rewards</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <button onClick={() => navigate('/rewards')} className="rounded-xl bg-primary/5 p-3 text-center hover:bg-primary/10 transition">
-            <div className="text-2xl">🏆</div>
-            <div className="font-heading font-extrabold text-lg text-foreground">{rewardReadErrors.sides ? 'Unavailable' : freeSideCredits?.count ?? '…'}</div>
-            <div className="text-[10px] text-muted-foreground">Free side credits</div>
-          </button>
-          <button onClick={() => navigate('/leaderboard')} className="rounded-xl bg-muted p-3 text-center hover:bg-muted/80 transition">
-            <div className="text-2xl">🎡</div>
-            <div className="font-heading font-extrabold text-lg text-foreground">{rewardReadErrors.spins ? 'Unavailable' : exclusiveStatus?.total_spins ?? '…'}</div>
-            <div className="text-[10px] text-muted-foreground">Exclusive spins</div>
-          </button>
-        </div>
-        {(rewardReadErrors.sides || rewardReadErrors.spins) && <button onClick={() => setRewardRetry(value => value + 1)} className="text-sm font-bold text-primary underline">Retry reward balances</button>}
-      </div>
-
       {/* Sound Toggle */}
       <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
         <div className="w-9 h-9 rounded-full bg-primary/5 flex items-center justify-center">
@@ -320,41 +277,6 @@ export default function Profile() {
 
       {/* Security & Account — change password, verify email, sign out everywhere */}
       <ProfileSecurityPanel />
-
-      {/* Quick Links */}
-      <div className="space-y-1.5">
-        {links.map(link => (
-          <button
-            key={link.to}
-            onClick={() => navigate(link.to)}
-            className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border hover:shadow-md transition-all active:scale-[0.99]"
-          >
-            <link.icon className="w-5 h-5 text-muted-foreground" />
-            <span className="flex-1 text-left text-sm font-medium text-foreground">{link.label}</span>
-            <ChevronRight className="w-4 h-4 text-foreground/30" />
-          </button>
-        ))}
-      </div>
-
-      {/* Explore */}
-      <div className="space-y-2">
-        <div className="px-1 flex items-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-primary" />
-          <span className="text-[11px] font-bold uppercase tracking-wide text-primary">Explore</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {staffLinks.map((s) => (
-            <button
-              key={s.to}
-              onClick={() => navigate(s.to)}
-              className="flex items-center gap-2 p-3 rounded-2xl bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-colors"
-            >
-              <s.icon className="w-4 h-4 text-primary" />
-              <span className="text-xs font-bold text-foreground">{s.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Danger Zone */}
       <div className="space-y-1.5">

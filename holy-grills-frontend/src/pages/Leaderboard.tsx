@@ -49,7 +49,7 @@ function RankChange({ change }) {
   );
 }
 
-export default function Leaderboard() {
+export default function Leaderboard({ embedded = false }: { embedded?: boolean } = {}) {
   useFeatureFlags();
   useMessages();
   const { hpBalance, user } = useHolyGrill();
@@ -142,13 +142,15 @@ export default function Leaderboard() {
   const spinEarned = spinCount > 0 || recoverSpin;
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex items-start justify-between gap-3">
+    <div className={embedded ? 'space-y-4' : 'space-y-5 animate-fade-in'}>
+      <div className={`flex items-start justify-between gap-3 ${embedded ? 'justify-end' : ''}`}>
+        {!embedded && (
         <div>
           <span className="hg-eyebrow">Who is showing up</span>
           <h1 className="font-heading font-bold text-xl text-foreground mt-0.5 flex items-center gap-1.5">Leaderboard 🏆</h1>
           <p className="text-sm text-muted-foreground mt-1">Top spots win real rewards.</p>
         </div>
+        )}
         <div className="flex items-center gap-2 shrink-0">
           {period === 'weekly' && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/20">

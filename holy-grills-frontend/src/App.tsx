@@ -16,6 +16,7 @@ import CampusScope from '@/components/CampusScope';
 import AmbassadorClickTracker from '@/components/AmbassadorClickTracker';
 import Contact from '@/pages/Contact';
 import InstallPrompt from '@/components/InstallPrompt';
+import GuidedTour from '@/components/tour/GuidedTour';
 import CookieConsent from '@/components/CookieConsent';
 import RequireAuth from '@/components/RequireAuth';
 import { SoundProvider } from '@/lib/SoundProvider';
@@ -211,6 +212,7 @@ export function AppShell() {
           <EngagementTracker />
           <AppRoutes />
           <PushSoftPrompt />
+          <GuidedTour />
         </CampusProvider>
         <ClientOnly>
           <InstallPrompt />

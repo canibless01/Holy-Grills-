@@ -1096,3 +1096,132 @@ created.
 | Rotation, 1440px | active dot 0 → 1 → 2 with the track static, as designed |
 | Swipe sync, 390px | jumping the track to the third card sets dot 3; the first dot returns scroll to 0 |
 | Hero per width | `/photos/hero-mobile.jpg` at 390, `/photos/hero.jpg` at 1440 |
+
+---
+
+## 21. The signed-in app, trimmed
+
+The public site is settled, so this round is the logged-in side: one drawer, one
+balance, one tab bar, one popup at a time. Everything below is in the branch, not
+proposed.
+
+### The drawer is account things only
+
+Wallet, Squads, Profile and settings, Notification preferences, Our Story, FAQ,
+Terms, Contact, Log out. Holy Points, Referrals, Streak, Marketplace and Events
+are gone from it: every one of them is already reachable from the tab bar or the
+top nav, and a menu that repeats the navigation is not a menu. Two quiet chips
+sit under the list: **Install** (Section 7) and **Replay the tour** (Section 8).
+
+### Profile stops repeating the drawer
+
+The Profile page had a nine-link grid pointing at Wallet, Referrals, Streak,
+Spins, Hall of Fame, Addresses, Notification preferences, Order Locks and Squads,
+plus a rewards summary and an Explore block. That is the drawer written a second
+time. What is left is the account itself: the editable profile card, the contact
+and academic details, the sound setting, the security panel, the install chip,
+log out and delete account.
+
+### Cart
+
+- The HP banner is a single pill ("You'll earn 135 HP on this order") instead of
+  a full-width gradient block competing with the checkout button.
+- Subtotal and Total were always the same number, because promo codes and squad
+  discounts are applied at checkout, not in the cart. One line now, labelled
+  Total. The conditional stays in the code so if the cart ever carries a
+  discount, both rows come back on their own.
+
+### Orders
+
+The four date pills (All Time, 7, 30, 90 days) are gone. In their place, two
+tiles at the top: **Active** with a live count, and **All orders** with the
+history count. Active shows only what is on the way, with an honest empty state
+("Nothing on the way") and a way back to everything. All orders keeps the
+original section order: active first, then past.
+
+### Rewards is three tabs
+
+Earn, Spend, Compete. The old five-tab row scrolled sideways and clipped its last
+tab on a narrow phone; the new one is a fixed three-column grid, so it cannot
+overflow at 360px. Earn is challenges. Spend collects the free sides, the spin,
+the reward catalogue, your vouchers and your history. Compete is the leaderboard,
+moved in whole, podium and filters intact: the Leaderboard page itself still
+renders for direct links, and the dashboard and home tiles now point at
+`/rewards?tab=compete`.
+
+### Leaderboard inside Rewards
+
+`Leaderboard` takes an `embedded` prop. Embedded, it drops its page heading and
+keeps everything else, so there is one implementation and one set of filters
+rather than a copy that drifts.
+
+### Referrals as a path
+
+Six milestone cards became one rail: a node per milestone, ticked once reached,
+the next one ringed, the HP value under each, and a single sentence saying how
+many friends remain. The code card, the copy and share controls and the referred
+friends list are untouched.
+
+### One HP balance, said one way
+
+`HpBalanceChip` renders **325 active + 365 pending** everywhere a balance appears:
+the header, the rewards panel, the HP page. Pending is omitted when it is zero
+rather than printed as `+ 0 pending`. The HP page no longer prints the two
+numbers twice, once as a big figure and once as two tiles.
+
+### HP history in plain language
+
+`wallet_topup` reads "Wallet top up", `streak` reads "Streak check-in",
+`referral` reads "A friend joined", each with its own icon. Transaction ids are
+gone from the row: they were support-desk detail, not history.
+
+### One popup at a time
+
+`src/lib/promptQueue.ts` is a small arbiter with fixed priorities: campus gate
+60, cookie bar 50, guided tour 40, notification ask 30, closure notice 20, promo
+flyer 10. Exactly one of them renders; the others wait and take their turn.
+Dismissals are session scoped, so a closed prompt does not return until the tab
+is reopened.
+
+Sequencing per the brief:
+
+| Moment | What appears |
+| --- | --- |
+| First load | The slim cookie bar only |
+| Opening Menu or Cart with no campus | The campus picker, which outranks everything |
+| After the first add to cart | The notification ask, with a one-line reason |
+| After signup | The four-step tour |
+| Any time | One install chip in the account surface, never an automatic banner |
+| iOS | The same chip opens Add to Home Screen instructions |
+
+The notification ask only exists once something has been put in a cart: before
+that there is no order to be notified about. `addToCart` drops one flag and fires
+one event, which is what both the ask and the install surface read.
+
+### The tour
+
+Four cards: Menu, Dashboard, Rewards, Orders. Skippable at every step, replayable
+from the drawer, marked done when skipped or finished. It joins the queue at
+priority 40, so it waits for a campus gate but never fights the cookie bar.
+
+### Signup and profiling
+
+`docs/SIGNUP_PROGRESSIVE_PROFILING_PLAN.md` is the Option B plan, written and not
+implemented: which four fields leave signup, the nullable columns, the
+`profile_completed` flag and its backfill, the checkout gate or HP bonus, and the
+admin, analytics, export and birthday-job changes the plan has to carry.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui39.log`) |
+| `messages:check` | pass after reusing registry keys |
+| Component preview at 360 and 390 | drawer, three-tab bar, order tiles, HP chip, milestone path, tour card |
+| Public first load at 390 | slim cookie bar, nothing else on screen |
+
+The signed-in screens could not be captured against the static preview, which has
+no backend and no session; the component preview above used a temporary route
+that was removed before this commit. Anything that needs live data (reward rows,
+order counts, leaderboard entries) still needs a pass on a connected build.

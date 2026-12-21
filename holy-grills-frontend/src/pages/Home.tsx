@@ -34,7 +34,7 @@ import PublicHome from '@/pages/PublicHome';
 
 const HOLY_POINTS_FEATURES = [
   { icon: Flame, title: 'Earn on orders', body: 'Every plate counts.', to: '/menu' },
-  { icon: Trophy, title: 'Leaderboard', body: 'Climb the ranks.', to: '/leaderboard' },
+  { icon: Trophy, title: 'Leaderboard', body: 'Climb the ranks.', to: '/rewards?tab=compete' },
   { icon: Gift, title: 'Redeem rewards', body: 'Free sides, drops.', to: '/rewards' },
   { icon: Zap, title: 'Streak bonus', body: 'Keep showing up.', popup: 'streak' },
 ];
@@ -148,7 +148,7 @@ function CustomerHome() {
           <div className="font-heading font-extrabold text-base text-foreground leading-none tabular-nums"><CountUp value={hpBalance?.active || 0} /></div>
           <div className="text-[10px] text-muted-foreground font-medium leading-tight truncate w-full">Holy Points</div>
         </Link>
-        <Link to="/leaderboard" className="flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5 hover:border-primary/40 active:scale-95 transition">
+        <Link to="/rewards?tab=compete" className="flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5 hover:border-primary/40 active:scale-95 transition">
           <TrendingUp className="w-3.5 h-3.5 text-accent" />
           <div className="font-heading font-extrabold text-base text-foreground leading-none tabular-nums">{myRankValue != null ? <>#{<CountUp value={myRankValue} />}</> : '—'}</div>
           <div className="text-[10px] text-muted-foreground font-medium leading-tight truncate w-full">{myRank?.period_type === 'all_time' ? 'Overall Rank' : 'Monthly Rank'}</div>
