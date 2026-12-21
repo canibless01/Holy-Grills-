@@ -3,20 +3,20 @@ import { ArrowRight, Mail } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { BrandMark, BrandPanel, Card, Chip, CTAStrip, PageHead, Section, Steps, usePhoto } from '@/components/public/PublicUI';
+import { BrandPanel, PageHead, usePhoto } from '@/components/public/PublicUI';
+import FlameMark from '@/components/FlameMark';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 import FOUNDER from '@/config/founder';
 
 const META = metaForPath('/our-founder');
 const TRAIL = trailFor(META.path);
 
-const BUILT = [
+const WORKED_ON = [
   'The first student community, before there was a menu.',
   'Physical food operations around FUTA.',
-  'The product and pricing that survived real orders.',
-  'Online operations, from 25 January 2026.',
-  'Ordering, accounts and the customer platform.',
-  'Holy Points and the participation rules.',
+  'The menu and pricing that survived real orders.',
+  'Online ordering, from January 2026.',
+  'Accounts, Holy Points and the customer platform.',
   'Events, ticketing and check-in.',
   'The ground for a marketplace and more campuses.',
 ];
@@ -24,10 +24,9 @@ const BUILT = [
 /**
  * Our Founder.
  *
- * Role and work only, no credentials, awards or biography that the company has
- * not confirmed. The portrait is expected at `public/photos/founder-portrait.jpg`
- * (see `publicImages.ts`); until it exists the frame shows the brand mark rather
- * than a stock face.
+ * A person, not a list of achievements: who he is, the brand work he does outside
+ * Holy Grills, and the team around him. Only owner-confirmed details appear, and
+ * the portrait slot falls back to the brand flame mark rather than a stock face.
  */
 export default function OurFounder() {
   const [photoFailed] = usePhoto(PUBLIC_IMAGES.founder.src);
@@ -36,16 +35,15 @@ export default function OurFounder() {
     <>
       <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
 
-      <div className="space-y-6">
+      <div className="space-y-7">
         <PageHead
           eyebrow="Our Founder"
           title={FOUNDER.name}
-          lead={`${FOUNDER.role} · Holy Grills LTD`}
+          lead={`${FOUNDER.role}, Holy Grills. Known as ${FOUNDER.nickname}.`}
           trail={TRAIL}
-          actions={<Link to="/contact" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground"><Mail className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" /> Contact the team</Link>}
         />
 
-        <div className="grid gap-3 sm:grid-cols-12">
+        <div className="grid gap-4 sm:grid-cols-12">
           <div className="sm:col-span-4">
             <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-gradient-brand">
               {!photoFailed ? (
@@ -59,7 +57,7 @@ export default function OurFounder() {
               ) : (
                 <BrandPanel>
                   <div className="relative flex h-full w-full flex-col justify-between p-4 text-white">
-                    <BrandMark className="h-9 w-9 opacity-80" />
+                    <FlameMark className="h-9 w-9 opacity-90" />
                     <div>
                       <p className="font-heading text-base font-extrabold leading-tight">{FOUNDER.name}</p>
                       <p className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{FOUNDER.role}</p>
@@ -69,56 +67,78 @@ export default function OurFounder() {
               )}
             </div>
           </div>
+
           <div className="sm:col-span-8">
-            <Chip>The role</Chip>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {FOUNDER.shortName} runs Holy Grills end to end: brand, business development, product and the technology
-              underneath. That means talking to customers, testing the menu, and building the platform the company runs
-              on.
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {FOUNDER.shortName} studies mechanical engineering at FUTA and goes by the nickname{' '}
+              <span className="font-semibold text-foreground">{FOUNDER.nickname}</span>. Outside Holy Grills he is a brand
+              strategist, helping businesses build detailed plans for positioning themselves in the hearts of their
+              prospects. He is also the lead designer at {FOUNDER.brand}, the design brand behind the name.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The approach has been the same since the first grill, learn from real orders, then build the next thing
-              properly.
+              Holy Grills started with a grill outside a hostel and a group of students who wanted better food around
+              campus. {FOUNDER.shortName} founded the company and leads it today, and he is one part of the team that
+              keeps it running: the kitchen, the riders, the people answering messages and the team building the
+              platform.
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Card className="p-3">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Leading</p>
-                <p className="mt-0.5 text-xs font-semibold leading-relaxed text-foreground">Brand, product, operations and the platform.</p>
-              </Card>
-              <Card className="p-3">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Based in</p>
-                <p className="mt-0.5 text-xs font-semibold leading-relaxed text-foreground">Akure, Nigeria. On campus at FUTA.</p>
-              </Card>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link to="/about" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">About the company</Link>
-              <Link to="/our-ecosystem" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">The ecosystem</Link>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              The approach has been the same since the first plate. Cook it properly, listen to what students actually
+              say, then build the next thing well.
+            </p>
+
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 text-xs">
+              <div>
+                <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Studies</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{FOUNDER.discipline}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Brand work</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{FOUNDER.brandRole} at {FOUNDER.brand}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">At Holy Grills</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">{FOUNDER.role}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Based in</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">Akure, Nigeria</dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/contact" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Contact the team
+              </Link>
+              <Link to="/about" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">
+                About the company
+              </Link>
             </div>
           </div>
         </div>
 
-        <Section eyebrow="Building Holy Grills" title="What the work has covered">
-          <Steps steps={BUILT} />
-        </Section>
+        <section aria-labelledby="work-heading">
+          <h2 id="work-heading" className="font-heading text-base font-extrabold text-foreground">What the team has built so far</h2>
+          <ul className="mt-2 divide-y divide-border border-y border-border">
+            {WORKED_ON.map((item) => (
+              <li key={item} className="flex items-start gap-2 py-2 text-xs leading-relaxed text-muted-foreground">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <Section eyebrow="Working with the team" title="Businesses, organisers and campus communities">
-          <Card className="p-4">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Partnerships, catering, events and campus collaboration are handled directly by the team the founder
-              leads. Tell us what you have in mind and we will tell you plainly whether it fits.
-            </p>
-            <Link to="/businesses" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
-              For businesses &amp; partners <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </Card>
-        </Section>
+        <section aria-labelledby="partners-heading" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <h2 id="partners-heading" className="font-heading text-base font-extrabold text-foreground">Working with us</h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Catering, events and campus partnerships are handled by the team. Tell us what you have and we will tell you
+            where it fits.
+          </p>
+          <Link to="/businesses" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary">
+            For businesses and partners <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </section>
 
-        <CTAStrip
-          title="Get in touch."
-          body="Catering, partnerships, sponsorship or a campus collaboration, contact details are in the footer."
-          primary={{ to: '/contact', label: 'Contact Holy Grills' }}
-          secondary={{ to: '/businesses', label: 'For partners' }}
-        />
       </div>
     </>
   );

@@ -57,7 +57,7 @@ export default function PublicFooter() {
           <div className="sm:col-span-4">
             <PublicLogo onDark />
             <p className="mt-3 max-w-[17rem] text-sm font-semibold leading-snug text-white">
-              Food is the entry point. Campus participation is the point.
+              Food is the entry point. Participation is the point.
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-beige/60">Started at FUTA in Akure.</p>
             <div className="mt-3 text-beige-soft">

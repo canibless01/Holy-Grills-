@@ -6,7 +6,7 @@ import {
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { CTAStrip, PageHead } from '@/components/public/PublicUI';
+import { PageHead } from '@/components/public/PublicUI';
 import { liveApi } from '@/lib/liveApi';
 import {
   TIER_DEFAULTS, mergeLiveTiers, tierRangeLabel, type PublicTier,
@@ -26,7 +26,7 @@ const EARN = [
 const SPEND = [
   { icon: Utensils, title: 'Food, sides and rewards', body: 'Redeem inside the platform on rewards and eligible add-ons.' },
   { icon: CalendarDays, title: 'Event tickets', body: 'Use HP at registration on paid events that enable it.', to: '/explore/events' },
-  { icon: Users, title: 'The leaderboard', body: 'Standing is tracked per campus, with Hall of Fame for the top.', to: '/leaderboard' },
+  { icon: Users, title: 'The leaderboard', body: 'See who is showing up most, with a Hall of Fame for the top.', to: '/leaderboard' },
 ];
 
 const LIFECYCLE = [
@@ -73,17 +73,14 @@ export default function HolyPoints() {
     <>
       <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
 
-      <div className="space-y-7">
+      <div className="space-y-8 sm:space-y-7">
         <PageHead
           eyebrow="Holy Points"
           title="Participation has its rewards."
           lead="Holy Points (HP) reward the things you already do around campus: ordering, showing up, keeping a streak, bringing a friend."
           trail={TRAIL}
           actions={
-            <>
-              <Link to="/register" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Start earning</Link>
-              <Link to="/login" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">See your balance</Link>
-            </>
+            <Link to="/register" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Start earning</Link>
           }
         />
 
@@ -92,14 +89,17 @@ export default function HolyPoints() {
           <h2 id="lifecycle-heading" className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
             How a point travels
           </h2>
-          <ol className="-mx-5 mt-2 flex snap-x gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0">
+          <ol className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
             {LIFECYCLE.map((stage, index) => (
-              <li key={stage.title} className="flex shrink-0 snap-start items-center gap-2">
-                <div className="rounded-full border border-border bg-card px-3.5 py-2">
-                  <p className="text-[11px] font-extrabold text-foreground">{stage.title}</p>
-                  <p className="text-[10px] leading-tight text-muted-foreground">{stage.body}</p>
+              <li key={stage.title} className="flex items-center gap-2.5">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-extrabold text-primary">{index + 1}</span>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-foreground">{stage.title}</p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{stage.body}</p>
                 </div>
-                {index < LIFECYCLE.length - 1 && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-border" aria-hidden="true" />}
+                {index < LIFECYCLE.length - 1 && (
+                  <ArrowRight className="ml-auto hidden h-3.5 w-3.5 shrink-0 text-border sm:block" aria-hidden="true" />
+                )}
               </li>
             ))}
           </ol>
@@ -114,11 +114,11 @@ export default function HolyPoints() {
             demotes you. Everyone starts at Ember.
           </p>
 
-          <ol className="-mx-5 mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+          <ol className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {tiers.map((tier, index) => {
               const style = TIER_STYLE[tier.slug] || TIER_STYLE.ember;
               return (
-                <li key={tier.slug} className={`flex w-[82%] shrink-0 snap-start flex-col rounded-2xl border sm:w-auto ${style.ring} bg-gradient-to-b ${style.tint} to-card p-4`}>
+                <li key={tier.slug} className={`flex flex-col rounded-2xl border ${style.ring} bg-gradient-to-b ${style.tint} to-card p-4`}>
                   <div className="flex items-center gap-2">
                     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${style.dot} text-[10px] font-extrabold text-white`}>{index + 1}</span>
                     <h3 className="font-heading text-base font-extrabold text-foreground">{tier.name}</h3>
@@ -138,10 +138,9 @@ export default function HolyPoints() {
               );
             })}
           </ol>
-          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-            The multiplier applies to food HP at checkout. Birthday HP arrives in your birth month. Monthly benefits are
-            issued once a month and are not cumulative across tiers. Your dashboard shows your own tier and the next
-            threshold.
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            Higher tiers earn faster and add a birthday gift. Monthly benefits arrive once a month, and your dashboard
+            shows your own tier and what comes next.
           </p>
         </section>
 
@@ -191,18 +190,10 @@ export default function HolyPoints() {
             <h2 id="transfer-heading" className="font-heading text-base font-extrabold text-foreground">You can send HP to another student</h2>
           </div>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Active HP can move between students on the same campus. Your friend gets it straight away, both sides see the
-            record in their HP history, and you can add a short note to the transfer.
+            You can send Holy Points to another student. It lands straight away, both of you see it in your HP history,
+            and you can add a short note.
           </p>
-          <ul className="mt-3 grid gap-2 text-[11px] text-muted-foreground sm:grid-cols-3">
-            <li className="border-l-2 border-primary/30 pl-2.5">Minimum 10 HP per transfer</li>
-            <li className="border-l-2 border-primary/30 pl-2.5">At least 3 delivered orders before you can send</li>
-            <li className="border-l-2 border-primary/30 pl-2.5">Same campus only, and never to yourself</li>
-          </ul>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-            Transfer is switched on per campus by the programme. When it is on for yours, it appears in your Holy Points
-            screen with your live balance beside it.
-          </p>
+          <p className="mt-2 text-xs text-muted-foreground">Minimum 10 HP, at least three delivered orders, and the same campus.</p>
         </section>
 
         {/* Streaks and monthly benefits, collapsed by default. */}
@@ -234,12 +225,6 @@ export default function HolyPoints() {
           <Link to="/leaderboard" className="font-bold text-primary">Leaderboard</Link>
         </div>
 
-        <CTAStrip
-          title="Start earning."
-          body="Create an account once, then order and show up. The balance follows you."
-          primary={{ to: '/register', label: 'Start earning' }}
-          secondary={{ to: '/login', label: 'Sign in' }}
-        />
       </div>
     </>
   );

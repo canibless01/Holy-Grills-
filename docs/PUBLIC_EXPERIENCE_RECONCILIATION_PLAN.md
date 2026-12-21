@@ -648,3 +648,76 @@ community block became one gradient statement instead of a card.
 | `smoke` | pass |
 | Console errors | none on the public routes; only the documented missing photo files |
 | Screenshots | `docs/evidence/public-ui/round3/` replaced with 16 current captures (13 pages at 1440, home/holy/FAQ at 390) |
+
+---
+
+## 13. Wording and mobile pass
+
+Owner review of round three. Mostly language, restraint and mobile rhythm.
+
+### Placeholders
+
+The logo is no longer used as a translucent watermark. `BrandPanel`, the image
+bands and the CTA watermark use the branded flame illustration, and `FlameMark`
+now hides itself if the asset host cannot answer, so a failed load leaves a clean
+gradient instead of a broken image. The outline flame icon stays banned from
+buttons and labels.
+
+### The homepage
+
+- The static method block is gone. "How it is made" is the storefront slider only;
+  when there is no published content the section is absent, not duplicated.
+- The menu rail is categories only: up to three real categories, no repeated
+  cards, and every card opens the menu page, because a dish card implies that is
+  all the kitchen sells. Until the catalogue answers, the same three cards show
+  Loaded Spag, Protein and Sides with real photography.
+- The campus prompt is a pop-up again: `openGate('continue', 'prompt')` on landing
+  for guests with no campus, exactly the gate the app uses. The static bar and its
+  campus buttons were removed.
+- Hero: the second line of the headline is gradient end to end, the eyebrow pill
+  and "Order as a guest, no account needed" are gone.
+- The closing "Made with more than flame" line above the footer was removed. The
+  belief line now reads "Food is the entry point. Participation is the point."
+- The catering card renders only when a catering section is published, instead of
+  showing a storefront error block.
+
+### Wording
+
+- Clinical and temporary text was cut: "switched on per campus", "configured
+  default", feature-flag explanations, "the only catering number we will put our
+  name to", the "straight answers" block about launch figures, "trades on one
+  campus", "cooked hard", "we will tell you plainly whether it fits".
+- About now says "Holy Grills is on one campus today" and "we will share plans as
+  they happen".
+- Businesses: "Tell us what you have and we will tell you where it fits", and the
+  meta section about what the company will not claim is removed.
+- Food: "Marinated deep. Grilled on open flame. Basted to the end.", four order
+  steps, and the delivery section removed because checkout already states it.
+- Holy Points: one call to action (the header button), no second "See your
+  balance"; the transfer block is two plain sentences plus the three practical
+  limits; the tier footnote is one sentence; questions point at the FAQ.
+- Founder page rewritten: Blessing Oluwasegun, mechanical engineering student at
+  FUTA, brand strategist, goes by Canibless, lead designer at Canibless, founder
+  and part of a team. No end-to-end hero framing, no "team the founder leads".
+  `founder.ts` carries these owner-supplied facts, and the Person JSON-LD now has
+  `alternateName: Canibless`.
+- Duplicate CTAs pointing at the same page were removed from Holy Points and the
+  Founder page.
+
+### Mobile
+
+Holy Points mobile was restructured: the travel rail stacks as three numbered
+rows, the tier ladder stacks as full-width cards instead of a sideways crop, and
+the top of the page has more space. Menu categories now fit three across a phone
+screen with photography. Every page was re-captured at 390px.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass, 25 routes (`/tmp/build-ui19.log`) |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| FAQ answers in pre-rendered HTML | yes, both the Pending answer and the transfer limits appear in `dist/faq/index.html` |
+| Screenshots | `docs/evidence/public-ui/round3/` replaced: 12 pages at 390px plus home, Holy Points, founder, About and News at 1440px |

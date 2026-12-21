@@ -67,7 +67,7 @@ export default function About() {
       <div className="space-y-7">
         <PageHead
           eyebrow="About Holy Grills"
-          title="Food is the entry point. Campus participation is the point."
+          title="Food is the entry point. Participation is the point."
           lead="Holy Grills is a student ecosystem built around campus participation. Food is where it starts."
           trail={TRAIL}
           actions={
@@ -150,10 +150,10 @@ export default function About() {
           </div>
         </Section>
 
-        <Section eyebrow="What is honest today" title="Where the company stands">
+        <Section eyebrow="Where we are today" title="One campus, and a lot of plans">
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Holy Grills trades on one campus, FUTA in Akure. A physical outlet, new campuses and partner businesses
-            are plans, not launches. Each one gets announced when it is real.
+            Holy Grills is on one campus today, FUTA in Akure. A physical outlet, new campuses and partner businesses
+            are plans, and we will share them as they happen.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <span className="font-bold">Next:</span>

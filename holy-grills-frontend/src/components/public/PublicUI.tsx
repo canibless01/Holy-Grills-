@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { MASCOTS } from '@/lib/mascots';
+import FlameMark from '@/components/FlameMark';
 import type { PublicImage } from '@/config/publicImages';
 
 /**
@@ -176,17 +177,6 @@ export function usePhoto(src?: string) {
 }
 
 /** Branded fallback used wherever an approved photo is not in the repo yet. */
-/**
- * BrandMark, the local logo asset, used as a decorative watermark.
- *
- * The app's FlameMark points at a remote mascot PNG; on the public site that is a
- * network dependency and, when the CDN is unreachable, a broken-image box inside
- * a gradient. This is the same idea with a file the build already ships.
- */
-export function BrandMark({ className = '' }: { className?: string }) {
-  return <img src="/brand/logoo.png" alt="" aria-hidden="true" loading="lazy" decoding="async" className={`select-none object-contain ${className}`} />;
-}
-
 export function BrandPanel({ className = '', compact = false, children }: { className?: string; compact?: boolean; children?: ReactNode }) {
   return (
     <div
@@ -195,7 +185,7 @@ export function BrandPanel({ className = '', compact = false, children }: { clas
       aria-hidden="true"
     >
       <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #ffffff 0 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
-      {!children && <BrandMark className={compact ? 'h-10 w-10 opacity-80' : 'h-24 w-24 opacity-70'} />}
+      {!children && <FlameMark className={compact ? 'h-10 w-10 opacity-90' : 'h-28 w-28 opacity-80'} />}
       {children}
     </div>
   );
@@ -296,7 +286,7 @@ export function CTAStrip({ title, body, primary, secondary }: {
 }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-cta p-5 text-white shadow-card sm:p-6">
-      <BrandMark className="absolute -right-3 -top-3 h-24 w-24 opacity-10" />
+      <FlameMark className="absolute -right-3 -top-3 h-24 w-24 opacity-15" />
       <div className="relative">
         <h2 className="font-heading text-lg font-extrabold leading-snug">{title}</h2>
         {body && <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/85">{body}</p>}

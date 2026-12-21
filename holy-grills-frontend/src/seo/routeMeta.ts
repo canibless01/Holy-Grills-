@@ -132,9 +132,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/our-founder': {
     lastModified: '2026-12-21',
-    title: 'Our Founder & CEO',
+    title: 'Blessing Oluwasegun (Canibless)',
     description:
-      'The Founder and CEO of Holy Grills leads the company from its first student community and campus kitchen to a connected campus participation platform.',
+      'Blessing Oluwasegun, known as Canibless, is the founder and CEO of Holy Grills. A mechanical engineering student at FUTA, brand strategist and lead designer at Canibless.',
     path: '/our-founder',
   },
   '/our-ecosystem': {

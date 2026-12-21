@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, MapPin, ShoppingBag, Users, Utensils } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users, Utensils } from 'lucide-react';
 import { PublicHero } from '@/components/public/PublicHero';
 import { BrandPanel, CTAStrip } from '@/components/public/PublicUI';
+import { PUBLIC_IMAGES } from '@/config/publicImages';
 import HeroCarousel from '@/components/HeroCarousel';
 import AutoScrollCarousel from '@/components/AutoScrollCarousel';
 import KitchenStatusBox from '@/components/KitchenStatusBox';
@@ -18,7 +19,6 @@ import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { liveApi } from '@/lib/liveApi';
 import { menuImage } from '@/lib/menuImages';
 import { toast } from '@/components/ui/use-toast';
-import APP_CONFIG from '@/config/app.config';
 
 const HP_TILES = [
   { icon: ShoppingBag, title: 'Earn on orders', body: 'Every plate counts.' },
@@ -29,10 +29,9 @@ const HP_TILES = [
 
 // Shown only until the live catalogue answers, so the rail is never blank.
 const MENU_TEASER = [
-  { name: 'Loaded Spag', note: 'The signature plate', art: 'from-[#E2401A] to-[#6A1F00]', icon: Utensils },
-  { name: 'Grills', note: 'Chicken and skewers', art: 'from-[#F2B84B] to-[#B21F05]', icon: Utensils },
-  { name: 'Sides and fries', note: 'The plate that disappears', art: 'from-[#E2571E] to-[#3B1509]', icon: Utensils },
-  { name: 'Combos', note: 'Built to share', art: 'from-[#A8301A] to-[#160D09]', icon: Users },
+  { name: 'Loaded Spag', note: 'The signature plate', art: 'from-[#E2401A] to-[#6A1F00]', image: PUBLIC_IMAGES.loadedSpag.src },
+  { name: 'Protein', note: 'Grilled and loaded', art: 'from-[#F2B84B] to-[#B21F05]', image: PUBLIC_IMAGES.food.src },
+  { name: 'Sides', note: 'Fries, plantain and more', art: 'from-[#E2571E] to-[#3B1509]', image: PUBLIC_IMAGES.catering.src },
 ];
 
 /**
@@ -52,11 +51,20 @@ const MENU_TEASER = [
  */
 export default function PublicHome() {
   const navigate = useNavigate();
-  const { campusId, campus, campuses = [], selectCampus, openGate, campusesLoading } = useCampus();
+  const { campusId, openGate, campusesLoading } = useCampus();
   const { addToCart } = useHolyGrill();
   const storefront = useStorefrontContent('sections');
   const earlySupporters = useStorefrontContent('early-supporters');
   const banners = useStorefrontContent('banners');
+
+  // Guests get the campus picker as a pop-up, the same gate the app uses, not a
+  // permanent bar in the page. It asks once per visit and only when no campus is
+  // already known.
+  useEffect(() => {
+    if (campusId || campusesLoading) return;
+    const timer = setTimeout(() => openGate('continue', 'prompt'), 700);
+    return () => clearTimeout(timer);
+  }, [campusId, campusesLoading, openGate]);
 
   const [categories, setCategories] = useState<any[]>([]);
   const [items, setItems] = useState<any[]>([]);
@@ -93,6 +101,9 @@ export default function PublicHome() {
     }))
     .filter((review) => review.text);
   const supporters = earlySupporters.data || [];
+  const hasCatering = (storefront.data || []).some(
+    (section: any) => section.section_type === 'catering' && section.is_active !== false,
+  );
 
   // One card per real category, using that category's first dish so the card has
   // both a picture and a destination.
@@ -129,45 +140,6 @@ export default function PublicHome() {
     >
       <PublicHero />
 
-      {/* Campus, then the kitchen. Both come before the menu, as in the app. */}
-      <section aria-labelledby="campus-heading" className="rounded-2xl border border-border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p id="campus-heading" className="text-xs font-extrabold text-foreground">
-              {campusId ? `Ordering from ${campus?.name || 'your campus'}` : 'Where are you ordering from?'}
-            </p>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              {campusId
-                ? 'The menu, kitchen hours and prices follow this campus.'
-                : 'Choose a campus and the menu, kitchen hours and delivery options load around you.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => openGate('continue', 'prompt')}
-            className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[11px] font-bold text-foreground"
-          >
-            {campusId ? 'Change' : 'Choose campus'}
-          </button>
-        </div>
-
-        {!campusId && !campusesLoading && campuses.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {campuses.slice(0, 4).map((option: any) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => selectCampus(option.id)}
-                className="rounded-full bg-primary/10 px-3 py-1.5 text-[11px] font-bold text-primary"
-              >
-                {option.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
       {campusId && <KitchenStatusBox />}
 
       {/* Menu rail: images first, centred, auto scrolling, one card per category. */}
@@ -184,16 +156,19 @@ export default function PublicHome() {
 
         <div className="mx-auto mt-4 max-w-4xl overflow-hidden">
           <div className="[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-          {categoryCards.length > 0 ? (
-            <AutoScrollCarousel speed={26}>
-              {[...categoryCards, ...categoryCards].map((entry: any, index: number) => (
+          <AutoScrollCarousel speed={24}>
+            {(categoryCards.length > 0 ? categoryCards.slice(0, 3) : MENU_TEASER).map((entry: any, index: number) => {
+              const isCategory = Boolean(entry.category);
+              const name = isCategory ? entry.category.name : entry.name;
+              const note = isCategory ? `${entry.count} ${entry.count === 1 ? 'plate' : 'plates'}` : entry.note;
+              return (
                 <Link
-                  key={`${entry.category.id}-${index}`}
-                  to={entry.item ? `/menu/${entry.item.id}` : '/menu'}
-                  className="group flex w-32 flex-shrink-0 snap-center flex-col items-center gap-2 px-1 text-center"
+                  key={`${name}-${index}`}
+                  to="/menu"
+                  className="group flex w-[29%] max-w-[7.5rem] flex-shrink-0 snap-center flex-col items-center gap-2 px-1 text-center"
                 >
-                  <span className="relative block h-28 w-28 overflow-hidden rounded-full border border-border bg-muted">
-                    {entry.item?.image_url ? (
+                  <span className={`relative flex aspect-square w-full max-w-[6.5rem] items-center justify-center overflow-hidden rounded-full ${isCategory && entry.item?.image_url ? 'border border-border bg-muted' : `bg-gradient-to-br ${isCategory ? 'from-[#E2571E] to-[#3B1509]' : entry.art}`}`}>
+                    {isCategory && entry.item?.image_url ? (
                       <img
                         src={menuImage(entry.item.image_url)}
                         alt=""
@@ -201,36 +176,26 @@ export default function PublicHome() {
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
+                    ) : !isCategory && entry.image ? (
+                      <img
+                        src={entry.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
                     ) : (
-                      <BrandPanel compact />
+                      <Utensils className="h-7 w-7 text-white/80" aria-hidden="true" />
                     )}
                   </span>
                   <span className="w-full">
-                    <span className="block truncate text-[11px] font-extrabold text-foreground">{entry.category.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">{entry.item?.name || 'See the menu'}</span>
+                    <span className="block truncate text-[11px] font-extrabold text-foreground">{name}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground">{note}</span>
                   </span>
                 </Link>
-              ))}
-            </AutoScrollCarousel>
-          ) : (
-            <AutoScrollCarousel speed={26}>
-              {[...MENU_TEASER, ...MENU_TEASER].map((teaser, index) => (
-                <Link
-                  key={`${teaser.name}-${index}`}
-                  to="/menu"
-                  className="group flex w-32 flex-shrink-0 snap-center flex-col items-center gap-2 px-1 text-center"
-                >
-                  <span className={`relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${teaser.art}`}>
-                    <teaser.icon className="h-7 w-7 text-white/80" aria-hidden="true" />
-                  </span>
-                  <span className="w-full">
-                    <span className="block truncate text-[11px] font-extrabold text-foreground">{teaser.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">{teaser.note}</span>
-                  </span>
-                </Link>
-              ))}
-            </AutoScrollCarousel>
-          )}
+              );
+            })}
+          </AutoScrollCarousel>
           </div>
         </div>
 
@@ -273,11 +238,7 @@ export default function PublicHome() {
           headline="Made the long way."
           subline="The care behind every plate."
         />
-      ) : (
-        <p className="mx-auto max-w-2xl text-center text-[11px] leading-relaxed text-muted-foreground">
-          Deep marinade, open flame, repeated basting. Nothing boiled first.
-        </p>
-      )}
+      ) : null}
 
       {testimonials.length > 0 ? (
         <section aria-labelledby="reviews-heading">
@@ -289,14 +250,14 @@ export default function PublicHome() {
         </section>
       ) : (
         <p className="mx-auto max-w-xl border-l-2 border-primary/30 pl-4 text-center text-sm italic leading-relaxed text-muted-foreground">
-          &ldquo;Food is where it begins. Participation is the point.&rdquo;
+          &ldquo;Food is the entry point. Participation is the point.&rdquo;
           <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wider not-italic">The Holy Grills belief</span>
         </p>
       )}
 
       {supporters.length > 0 && <EarlySupportersSlider />}
 
-      <CateringCard />
+      {hasCatering && <CateringCard />}
 
       <div className="rounded-3xl bg-gradient-dark p-5 text-white shadow-card">
         <div className="mb-3 flex items-center gap-2.5">
@@ -334,12 +295,11 @@ export default function PublicHome() {
 
       <CTAStrip
         title="Find your plate."
-        body="Order as a guest, start a squad with your people, or sign in to carry your points across every order."
+        body="Start a squad with your people, earn points as you go, or simply find your plate."
         primary={{ to: '/menu', label: 'Explore the Menu' }}
         secondary={{ to: '/events', label: "See What's Happening" }}
       />
 
-      <p className="pb-1 text-center text-[10px] font-extrabold uppercase tracking-[0.18em] text-muted-foreground">{APP_CONFIG.tagline}</p>
     </motion.div>
   );
 }

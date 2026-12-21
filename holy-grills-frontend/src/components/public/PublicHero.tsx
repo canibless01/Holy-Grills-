@@ -1,7 +1,8 @@
 
 import { Link } from 'react-router-dom';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
-import { BrandMark, usePhoto } from '@/components/public/PublicUI';
+import { usePhoto } from '@/components/public/PublicUI';
+import FlameMark from '@/components/FlameMark';
 
 /**
  * PublicHero, the visitor hero, built to the signed-in hero's spec.
@@ -17,8 +18,8 @@ import { BrandMark, usePhoto } from '@/components/public/PublicUI';
  * gradient with the flame mark instead of an empty box.
  */
 export function PublicHero({
-  eyebrow = 'FUTA · Akure',
-  lead = 'Good food, rewards and campus experiences in one place. Order as a guest, no account needed.',
+  eyebrow,
+  lead = 'Good food, rewards and campus experiences in one place.',
 }: {
   eyebrow?: string;
   lead?: string;
@@ -43,18 +44,20 @@ export function PublicHero({
       ) : (
         <div className="absolute inset-0 overflow-hidden bg-gradient-brand" aria-hidden="true">
           <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #ffffff 0 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
-          <BrandMark className="absolute -right-10 top-8 h-64 w-64 opacity-[0.13]" />
+          <FlameMark className="absolute -right-8 top-10 h-56 w-56 opacity-25" />
         </div>
       )}
       <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.6)_36%,rgba(0,0,0,0.16)_72%,transparent_100%)]" aria-hidden="true" />
 
       <div className="absolute inset-0 flex flex-col justify-end px-4 pb-6 pt-10 sm:px-6 sm:pb-8 lg:px-8">
-        <span className="mb-3 inline-flex self-start rounded-full border border-white/25 bg-transparent px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
-          {eyebrow}
-        </span>
+        {eyebrow && (
+          <span className="mb-3 inline-flex self-start rounded-full border border-white/25 bg-transparent px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+            {eyebrow}
+          </span>
+        )}
         <h1 className="max-w-xl font-heading text-3xl font-extrabold leading-[1.05] text-white text-balance sm:text-4xl lg:text-5xl">
-          Campus life is better when you&rsquo;re{' '}
-          <span className="hero-title-gradient">part of it.</span>
+          Campus life is better{' '}
+          <span className="hero-title-gradient">when you&rsquo;re part of it.</span>
         </h1>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">{lead}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">

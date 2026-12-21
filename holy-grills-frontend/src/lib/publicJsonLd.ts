@@ -37,6 +37,7 @@ export const founderJsonLd = (name: string, path = '/our-founder') => ({
   '@type': 'Person',
   '@id': `${APP_CONFIG.domain}${path}#founder`,
   name,
+  alternateName: 'Canibless',
   jobTitle: 'Founder & CEO',
   worksFor: { '@id': businessId() },
   url: `${APP_CONFIG.domain}${path}`,

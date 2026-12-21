@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { ActionLink, Card, Chip, CTAStrip, ImageBand, Notice, PageHead, Section, Steps, Thumb } from '@/components/public/PublicUI';
+import { ActionLink, Card, Chip, CTAStrip, ImageBand, PageHead, Section, Steps, Thumb } from '@/components/public/PublicUI';
 import { useCampus } from '@/lib/campusContext';
 import { liveApi } from '@/lib/liveApi';
 import { formatNaira } from '@/lib/hgUtils';
@@ -17,11 +17,9 @@ const TRAIL = trailFor(META.path);
 
 const ORDER_STEPS = [
   'Open the menu and pick your campus.',
-  'Choose a meal, then any options it comes with.',
-  'Add it to your cart and check the total.',
-  'Tell us where to bring it.',
-  'Pay with wallet or card.',
-  'Track it with the code we send you.',
+  'Choose a meal and any options it comes with.',
+  'Add it to your cart and tell us where to bring it.',
+  'Pay, then track it with the code we send you.',
 ];
 
 /**
@@ -73,8 +71,8 @@ export default function FoodOrdering() {
         />
 
         <ImageBand image={PUBLIC_IMAGES.food} ratio="h-44 sm:h-56">
-          <Chip variant="glass">Cooked over open fire</Chip>
-          <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated deep. Cooked hard. Basted to the end.</p>
+          <Chip variant="glass">Grilled over open flame</Chip>
+          <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated deep. Grilled on open flame. Basted to the end.</p>
         </ImageBand>
 
         <Section
@@ -128,27 +126,17 @@ export default function FoodOrdering() {
           </div>
         </Section>
 
-        <Section eyebrow="How to order" title="Six steps, no account needed">
+        <Section eyebrow="How to order" title="Four steps, no account needed">
           <Steps steps={ORDER_STEPS} />
-          <div className="mt-2.5">
-            <Notice>
-              You can check out as a guest. An account is only needed for order history, Holy Points and rewards.
-            </Notice>
-          </div>
-        </Section>
-
-        <Section eyebrow="Delivery" title="When we deliver, and how far">
-          <Card className="p-4 text-sm leading-relaxed text-muted-foreground">
-            Opening times, delivery areas and fees are set by the kitchen per campus and shown while you order, on the
-            menu, in the cart and at checkout. They can change day to day, so the checkout total is the one that counts.
-          </Card>
+          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+            No account needed to order. An account keeps your order history, Holy Points and rewards.
+          </p>
         </Section>
 
         <CTAStrip
           title="Hungry now?"
           body="The live menu shows what is available today, at the price the kitchen is selling it."
           primary={{ to: '/menu', label: 'Find Your Plate' }}
-          secondary={{ to: '/track-orders', label: 'Track an order' }}
         />
       </div>
     </>
