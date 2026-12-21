@@ -9,14 +9,15 @@ The full list of files, crops and subject direction is in
 
 ## What is in the folder
 
-`hero.jpg`, `hero-mobile.jpg`, `food.jpg`, `loaded-spag.jpg`, `event.jpg`,
-`founder-portrait.jpg` and `news-1..3.jpg` are in place, resized to the crop each
-slot needs.
+Real photography: `hero.jpg`, `food.jpg`, `loaded-spag.jpg`, `event.jpg`,
+`founder-portrait.jpg`, `first-location.jpg`, `category-loaded-spag.jpg`,
+`category-protein.jpg`, `category-sides.jpg` and `news-1..3.jpg`, each resized to
+the crop its slot uses.
 
-Still missing: `catering.jpg` and `marketplace.jpg`. Until they arrive those two
-slots show the branded gradient panel with the flame mark, never a broken image.
+Generated stand-ins, marked as such in the brief and ready to be replaced:
+`catering.jpg` and `marketplace.jpg`.
 
-Add a file with the exact name from the brief, rebuild, and it appears.
+Add or replace a file with the exact name from the brief, rebuild, and it appears.
 
 ## Naming
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { openCmsDestination } from '@/lib/safeNavigation';
 import { motion } from 'framer-motion';
-import { Flame, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import EarlySupportersSlider from '@/components/storefront/EarlySupportersSlider';
 import TestimonialSlider from '@/components/TestimonialSlider';
 import SEO from '@/components/SEO';
@@ -11,6 +11,9 @@ import { useCampus } from '@/lib/campusContext';
 import { getStorefrontSections } from '@/lib/storefrontMockData';
 import APP_CONFIG from '@/config/app.config';
 import { googleReviewUrl } from '@/lib/googleReviews';
+import { ImageBand } from '@/components/public/PublicUI';
+import BrandFlame from '@/components/BrandFlame';
+import { PUBLIC_IMAGES } from '@/config/publicImages';
 
 /** Head data for /our-story, same object the pre-render writes (src/seo/routeMeta.ts). */
 const META = metaForPath('/our-story');
@@ -92,13 +95,21 @@ export default function OurStory() {
       {/* Top of page */}
       <div className="text-center pt-2 max-w-2xl mx-auto">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/5 text-primary text-[11px] font-extrabold uppercase tracking-wider rounded-full">
-          <Flame className="w-3.5 h-3.5" /> Our Story
+          <BrandFlame className="h-3.5 w-3.5" /> Our Story
         </span>
         <h1 className="font-heading font-extrabold text-3xl text-foreground mt-3 leading-tight">It started with one grill.</h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
           {APP_CONFIG.brand.introduction}
         </p>
       </div>
+
+      {/* The first physical location, photographed as it was. */}
+      <motion.div {...fade(0.05)} className="mt-5">
+        <ImageBand image={PUBLIC_IMAGES.firstLocation} ratio="aspect-[4/3] sm:aspect-[16/7]">
+          <p className="font-heading text-base font-extrabold text-white sm:text-lg">Where it started.</p>
+          <p className="mt-0.5 text-xs text-white/80">A table, a grill and a walkway in front of Adeboye.</p>
+        </ImageBand>
+      </motion.div>
 
       {/* Hero image with caption chip */}
       {hero && <motion.div {...fade()} className="relative rounded-3xl overflow-hidden aspect-[16/9] bg-secondary shadow-card mt-5">

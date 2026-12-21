@@ -943,3 +943,71 @@ place.
 | `og:image` | absolute per route, e.g. `https://holygrills.online/og/founder.jpg` |
 | Structured data | `"telephone":"+2347053263931"`, `"streetAddress":"FUTA"` |
 | Screenshots | 14 mobile pages and six desktop pages in `docs/evidence/public-ui/round3/` |
+
+---
+
+## 18. Checkpoint: the first screen is complete
+
+This is a deliberate checkpoint. Tag `checkpoint-public-round4` marks it, so
+anything after this can be undone without touching what is working.
+
+### The category rail
+
+- Three categories, always: Loaded Spag, Protein, Sides. They are static, so the
+  first screen is finished before a campus is picked and before any request
+  answers. No "pick your campus to see today's menu" and no item counts.
+- Each one has its own photograph, cropped square: the pot of Loaded Spag, the
+  chicken on the grill, the crinkle fries.
+- On a phone the rail is a slider: one card takes 88% of the width, the next
+  card's edge hints at the swipe, and it eases to the next category every four
+  seconds. Touch, pointer or keyboard focus pauses the rotation. Three dots below
+  show position and jump directly.
+- On desktop the same three sit still and centred, 160 to 176 pixels.
+- Every card, on every width, opens `/menu`. None of them opens a dish.
+
+### The hero
+
+The new upload is a portrait phone frame (415 × 739). Stretched across a 1440px
+band it would read as texture, which is exactly what the owner saw. So the hero
+now has two honest layouts:
+
+- phone: full bleed, portrait behind the scrim, which is the shape the photo was
+  shot in;
+- tablet and desktop: words on the brand gradient at the left, the photograph in
+  its own 4:5 card at the right, capped at 420px, so it renders at roughly twice
+  its display size and stays sharp.
+
+`hero.jpg` was rebuilt from the upload at 830 × 1037, which is what the card
+needs, and the old `hero-mobile.jpg` was retired because one frame now serves
+both.
+
+### Our Story
+
+The night photograph of the first setup, table on the walkway, is now a band on
+Our Story captioned "Where it started." with "A table, a grill and a walkway in
+front of Adeboye." The outline flame icon in that page's eyebrow is replaced with
+the brand glyph.
+
+### The two missing photographs
+
+There is no honest photograph of a catered crowd or of a campus vendor, so those
+two were generated as simple documentary-style frames: trays of grilled chicken
+and spaghetti with students queueing for the Businesses band, and a student-run
+stall with snacks and drinks for the Marketplace band. They are stand-ins, not
+documentary evidence, they carry no brand marks, and they are listed as generated
+in the photo brief. Real photographs replace them by name, no code change.
+
+### Smaller cleanups
+
+- Businesses: the closing strip repeated the catering link directly above it, so
+  it is gone and the page ends on the three ways plus catering.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui31.log`) |
+| `smoke` | pass |
+| Screenshots | 15 mobile pages and six desktop pages under `docs/evidence/public-ui/round3/` |
+| Checkpoint | tag `checkpoint-public-round4` |

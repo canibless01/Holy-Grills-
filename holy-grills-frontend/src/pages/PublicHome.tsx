@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users } from 'lucide-react';
 import { PublicHero } from '@/components/public/PublicHero';
-import { BrandPanel, CTAStrip } from '@/components/public/PublicUI';
-import BrandFlame from '@/components/BrandFlame';
+import { BrandPanel, CTAStrip, Thumb } from '@/components/public/PublicUI';
 import HeroCarousel from '@/components/HeroCarousel';
 import KitchenStatusBox from '@/components/KitchenStatusBox';
 import SquadOrderEducation from '@/components/SquadOrderEducation';
@@ -16,8 +15,8 @@ import { useCampus } from '@/lib/campusContext';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { liveApi } from '@/lib/liveApi';
-import { menuImage } from '@/lib/menuImages';
 import { toast } from '@/components/ui/use-toast';
+import { PUBLIC_IMAGES } from '@/config/publicImages';
 
 const HP_TILES = [
   { icon: ShoppingBag, title: 'Earn on orders', body: 'Every plate counts.' },
@@ -26,12 +25,85 @@ const HP_TILES = [
   { icon: Users, title: 'Climb tiers', body: 'Ember to Holy.' },
 ];
 
-// Shown only until the live catalogue answers, so the rail is never blank.
-const MENU_TEASER = [
-  { name: 'Loaded Spag', note: 'The signature plate', art: 'from-[#E2401A] to-[#6A1F00]' },
-  { name: 'Protein', note: 'Grilled and loaded', art: 'from-[#F2B84B] to-[#B21F05]' },
-  { name: 'Sides', note: 'Fries, plantain and more', art: 'from-[#E2571E] to-[#3B1509]' },
+/**
+ * The three ways into the menu. Static on purpose: the guest should see a
+ * finished first screen before any campus is picked or any request answers.
+ * These are categories, never dishes, and every one opens the menu page.
+ */
+const CATEGORY_CARDS = [
+  { name: 'Loaded Spag', note: 'The signature plate', image: PUBLIC_IMAGES.categoryLoadedSpag },
+  { name: 'Protein', note: 'Grilled on open flame', image: PUBLIC_IMAGES.categoryProtein },
+  { name: 'Sides', note: 'Fries, plantain and more', image: PUBLIC_IMAGES.categorySides },
 ];
+
+/**
+ * CategoryRail: one large card at a time on a phone, easing to the next every
+ * few seconds so the rail feels alive, and a still, centred row of three on
+ * desktop. Touch or pointer contact pauses the rotation.
+ */
+function CategoryRail() {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const trackRef = useRef<HTMLUListElement | null>(null);
+
+  useEffect(() => {
+    if (paused || typeof window === 'undefined') return;
+    if (window.matchMedia('(min-width: 640px)').matches) return;
+    const id = window.setInterval(() => setActive((i) => (i + 1) % CATEGORY_CARDS.length), 4000);
+    return () => window.clearInterval(id);
+  }, [paused]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof window === 'undefined') return;
+    if (window.matchMedia('(min-width: 640px)').matches) return;
+    const card = track.children[active] as HTMLElement | undefined;
+    if (!card) return;
+    track.scrollTo({ left: card.offsetLeft - (track.clientWidth - card.clientWidth) / 2, behavior: 'smooth' });
+  }, [active]);
+
+  return (
+    <div className="mt-4 sm:mt-6">
+      <ul
+        ref={trackRef}
+        aria-label="Menu categories"
+        className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-[6%] pb-1 scrollbar-hide sm:justify-center sm:gap-10 sm:overflow-visible sm:px-0"
+        onTouchStart={() => setPaused(true)}
+        onMouseEnter={() => setPaused(true)}
+        onFocusCapture={() => setPaused(true)}
+      >
+        {CATEGORY_CARDS.map((card) => (
+          <li key={card.name} className="w-[88%] max-w-[22rem] shrink-0 snap-center sm:w-40 sm:max-w-none lg:w-44">
+            <Link to="/menu" className="group flex flex-col items-center gap-2.5 text-center">
+              <Thumb
+                src={card.image.src}
+                alt={card.image.alt}
+                className="aspect-square w-full rounded-full border border-border shadow-card"
+              />
+              <span className="w-full">
+                <span className="block text-base font-extrabold text-foreground">{card.name}</span>
+                <span className="block text-xs text-muted-foreground">{card.note}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 flex justify-center gap-1.5 sm:hidden">
+        {CATEGORY_CARDS.map((card, index) => (
+          <button
+            key={card.name}
+            type="button"
+            aria-label={`Show ${card.name}`}
+            aria-pressed={index === active}
+            onClick={() => { setPaused(true); setActive(index); }}
+            className={`h-1.5 rounded-full transition-all ${index === active ? 'w-5 bg-primary' : 'w-1.5 bg-border'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * PublicHome: the guest homepage.
@@ -65,28 +137,9 @@ export default function PublicHome() {
     return () => clearTimeout(timer);
   }, [campusId, campusesLoading, openGate]);
 
-  const [categories, setCategories] = useState<any[]>([]);
-  const [items, setItems] = useState<any[]>([]);
-  const [menuState, setMenuState] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [email, setEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
-
-  useEffect(() => {
-    if (!campusId) { setCategories([]); setItems([]); setMenuState('idle'); return; }
-    let live = true;
-    setMenuState('loading');
-    Promise.all([
-      liveApi.menu.getCategories({ campus_id: campusId }).catch(() => []),
-      liveApi.menu.getItems({ campus_id: campusId, available_only: 'true' }).catch(() => ({ items: [] })),
-    ]).then(([categoryList, itemResult]) => {
-      if (!live) return;
-      setCategories(Array.isArray(categoryList) ? categoryList : categoryList?.categories || []);
-      setItems(itemResult?.items || []);
-      setMenuState('ready');
-    });
-    return () => { live = false; };
-  }, [campusId]);
 
   const howSlides = (storefront.data || []).filter(
     (section: any) => section.section_type === 'how_its_made' && section.is_active !== false,
@@ -103,18 +156,6 @@ export default function PublicHome() {
   const hasCatering = (storefront.data || []).some(
     (section: any) => section.section_type === 'catering' && section.is_active !== false,
   );
-
-  // One card per real category, using that category's first dish so the card has
-  // both a picture and a destination.
-  const categoryCards = categories
-    .map((category: any) => {
-      const inCategory = items.filter((item: any) =>
-        item.category_id === category.id || item.menu_categories?.id === category.id);
-      const withPhoto = inCategory.find((item: any) => item.image_url) || inCategory[0];
-      return { category, item: withPhoto, count: inCategory.length };
-    })
-    .filter((entry: any) => entry.count > 0)
-    .slice(0, 6);
 
   const handleNewsletter = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -141,50 +182,19 @@ export default function PublicHome() {
 
       {campusId && <KitchenStatusBox />}
 
-      {/* Menu rail: images first, centred, auto scrolling, one card per category. */}
+      {/* Menu rail: three static categories with their own photos, rotating on a phone. */}
       <section aria-labelledby="menu-heading">
         <div className="mx-auto max-w-2xl text-center">
           <span className="hg-eyebrow">Today&rsquo;s plates</span>
           <h2 id="menu-heading" className="font-heading text-lg font-extrabold text-foreground">
-            {menuState === 'ready' && categoryCards.length ? 'What is coming off the grill' : 'Made for sharing'}
+            Made for sharing
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {campusId ? 'Tap a plate to open it.' : 'Pick your campus to see today\'s menu.'}
+            Pick a category to see the whole menu.
           </p>
         </div>
 
-        <div className="mt-4 sm:mt-6">
-          <ul className="flex items-start justify-center gap-2 sm:gap-8">
-            {(categoryCards.length > 0 ? categoryCards.slice(0, 3) : MENU_TEASER).map((entry: any, index: number) => {
-              const isCategory = Boolean(entry.category);
-              const name = isCategory ? entry.category.name : entry.name;
-              const note = isCategory ? `${entry.count} ${entry.count === 1 ? 'plate' : 'plates'}` : entry.note;
-              return (
-                <li key={`${name}-${index}`} className="w-[29%] max-w-[7rem] sm:w-36 sm:max-w-none lg:w-44">
-                  <Link to="/menu" className="group flex flex-col items-center gap-2 text-center">
-                    <span className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-full shadow-card ${isCategory && entry.item?.image_url ? 'border border-border bg-muted' : `bg-gradient-to-br ${isCategory ? 'from-[#E2571E] to-[#3B1509]' : entry.art}`}`}>
-                      {isCategory && entry.item?.image_url ? (
-                        <img
-                          src={menuImage(entry.item.image_url)}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <BrandFlame className="h-8 w-8 text-white/90 sm:h-10 sm:w-10" />
-                      )}
-                    </span>
-                    <span className="w-full">
-                      <span className="block truncate text-[11px] font-extrabold text-foreground sm:text-sm">{name}</span>
-                      <span className="block truncate text-[10px] text-muted-foreground sm:text-xs">{note}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <CategoryRail />
 
         <div className="mt-3 flex justify-center">
           <Link to="/menu" className="inline-flex items-center gap-1 text-xs font-bold text-primary">

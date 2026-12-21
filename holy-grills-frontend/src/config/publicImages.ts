@@ -14,8 +14,7 @@ export type PublicImage = { src: string; mobile?: string; alt: string };
 export const PUBLIC_IMAGES = {
   hero: {
     src: '/photos/hero.jpg',
-    mobile: '/photos/hero-mobile.jpg',
-    alt: 'Grilled chicken wings from Holy Grills',
+    alt: 'Chicken grilling over open flame at Holy Grills',
   },
   food: { src: '/photos/food.jpg', alt: 'Chicken turning on the grill over coals' },
   loadedSpag: { src: '/photos/loaded-spag.jpg', alt: 'A pot of Holy Grills Loaded Spag with peppers and beef' },
@@ -23,6 +22,13 @@ export const PUBLIC_IMAGES = {
   catering: { src: '/photos/catering.jpg', alt: 'A catered Holy Grills spread for a crowd' },
   marketplace: { src: '/photos/marketplace.jpg', alt: 'A campus business serving students' },
   founder: { src: '/photos/founder-portrait.jpg', alt: 'Blessing Oluwasegun, founder and CEO of Holy Grills' },
+  firstLocation: {
+    src: '/photos/first-location.jpg',
+    alt: 'The first Holy Grills setup, a grill and table on a campus walkway at night',
+  },
+  categoryLoadedSpag: { src: '/photos/category-loaded-spag.jpg', alt: 'A pot of Holy Grills Loaded Spag' },
+  categoryProtein: { src: '/photos/category-protein.jpg', alt: 'Grilled chicken on the Holy Grills grill' },
+  categorySides: { src: '/photos/category-sides.jpg', alt: 'A portion of Holy Grills crinkle fries' },
   news: [
     { src: '/photos/news-1.jpg', alt: 'Holy Grills fries in paper wraps' },
     { src: '/photos/news-2.jpg', alt: 'The Holy Grills grill set up at night' },

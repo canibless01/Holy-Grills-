@@ -3,7 +3,7 @@ import { ArrowRight, Building2, CalendarDays, Handshake, Utensils } from 'lucide
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { Card, Chip, CTAStrip, ImageBand, PageHead, Section } from '@/components/public/PublicUI';
+import { Card, Chip, ImageBand, PageHead, Section } from '@/components/public/PublicUI';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 
 const META = metaForPath('/businesses');
@@ -97,12 +97,6 @@ export default function Businesses() {
           </Card>
         </Section>
 
-        <CTAStrip
-          title="Feeding a crowd?"
-          body="Tell us the date, the headcount and the setting. We will tell you what we can do."
-          primary={{ to: '/contact?topic=catering', label: 'Plan a catering job' }}
-          secondary={{ to: '/our-founder', label: 'Meet the founder' }}
-        />
       </div>
     </>
   );
