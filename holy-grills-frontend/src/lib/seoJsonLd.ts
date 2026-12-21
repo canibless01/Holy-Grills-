@@ -49,7 +49,9 @@ export const restaurantJsonLd = () => {
     url: APP_CONFIG.domain,
     description: b.description || APP_CONFIG.seo.defaultDescription,
     hasMenu: `${APP_CONFIG.domain}/menu`,
-    ...(b.profileUrl ? { sameAs: [b.profileUrl] } : {}),
+    ...((b.profileUrl || b.mapUrl)
+      ? { sameAs: [b.profileUrl, b.mapUrl].filter(Boolean) }
+      : {}),
     ...(b.mapUrl ? { hasMap: b.mapUrl } : {}),
     ...(logo ? { logo } : {}),
     ...(image ? { image } : {}),

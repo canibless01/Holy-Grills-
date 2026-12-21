@@ -81,8 +81,10 @@ export default function OurFounder() {
               suya and the premium grilled meal brands: to be the affordable grilled meal brand for students.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              It did not stay a grill for long. Students kept coming back for more than the food, so the brand grew into
-              a community: points, streaks, squads, events, and a place to belong on campus.
+              Before the first plate, the idea was turned over again and again. From those early conversations they
+              carved a different path for the brand: not just a grill, but a communal place for students. The way they
+              relate to customers, the way they speak to people and welcome them, all of that shaped the community feel
+              from the onset.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               He did not start alone. Two friends, Blessing and Michael, began it with him, and the three of them ran

@@ -834,3 +834,46 @@ Two sentences changed exactly as the owner asked.
 
 Photography is still the open item. `docs/PUBLIC_IMAGE_BRIEF.md` lists the files;
 uploading them into `holy-grills-frontend/public/photos/` is the whole handover.
+
+---
+
+## 16. Community from the onset, and the Google entity
+
+### Founder wording
+
+The paragraph about the brand's direction now says what the owner meant:
+
+> Before the first plate, the idea was turned over again and again. From those early
+> conversations they carved a different path for the brand: not just a grill, but a
+> communal place for students. The way they relate to customers, the way they speak
+> to people and welcome them, all of that shaped the community feel from the onset.
+
+This replaces the line about students coming back for more than food, which had
+described the outcome rather than the intention.
+
+### Google Business Profile linkage
+
+What the site already does, on every public page:
+
+| Signal | Where |
+| --- | --- |
+| One `Restaurant` entity, `@id` `https://holygrills.online/#business` | injected by `useSEO`, pre-rendered into every page |
+| `sameAs` with the Google profile **and** the Maps listing | `src/lib/seoJsonLd.ts`, from `APP_CONFIG.seo.business` |
+| `hasMap` pointing at the Maps listing | same block |
+| `name`, `url`, `logo`, `image`, `slogan`, `description`, `servesCuisine`, `priceRange`, `areaServed`, `address` | same block |
+| `WebSite` block whose publisher is that same `@id` | `websiteJsonLd()` |
+| Canonical host, `www` normalised to `holygrills.online` | `canonicalOrigin.ts`, pre-render |
+| `sitemap.xml` with the 24 pre-rendered routes, `robots.txt` allowing them | build output |
+| Visible "Find us on Google" link | public footer, every page |
+| "Holy Grills on Google" link | Our Story page |
+
+A business profile page belongs to Google and cannot be indexed or edited by the
+site. What can be done from this side is exactly what is above: declare the same
+entity, publish the same facts, and link to the profile while the profile links
+back. That is the pair of links that lets Google reconcile the two.
+
+Two fields are still empty in `APP_CONFIG.seo.business` and they are the ones that
+matter most for local matching: `telephone` and `address.streetAddress`. They are
+left blank because publishing a number or a street the owner has not confirmed
+would be inventing a fact. The moment the owner confirms the number and the
+address shown on the Google profile, they go in and the match gets stronger.

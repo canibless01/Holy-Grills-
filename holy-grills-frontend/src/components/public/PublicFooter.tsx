@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ChevronDown, Mail, MessageCircle, Phone } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Mail, MessageCircle, Phone } from 'lucide-react';
 import SocialLinks from '@/components/SocialLinks';
 import { useContactDetails } from '@/lib/useContactDetails';
 import { PUBLIC_FOOTER_COLUMNS } from '@/config/publicNav';
+import APP_CONFIG from '@/config/app.config';
 import { PublicLogo } from '@/components/public/PublicUI';
 
 type FooterLink = { to?: string; label: string; href?: string; icon?: 'whatsapp' | 'email' | 'phone' };
@@ -60,6 +61,16 @@ export default function PublicFooter() {
               Food is the entry point. Participation is the point.
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-beige/60">Started at FUTA in Akure.</p>
+            {APP_CONFIG.seo.business.profileUrl && (
+              <a
+                href={APP_CONFIG.seo.business.profileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-beige-soft transition-colors hover:text-[#F2B84B]"
+              >
+                Find us on Google <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
             <div className="mt-3 text-beige-soft">
               <SocialLinks links={contact.socialLinks} />
             </div>
