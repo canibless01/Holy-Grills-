@@ -731,7 +731,7 @@ screen with photography. Every page was re-captured at 390px.
 The static block is gone for good. What remains, when the kitchen has not published
 its slider yet, is one sentence and a link:
 
-> Grilled on open flame, basted to the end. How it is made
+> Marinated, grilled on open flame, basted to the end. How it is made
 
 It is a single line with no heading and no card, so a crawler still finds the
 method, and a visitor is not shown a section that repeats the real one. When the
@@ -768,14 +768,16 @@ exists once.
 The page now opens with who he is, then the beginning:
 
 - The idea came on his bed: roadside suya and grills everywhere, none of them
-  promising a plate you could trust, so the plan was a premium grilled meal on the
-  same open flame, handled properly and priced for students.
+  promising a plate you could trust. The plan was to bridge the gap between
+  roadside suya and the premium grilled meal brands, and to be the affordable
+  grilled meal brand for students.
 - It did not stay a grill: students came back for more than food, and the brand
   grew into points, streaks, squads and events.
-- He did not start alone. Two friends began it with him and the three of them ran
-  the first location in front of Adeboye together. Over time they got busy with
-  their own lives and he carries it today. They were there at the beginning, and
-  that stays part of the story. Nothing frames them as having let anyone down.
+- He did not start alone. Two friends, Blessing and Michael, began it with him and
+  the three of them ran the first location in front of Adeboye together. Over time
+  they got busy with their own lives and he carries it today. They were there at
+  the beginning, and that stays part of the story. Nothing frames them as having
+  let anyone down.
 - Today he is one part of a team.
 
 ### Photos
@@ -811,3 +813,24 @@ with a caret, and the links appear only when the group is opened.
 | `smoke` | pass |
 | Pre-rendered HTML | no `<img>` for a missing photo; method line present; `holygrills.online` on About; Adeboye on the founder page |
 | Screenshots | `docs/evidence/public-ui/round3/`: 15 pages at 390px plus six at 1440px |
+
+---
+
+## 15. Owner wording pass
+
+Two sentences changed exactly as the owner asked.
+
+- The method line on the homepage now reads: **"Marinated, grilled on open flame,
+  basted to the end."** It stays a single line with the link to the Food page, so it
+  is crawlable and does not repeat the kitchen slider.
+- The founder page keeps the Canibless context (nickname, brand strategist, lead
+  designer at Canibless) and now names the beginning properly: the plan was to
+  bridge the gap between roadside suya and the premium grilled meal brands, to be
+  the affordable grilled meal brand for students.
+- The two friends are named: Blessing and Michael. The page says the three of them
+  ran the first location in front of Adeboye together, that they later got busy
+  with their own lives, and that being there at the beginning remains part of the
+  story. No blame, no hint that anyone left the brand in a bad way.
+
+Photography is still the open item. `docs/PUBLIC_IMAGE_BRIEF.md` lists the files;
+uploading them into `holy-grills-frontend/public/photos/` is the whole handover.

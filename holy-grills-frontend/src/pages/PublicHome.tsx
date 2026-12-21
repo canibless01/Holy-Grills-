@@ -229,7 +229,7 @@ export default function PublicHome() {
         /* One line, so the method is still readable to a crawler before the kitchen
            publishes its slider. No heading, no card, no repeat of the real section. */
         <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          Grilled on open flame, basted to the end.{' '}
+          Marinated, grilled on open flame, basted to the end.{' '}
           <Link to="/food" className="font-bold text-primary">
             How it is made
           </Link>

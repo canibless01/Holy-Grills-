@@ -77,17 +77,17 @@ export default function OurFounder() {
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Holy Grills began as an idea on his bed. Around campus, roadside suya and roadside grills were everywhere,
-              but nobody could promise a plate you would fully trust. The plan was a premium grilled meal cooked on the
-              same open flame, handled properly, priced for students.
+              but nobody could promise a plate you would fully trust. The plan was to bridge the gap between roadside
+              suya and the premium grilled meal brands: to be the affordable grilled meal brand for students.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               It did not stay a grill for long. Students kept coming back for more than the food, so the brand grew into
               a community: points, streaks, squads, events, and a place to belong on campus.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              He did not start alone. Two friends began it with him, and the three of them ran the first location in
-              front of Adeboye together. Over time they got busy with their own lives, and {FOUNDER.shortName} carries it
-              today. They were there at the beginning, and that remains part of the story.
+              He did not start alone. Two friends, Blessing and Michael, began it with him, and the three of them ran
+              the first location in front of Adeboye together. Over time they got busy with their own lives, and he
+              carries it today. They were there at the beginning, and that remains part of the story.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Today he is one part of a team: the kitchen, the riders, the people answering messages and the team
