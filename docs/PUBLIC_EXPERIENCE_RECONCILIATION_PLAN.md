@@ -1040,3 +1040,59 @@ look is recoverable if this needs to go back.
 | `tsc --noEmit` | clean |
 | `npm run build` | pass (`/tmp/build-ui32.log`) |
 | Screenshots | home at 390 and 1440 replaced in `docs/evidence/public-ui/round3/` |
+
+---
+
+## 20. Rotation that keeps its place, and two ways in
+
+Three corrections from the owner, all of them about a control doing what it
+looks like it does.
+
+### The category rail rotates again
+
+It was meant to advance every four seconds. On a desktop it never did: the
+effect returned early on wide screens, so the rail was static exactly where the
+owner was looking. And on a phone a single touch stopped it for good.
+
+- It now advances on every width. On a phone that scrolls the track. On a wide
+  screen, where all three cards already fit, it moves the spotlight and the dots.
+- A touch, a swipe or a wheel press holds it for seven seconds and then the
+  rotation picks up where it left off. It is not switched off for the visit.
+- The dots read the track, not the other way round. Scrolling the rail moves the
+  dots to whichever card is nearest the middle, so a swipe and the control below
+  can no longer disagree.
+- The dots are visible at every width. They used to be phone-only, which left the
+  desktop rotation with nothing to show for itself.
+
+### The hero picks a photograph per width
+
+The wide crop is beautiful on a desktop and unreadable on a phone, where the
+frame is tall and narrow. Phones now get the wings on the printed wrap, in a 4:5
+crop from the original upload; everything from 640px up keeps the close-up.
+
+The layout is still one full-bleed frame, the same scrim, the same headline
+position. Only the file changes, which is why the page reads as one design on
+both. `hero-mobile.jpg` is 1000 × 1250 at 80% quality, about 300 KB, so the
+phone is not paying for the desktop file.
+
+### Signing in is visible without opening the menu
+
+The header carried Sign In from 640px up only, so a phone had to open the
+navigation sheet to find it, and nothing anywhere said an account could be
+created.
+
+- The header shows **Sign in** at every width, beside the cart.
+- **Create account** sits next to it from 768px up, and both appear in the mobile
+  sheet, where Create account is the filled button.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui34.log`) |
+| `npm run smoke` | PASS, 51 route families, 25 pre-rendered |
+| Rotation, 390px | scroll 0 → 274 → 549 with the active dot 0 → 1 → 2 |
+| Rotation, 1440px | active dot 0 → 1 → 2 with the track static, as designed |
+| Swipe sync, 390px | jumping the track to the third card sets dot 3; the first dot returns scroll to 0 |
+| Hero per width | `/photos/hero-mobile.jpg` at 390, `/photos/hero.jpg` at 1440 |

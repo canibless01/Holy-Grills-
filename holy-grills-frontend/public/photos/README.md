@@ -9,7 +9,7 @@ The full list of files, crops and subject direction is in
 
 ## What is in the folder
 
-Real photography: `hero.jpg`, `food.jpg`, `loaded-spag.jpg`, `event.jpg`,
+Real photography: `hero.jpg`, `hero-mobile.jpg`, `food.jpg`, `loaded-spag.jpg`, `event.jpg`,
 `founder-portrait.jpg`, `first-location.jpg`, `category-loaded-spag.jpg`,
 `category-protein.jpg`, `category-sides.jpg` and `news-1..3.jpg`, each resized to
 the crop its slot uses.

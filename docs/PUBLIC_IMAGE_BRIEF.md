@@ -20,7 +20,8 @@ Stand-ins, clearly labelled:
 | --- | --- |
 | `catering.jpg` | **Generated stand-in.** A documentary-style frame of trays and students queueing, made because no real catering photograph exists. Replace with a real job when one is photographed. |
 | `marketplace.jpg` | **Generated stand-in.** A campus stall with a student vendor. Replace with a real business when one is photographed. |
-| `hero.jpg` | **In place.** One full-bleed frame at every width. |
+| `hero.jpg` | **In place.** Wide frame for tablet and desktop. |
+| `hero-mobile.jpg` | **In place.** Tall frame for phones, from the same grill session. |
 
 Awaiting real photography, in priority order: a catered spread, a campus vendor,
 Loaded Spag plated as a customer receives it, and a group of students eating
@@ -41,7 +42,8 @@ no faces you do not have permission to publish.
 
 | File | Where it appears | Crop | What it should show |
 | --- | --- | --- | --- |
-| `hero.jpg` | Homepage hero, full bleed on every width | 1800 × 1013 (16:9) or wider | **In place.** Grilled chicken, close up. A landscape frame is preferred here because the same crop is used on phone and desktop; portrait uploads are cropped from the middle. |
+| `hero.jpg` | Homepage hero, tablet and desktop (640px and up) | 1800 × 1013 (16:9) or wider | **In place.** Grilled chicken, close up. |
+| `hero-mobile.jpg` | Homepage hero, phones (below 640px) | 1000 × 1250 (4:5) | **In place.** Grilled wings on the printed wrap. The phone frame is tall, so it takes a tall crop; the wide screen keeps the wide one. |
 
 | `food.jpg` | Food page band, About page band | 2000 × 1125 (16:9) | The kitchen mid service: flame, hands, the grill loaded. Motion and heat are good. This is the band that says "real kitchen, real fire". |
 | `loaded-spag.jpg` | Food page, signature plate block | 1600 × 1200 (4:3) | Loaded Spag as a customer receives it, on the brand's own plate or pack, with the sausage, egg and pepper visible. Not a stock pasta photo. |

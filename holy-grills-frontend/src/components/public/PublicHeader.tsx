@@ -146,8 +146,17 @@ export default function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <Link to="/login" className="hidden items-center gap-1.5 rounded-full border border-border px-3 py-2 text-[13px] font-bold text-foreground transition-colors hover:border-primary/40 sm:inline-flex">
-            <LogIn className="h-3.5 w-3.5" aria-hidden="true" /> Sign In
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-2 text-xs font-bold text-foreground transition-colors hover:border-primary/40 sm:px-3 sm:text-[13px]"
+          >
+            <LogIn className="h-3.5 w-3.5" aria-hidden="true" /> Sign in
+          </Link>
+          <Link
+            to="/register"
+            className="hidden items-center rounded-full px-2 py-2 text-xs font-bold text-primary hover:underline md:inline-flex md:text-[13px]"
+          >
+            Create account
           </Link>
           <Link
             to="/cart"
@@ -195,7 +204,8 @@ export default function PublicHeader() {
                   <Link to="/menu" className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-gradient-cta py-3 text-sm font-bold text-white shadow-glow">
                     <Utensils className="h-4 w-4" aria-hidden="true" /> Explore the Menu
                   </Link>
-                  <Link to="/login" className="rounded-full border border-border py-2.5 text-center text-sm font-bold text-foreground">Sign In</Link>
+                  <Link to="/login" className="rounded-full border border-border py-2.5 text-center text-sm font-bold text-foreground">Sign in</Link>
+                  <Link to="/register" className="rounded-full bg-gradient-cta py-2.5 text-center text-sm font-bold text-white shadow-glow">Create account</Link>
                   <Link to="/cart" className="flex items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-bold text-foreground">
                     Cart <span className="text-xs text-muted-foreground tabular-nums">{cartCount}</span>
                   </Link>

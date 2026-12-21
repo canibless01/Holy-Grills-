@@ -6,10 +6,10 @@ import BrandFlame from '@/components/BrandFlame';
 /**
  * PublicHero, the visitor hero.
  *
- * One photograph, one full-bleed frame, on every width. The phone and the
- * desktop see the same picture at the same crop, so the site opens the same way
- * wherever it is looked at. The scrim at the bottom is what keeps the white
- * headline readable, not a separate layout.
+ * One full-bleed frame on every width, with a photograph chosen for the shape of
+ * the screen: the tall crop on a phone, the wide one on anything larger. The
+ * layout is identical in both cases. Only the file changes. The scrim at the
+ * bottom is what keeps the white headline readable, not a second layout.
  *
  * If the photograph is not in the repo yet, the frame renders the brand gradient
  * with the flame mark instead of an empty box.
@@ -21,14 +21,17 @@ export function PublicHero({ lead }: { lead?: string }) {
   return (
     <div className="relative -mx-4 -mt-6 h-[64vh] min-h-[380px] overflow-hidden bg-foreground sm:-mx-6 sm:h-[72vh] lg:-mx-8">
       {!failed ? (
-        <img
-          src={image.src}
-          alt={image.alt}
-          fetchPriority="high"
-          decoding="async"
-          onError={() => setFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        <picture>
+          {image.mobile ? <source media="(max-width: 639px)" srcSet={image.mobile} /> : null}
+          <img
+            src={image.src}
+            alt={image.alt}
+            fetchPriority="high"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </picture>
       ) : (
         <div className="absolute inset-0 overflow-hidden bg-gradient-brand" aria-hidden="true">
           <div

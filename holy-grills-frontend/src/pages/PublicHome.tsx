@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users } from 'lucide-react';
 import { PublicHero } from '@/components/public/PublicHero';
-import { BrandPanel, CTAStrip, Thumb } from '@/components/public/PublicUI';
+import { CTAStrip, Thumb } from '@/components/public/PublicUI';
 import HeroCarousel from '@/components/HeroCarousel';
 import KitchenStatusBox from '@/components/KitchenStatusBox';
 import SquadOrderEducation from '@/components/SquadOrderEducation';
@@ -45,40 +45,81 @@ function CategoryRail() {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const trackRef = useRef<HTMLUListElement | null>(null);
+  const programmatic = useRef(false);
+  const resumeTimer = useRef<number | null>(null);
 
+  /** Hold the rotation for a moment after a real interaction, then carry on. */
+  const pauseBriefly = () => {
+    setPaused(true);
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => setPaused(false), 7000);
+  };
+
+  useEffect(() => () => {
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+  }, []);
+
+  // Advance on every width. On a phone that scrolls the track; on desktop, where
+  // all three fit, it moves the spotlight and the dots instead.
   useEffect(() => {
-    if (paused || typeof window === 'undefined') return;
-    if (window.matchMedia('(min-width: 640px)').matches) return;
-    const id = window.setInterval(() => setActive((i) => (i + 1) % CATEGORY_CARDS.length), 4000);
+    if (paused) return;
+    const id = window.setInterval(() => setActive((i) => (i + 1) % CATEGORY_CARDS.length), 3800);
     return () => window.clearInterval(id);
   }, [paused]);
 
+  // Keep the track on the active card, but only when it can actually scroll.
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || typeof window === 'undefined') return;
-    if (window.matchMedia('(min-width: 640px)').matches) return;
+    if (!track) return;
+    if (track.scrollWidth <= track.clientWidth + 8) return;
     const card = track.children[active] as HTMLElement | undefined;
     if (!card) return;
+    programmatic.current = true;
     track.scrollTo({ left: card.offsetLeft - (track.clientWidth - card.clientWidth) / 2, behavior: 'smooth' });
+    const timer = window.setTimeout(() => { programmatic.current = false; }, 700);
+    return () => window.clearTimeout(timer);
   }, [active]);
+
+  /** A swipe is the truth: read the nearest card and move the dots to it. */
+  const syncFromScroll = () => {
+    if (programmatic.current) return;
+    const track = trackRef.current;
+    if (!track) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let nearest = 0;
+    let best = Number.POSITIVE_INFINITY;
+    Array.from(track.children).forEach((child, index) => {
+      const el = child as HTMLElement;
+      const middle = el.offsetLeft + el.clientWidth / 2;
+      const distance = Math.abs(middle - center);
+      if (distance < best) {
+        best = distance;
+        nearest = index;
+      }
+    });
+    setActive((prev) => (prev === nearest ? prev : nearest));
+    pauseBriefly();
+  };
 
   return (
     <div className="mt-4 sm:mt-6">
       <ul
         ref={trackRef}
         aria-label="Menu categories"
+        onScroll={syncFromScroll}
+        onPointerDown={pauseBriefly}
+        onWheel={pauseBriefly}
         className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-[6%] pb-1 scrollbar-hide sm:justify-center sm:gap-10 sm:overflow-visible sm:px-0"
-        onTouchStart={() => setPaused(true)}
-        onMouseEnter={() => setPaused(true)}
-        onFocusCapture={() => setPaused(true)}
       >
-        {CATEGORY_CARDS.map((card) => (
+        {CATEGORY_CARDS.map((card, index) => (
           <li key={card.name} className="w-[88%] max-w-[22rem] shrink-0 snap-center sm:w-40 sm:max-w-none lg:w-44">
             <Link to="/menu" className="group flex flex-col items-center gap-2.5 text-center">
               <Thumb
                 src={card.image.src}
                 alt={card.image.alt}
-                className="aspect-square w-full rounded-full border border-border shadow-card"
+                className={`aspect-square w-full rounded-full border border-border shadow-card transition-all duration-500 ${
+                  index === active ? 'ring-2 ring-primary ring-offset-4 ring-offset-background' : 'sm:opacity-90'
+                }`}
               />
               <span className="w-full">
                 <span className="block text-base font-extrabold text-foreground">{card.name}</span>
@@ -89,14 +130,17 @@ function CategoryRail() {
         ))}
       </ul>
 
-      <div className="mt-4 flex justify-center gap-1.5 sm:hidden">
+      <div className="mt-4 flex justify-center gap-1.5">
         {CATEGORY_CARDS.map((card, index) => (
           <button
             key={card.name}
             type="button"
             aria-label={`Show ${card.name}`}
             aria-pressed={index === active}
-            onClick={() => { setPaused(true); setActive(index); }}
+            onClick={() => {
+              setActive(index);
+              pauseBriefly();
+            }}
             className={`h-1.5 rounded-full transition-all ${index === active ? 'w-5 bg-primary' : 'w-1.5 bg-border'}`}
           />
         ))}

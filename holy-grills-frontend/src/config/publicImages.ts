@@ -13,8 +13,12 @@ export type PublicImage = { src: string; mobile?: string; alt: string };
 
 export const PUBLIC_IMAGES = {
   hero: {
+    // One full-bleed frame at every width. The phone gets the close-up on paper,
+    // the wider screen gets the griddle shot, because the same crop cannot flatter
+    // both a tall band and a wide one.
     src: '/photos/hero.jpg',
-    alt: 'Chicken grilling over open flame at Holy Grills',
+    mobile: '/photos/hero-mobile.jpg',
+    alt: 'Grilled chicken at Holy Grills, fresh off the open flame',
   },
   food: { src: '/photos/food.jpg', alt: 'Chicken turning on the grill over coals' },
   loadedSpag: { src: '/photos/loaded-spag.jpg', alt: 'A pot of Holy Grills Loaded Spag with peppers and beef' },
