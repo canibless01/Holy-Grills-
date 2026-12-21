@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, QrCode, Ticket, Users, Wallet } from 'lucide-
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { ActionLink, CTAStrip, Chip, ImageBand, PageHead, QandA, Section, Steps, Notice } from '@/components/public/PublicUI';
+import { ActionLink, Chip, ImageBand, PageHead, QandA, Section, Steps, Notice } from '@/components/public/PublicUI';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 
 const META = metaForPath('/explore/events');
@@ -102,7 +102,6 @@ export default function PublicEvents() {
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link to="/holy-points" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">How Holy Points work</Link>
-                <Link to="/login" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">See your balance</Link>
               </div>
             </div>
             <div className="sm:col-span-4">
@@ -133,12 +132,6 @@ export default function PublicEvents() {
           <QandA items={FAQ} />
         </Section>
 
-        <CTAStrip
-          title="Something on this week?"
-          body="Open the events page for what is live on your campus right now."
-          primary={{ to: '/events', label: 'See events' }}
-          secondary={{ to: '/contact?topic=event', label: 'Host with us' }}
-        />
       </div>
     </>
   );

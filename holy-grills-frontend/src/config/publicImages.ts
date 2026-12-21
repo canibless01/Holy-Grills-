@@ -15,19 +15,18 @@ export const PUBLIC_IMAGES = {
   hero: {
     src: '/photos/hero.jpg',
     mobile: '/photos/hero-mobile.jpg',
-    alt: 'Holy Grills food on the grill',
+    alt: 'Grilled chicken wings from Holy Grills',
   },
-  food: { src: '/photos/food.jpg', alt: 'Holy Grills kitchen at work' },
-  loadedSpag: { src: '/photos/loaded-spag.jpg', alt: 'A plate of Holy Grills Loaded Spag' },
-  students: { src: '/photos/students.jpg', alt: 'Students sharing Holy Grills food on campus' },
-  event: { src: '/photos/event.jpg', alt: 'Students at a Holy Grills campus event' },
+  food: { src: '/photos/food.jpg', alt: 'Chicken turning on the grill over coals' },
+  loadedSpag: { src: '/photos/loaded-spag.jpg', alt: 'A pot of Holy Grills Loaded Spag with peppers and beef' },
+  event: { src: '/photos/event.jpg', alt: 'A Holy Grills stand serving students on campus' },
   catering: { src: '/photos/catering.jpg', alt: 'A catered Holy Grills spread for a crowd' },
   marketplace: { src: '/photos/marketplace.jpg', alt: 'A campus business serving students' },
-  founder: { src: '/photos/founder-portrait.jpg', alt: 'Portrait of the Founder and CEO of Holy Grills' },
+  founder: { src: '/photos/founder-portrait.jpg', alt: 'Blessing Oluwasegun, founder and CEO of Holy Grills' },
   news: [
-    { src: '/photos/news-1.jpg', alt: '' },
-    { src: '/photos/news-2.jpg', alt: '' },
-    { src: '/photos/news-3.jpg', alt: '' },
+    { src: '/photos/news-1.jpg', alt: 'Holy Grills fries in paper wraps' },
+    { src: '/photos/news-2.jpg', alt: 'The Holy Grills grill set up at night' },
+    { src: '/photos/news-3.jpg', alt: 'Holy Grills packaging' },
   ],
 } as const satisfies Record<string, PublicImage | readonly PublicImage[]>;
 

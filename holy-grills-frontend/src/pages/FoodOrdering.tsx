@@ -72,7 +72,7 @@ export default function FoodOrdering() {
 
         <ImageBand image={PUBLIC_IMAGES.food} ratio="h-44 sm:h-56">
           <Chip variant="glass">Grilled over open flame</Chip>
-          <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated deep. Grilled on open flame. Basted to the end.</p>
+          <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated, grilled on open flame, basted to the end.</p>
         </ImageBand>
 
         <Section
@@ -126,7 +126,7 @@ export default function FoodOrdering() {
           </div>
         </Section>
 
-        <Section eyebrow="How to order" title="Four steps, no account needed">
+        <Section eyebrow="How to order" title="Four steps">
           <Steps steps={ORDER_STEPS} />
           <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
             No account needed to order. An account keeps your order history, Holy Points and rewards.

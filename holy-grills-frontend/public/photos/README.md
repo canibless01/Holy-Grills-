@@ -7,12 +7,14 @@ means editing a page.
 The full list of files, crops and subject direction is in
 [`docs/PUBLIC_IMAGE_BRIEF.md`](../../../docs/PUBLIC_IMAGE_BRIEF.md).
 
-## How it behaves right now
+## What is in the folder
 
-The folder is empty on purpose. No placeholder photography ships, because a
-borrowed or invented image would misrepresent the food. While a file is missing,
-the page shows the branded gradient panel with the flame mark instead of a broken
-image, and the layout is unchanged.
+`hero.jpg`, `hero-mobile.jpg`, `food.jpg`, `loaded-spag.jpg`, `event.jpg`,
+`founder-portrait.jpg` and `news-1..3.jpg` are in place, resized to the crop each
+slot needs.
+
+Still missing: `catering.jpg` and `marketplace.jpg`. Until they arrive those two
+slots show the branded gradient panel with the flame mark, never a broken image.
 
 Add a file with the exact name from the brief, rebuild, and it appears.
 

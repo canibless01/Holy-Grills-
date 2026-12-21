@@ -52,6 +52,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-07',
     title: APP_CONFIG.seo.defaultTitle,
     description: APP_CONFIG.seo.defaultDescription,
+    image: '/og/home.jpg',
     path: '/',
     useAppDefaultTitle: true,
   },
@@ -69,6 +70,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Holy Grills, Food, Friendship & Campus Connection',
     description:
       "Holy Grills connects students with campus life, starting with shared food at FUTA, Akure. Read our story, mission, vision and values.",
+    image: '/og/home.jpg',
     path: '/our-story',
   },
   '/menu': {
@@ -77,6 +79,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Meals, Grills & Sides at FUTA, Akure',
     description:
       'Explore the live Holy Grills menu at FUTA, Akure: flame-grilled favourites, meals and sides to share. See current dishes and delivery options.',
+    image: '/og/food.jpg',
     path: '/menu',
   },
   '/events': {
@@ -114,13 +117,14 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Events & Tickets',
     description:
       'How Holy Grills events work: ticket tiers, paying with Holy Points, QR admission, group tickets, refunds, and HP for checking in.',
+    image: '/og/events.jpg',
     path: '/explore/events',
   },
   '/explore/marketplace': {
     lastModified: '2026-12-21',
     title: 'Marketplace',
     description:
-      'The Holy Grills marketplace is being built to connect students with campus businesses and products. It is developed but not yet activated.',
+      'The Holy Grills marketplace is being built to connect students with campus businesses and products. It is not open yet.',
     path: '/explore/marketplace',
   },
   '/about': {
@@ -128,13 +132,15 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'About Holy Grills',
     description:
       'Discover Holy Grills, the student ecosystem connecting food, people, businesses, events and experiences to make campus life more engaging and rewarding.',
+    image: '/og/about.jpg',
     path: '/about',
   },
   '/our-founder': {
     lastModified: '2026-12-21',
     title: 'Blessing Oluwasegun (Canibless)',
     description:
-      'Blessing Oluwasegun, known as Canibless, is the founder and CEO of Holy Grills. A mechanical engineering student at FUTA, brand strategist and lead designer at Canibless.',
+      'Blessing Oluwasegun, known as Canibless, founded Holy Grills at FUTA with two friends. A mechanical engineering student, brand strategist and lead designer at Canibless.',
+    image: '/og/founder.jpg',
     path: '/our-founder',
   },
   '/our-ecosystem': {
@@ -149,6 +155,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Food & Ordering',
     description:
       'The Holy Grills menu: open-flame grilled favourites, sides and Loaded Spag, ordered online around FUTA in Akure, Nigeria. Guest checkout available.',
+    image: '/og/food.jpg',
     path: '/food',
   },
   '/holy-points': {
@@ -162,14 +169,22 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-21',
     title: 'For Businesses & Partners',
     description:
-      'Work with Holy Grills to reach student communities: campus campaigns, event partnerships, catering and marketplace participation as it activates.',
+      'Work with Holy Grills to reach student communities: campus campaigns, event partnerships, catering and marketplace participation when it opens.',
     path: '/businesses',
+  },
+  '/contact': {
+    lastModified: '2026-12-21',
+    title: 'Contact Holy Grills',
+    description:
+      'Talk to the Holy Grills team about an order, catering, hosting an event, selling on the marketplace or a partnership. One message reaches the same team.',
+    path: '/contact',
   },
   '/news': {
     lastModified: '2026-12-21',
     title: 'News & Stories',
     description:
       'Company updates, product stories, campus life, events and technology from Holy Grills, written by the team building the ecosystem.',
+    image: '/og/home.jpg',
     path: '/news',
   },
   '/terms': {

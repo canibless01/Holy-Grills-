@@ -62,7 +62,7 @@ export const APP_CONFIG = {
   // routes every "enable push" action through OneSignal.
 
   seo: {
-    defaultTitle: "Holy Grills — Food, Friends & Campus Life at FUTA, Akure",
+    defaultTitle: "Holy Grills: Food, Friends and Campus Life at FUTA, Akure",
     defaultDescription:
       "Food, friends and campus experiences at FUTA, Akure. Discover Loaded Spag, flame-grilled favourites and student events with Holy Grills.",
     ogType: 'website',
@@ -78,7 +78,7 @@ export const APP_CONFIG = {
     business: {
       type: 'Restaurant',
       description:
-        "Holy Grills is a student ecosystem connecting students with each other and campus life at the Federal University of Technology Akure (FUTA), Ondo State, Nigeria. Our signature Loaded Spag brings together spaghetti, beef, plantain and seven veggies, including cabbage, carrots and bell pepper. Flame-grilled favourites and shared meals bring people together too. Discover campus events, shared experiences and opportunities to participate in student life. From one grill outside a hostel to a community built around showing up for your people, food is the everyday starting point and connection is the purpose. Made With More Than Flame. Faith. Love. Energy. Flavor.",
+        "Holy Grills is a student ecosystem built around food, friendship and campus participation at the Federal University of Technology Akure (FUTA), Ondo State, Nigeria. Our signature Loaded Spag brings together spaghetti, beef, plantain and seven vegetables, including cabbage, carrots and bell pepper. Flame-grilled favourites, Holy Points, squads and campus events keep students coming back. Started at FUTA with one grill and two friends, now a team. Food is the entry point. Participation is the point.",
       profileUrl: 'https://g.page/r/CT3sD6yYtneQECA',
       mapUrl: 'https://www.google.com/maps?cid=10409989830528199741',
       logo: '/icons/icon.svg',
@@ -86,9 +86,9 @@ export const APP_CONFIG = {
       servesCuisine: ['Grilled Chicken', 'Fast Food', 'Nigerian'],
       priceRange: '₦₦',
       areaServed: ['Federal University of Technology Akure (FUTA)', 'Akure, Ondo State, Nigeria'],
-      telephone: '',
+      telephone: '+2347053263931',
       address: {
-        streetAddress: '',
+        streetAddress: 'FUTA',
         addressLocality: 'Akure',
         addressRegion: 'Ondo State',
         postalCode: '',

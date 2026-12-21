@@ -877,3 +877,69 @@ matter most for local matching: `telephone` and `address.streetAddress`. They ar
 left blank because publishing a number or a street the owner has not confirmed
 would be inventing a fact. The moment the owner confirms the number and the
 address shown on the Google profile, they go in and the match gets stronger.
+
+---
+
+## 17. The first photographs, and the metadata that goes with them
+
+### Photographs
+
+Eight files arrived and were mapped by what they show, not by their file names:
+
+| Supplied | Becomes | Why |
+| --- | --- | --- |
+| wings in newspaper | `hero.jpg`, `hero-mobile.jpg` | the only wide frame with real food and a dark edge for the white headline |
+| chicken on the coals | `food.jpg` | the kitchen at work, on flame |
+| pot of Loaded Spag | `loaded-spag.jpg` | the signature plate, real and unstyled |
+| campus stand with the banner | `event.jpg` | the brand on campus, serving students |
+| portrait in shirt and tie | `founder-portrait.jpg` | the founder, faces the page |
+| crinkle fries | `news-1.jpg` | general news frame |
+| the night setup | `news-2.jpg` | general news frame, and the earliest days |
+| the branded bag | `news-3.jpg` | general news frame |
+
+All eight were resized to the exact crop each slot uses, converted to quality 82
+JPG and stripped of camera metadata, so the page weight is a fraction of the
+originals. The supplied files themselves were removed after conversion.
+
+Two slots have no photograph and therefore still show the brand panel:
+`catering.jpg` and `marketplace.jpg`. A wide hero scene is also on the wish list,
+because the wings macro carries the headline but reads as texture rather than a
+place.
+
+### Metadata now matches the copy
+
+- `telephone` is `+2347053263931` and `address.streetAddress` is `FUTA` in the
+  business identity, so the site and the Google profile can now agree on name,
+  address and phone.
+- The business description in structured data was rewritten to the reconciled
+  story: student ecosystem, Loaded Spag, flame-grilled favourites, Holy Points,
+  squads, events, one grill and two friends at FUTA, and the belief line. The old
+  "Made With More Than Flame" tail is gone from the schema because it is no longer
+  on the site.
+- The default title no longer uses an em dash: "Holy Grills: Food, Friends and
+  Campus Life at FUTA, Akure".
+- Every public route now names its own social image instead of sharing one cover:
+  home, menu and food use `og/food` or `og/home`, the founder page uses
+  `og/founder` (the portrait), About uses `og/about`, Events uses `og/events`.
+  Each is a purpose-made 1200 × 630 crop, so a pasted link renders correctly in
+  WhatsApp, X and LinkedIn regardless of the page's own aspect.
+- The founder description now says he founded it at FUTA with two friends.
+- Marketplace copy says "not open yet" rather than "not yet activated".
+- `/contact` has its own title and description for client-side SEO.
+- Events page: the duplicate bottom call to action and the "See your balance"
+  button are removed, so the page ends on its FAQ, not on a second copy of the
+  links it already gave.
+- Food page: the band copy now matches the homepage line, and the section heading
+  no longer repeats the guest-checkout sentence that appears underneath it.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui29.log`) |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| `og:image` | absolute per route, e.g. `https://holygrills.online/og/founder.jpg` |
+| Structured data | `"telephone":"+2347053263931"`, `"streetAddress":"FUTA"` |
+| Screenshots | 14 mobile pages and six desktop pages in `docs/evidence/public-ui/round3/` |
