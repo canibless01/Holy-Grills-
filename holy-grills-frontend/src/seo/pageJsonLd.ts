@@ -17,6 +17,7 @@ import { NEWS_POSTS, findNewsPost } from '@/content/newsPosts';
 import APP_CONFIG from '@/config/app.config';
 import FOUNDER from '@/config/founder';
 import { EXPLORE_DESTINATIONS } from '@/config/publicNav';
+import { TIER_DEFAULTS, tierRangeLabel } from '@/content/hpTiers';
 import {
   articleJsonLd,
   breadcrumbJsonLd,
@@ -73,6 +74,24 @@ export function pageJsonLdFor(path: string): JsonLdBlock[] {
   const blocks: JsonLdBlock[] = [breadcrumbJsonLd(trail)];
 
   if (path === '/our-founder') blocks.push(founderJsonLd(FOUNDER.name));
+
+  // The four tiers are individually described on the page, so they are also
+  // individually listed here — a crawler can read each tier's range and rate
+  // without parsing the visual ladder.
+  if (path === '/holy-points') {
+    blocks.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Holy Grills membership tiers',
+      itemListElement: TIER_DEFAULTS.map((tier, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: `${tier.name} tier`,
+        description: `${tierRangeLabel(tier, TIER_DEFAULTS)} earned in the 120-day window · ${tier.multiplier.toFixed(2)}× food HP. ${tier.summary}`,
+        url: `${APP_CONFIG.domain}/holy-points#tiers`,
+      })),
+    });
+  }
 
   if (path === '/our-ecosystem') {
     blocks.push(ecosystemListJsonLd(EXPLORE_DESTINATIONS.map(({ label, to }) => ({ label, to }))));

@@ -1,8 +1,7 @@
 
 import { Link } from 'react-router-dom';
-import FlameMark from '@/components/FlameMark';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
-import { usePhoto } from '@/components/public/PublicUI';
+import { BrandMark, usePhoto } from '@/components/public/PublicUI';
 
 /**
  * PublicHero — the visitor hero, built to the signed-in hero's spec.
@@ -44,7 +43,7 @@ export function PublicHero({
       ) : (
         <div className="absolute inset-0 overflow-hidden bg-gradient-brand" aria-hidden="true">
           <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #ffffff 0 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
-          <FlameMark className="absolute -right-6 top-10 h-56 w-56 opacity-20" />
+          <BrandMark className="absolute -right-10 top-8 h-64 w-64 opacity-[0.13]" />
         </div>
       )}
       <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.6)_36%,rgba(0,0,0,0.16)_72%,transparent_100%)]" aria-hidden="true" />
@@ -60,7 +59,7 @@ export function PublicHero({
         <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">{lead}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link to="/menu" className="rounded-full bg-gradient-cta px-5 py-2.5 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.03] active:scale-95">
-            Order Food
+            Explore the Menu
           </Link>
           <Link to="/explore" className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white">
             Explore Holy Grills

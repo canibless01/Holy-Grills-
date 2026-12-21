@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu as MenuIcon, ShoppingCart, X, Flame, LogIn, ArrowRight } from 'lucide-react';
+import { ChevronDown, Menu as MenuIcon, ShoppingCart, X, Utensils, LogIn, ArrowRight } from 'lucide-react';
 import ModalPortal from '@/components/ModalPortal';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { EXPLORE_DESTINATIONS } from '@/config/publicNav';
@@ -161,7 +161,7 @@ export default function PublicHeader() {
             )}
           </Link>
           <Link to="/menu" className="hidden items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2.5 text-[13px] font-bold text-white shadow-glow sm:inline-flex">
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" /> Order Food
+            <Utensils className="h-3.5 w-3.5" aria-hidden="true" /> Explore the Menu
           </Link>
           <button
             type="button"
@@ -192,7 +192,7 @@ export default function PublicHeader() {
               <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
                 <div className="grid grid-cols-2 gap-2">
                   <Link to="/menu" className="col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-gradient-cta py-3 text-sm font-bold text-white shadow-glow">
-                    <Flame className="h-4 w-4" aria-hidden="true" /> Order Food
+                    <Utensils className="h-4 w-4" aria-hidden="true" /> Explore the Menu
                   </Link>
                   <Link to="/login" className="rounded-full border border-border py-2.5 text-center text-sm font-bold text-foreground">Sign In</Link>
                   <Link to="/cart" className="flex items-center justify-center gap-1.5 rounded-full border border-border py-2.5 text-sm font-bold text-foreground">

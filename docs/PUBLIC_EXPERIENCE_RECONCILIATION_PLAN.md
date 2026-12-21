@@ -456,3 +456,114 @@ dish described twice, catering listed twice) was removed.
 
 Approved photography for the ten image slots in `public/photos/README.md`, and the
 approved founder portrait. Until they arrive those slots show the brand panel.
+
+---
+
+## 11. Third UI round — structure and experience (guest + signed-in shells)
+
+Presentation only. No backend, database, API, auth, permission, payment, order,
+reward-calculation, campus, event-registration or integration logic was touched.
+Popup and banner targeting rules are unchanged; the public home simply renders the
+home-placement banner feed only once it has content.
+
+### Signed-in navigation
+
+`TopNav` and `BottomNav` now carry exactly four destinations — **Dashboard, Menu,
+Rewards, Orders** — in that order. `Home` is no longer a signed-in tab: `/` still
+serves the signed-in home to authenticated customers and the public homepage to
+guests. Secondary surfaces (leaderboard, events, marketplace, referrals) stay
+reachable from the dashboard, rewards, the profile menu and the footer, so nothing
+was removed, only deprioritised. Staff/admin role routing is untouched.
+
+### Guest homepage = the signed-in home
+
+`PublicHome` was rebuilt on the app's own sections rather than a bespoke landing
+page: static hero → live featured-menu rail (`MenuItemCard` + quick add, guests can
+add to cart) → home banner feed (when published) → Holy Points panel → Squad
+Orders → the Holy Flame Method → reviews (`TestimonialSlider` when published) →
+First Believers → catering → a compact company strip (About / Ecosystem / Founder /
+Partnerships) → newsletter → closing CTA.
+
+Two sections are new static content, because the alternative was a permanent
+skeleton when the CMS is empty:
+
+- **Made the long way** — the Holy Flame Method as four steps (marinade, open
+  flame, repeated basting, plate), sourced from the FAQ copy already in the repo.
+- **First Believers** — the first-30-days numbers already on record (176 active
+  accounts, ~1,000 visits), not invented testimonials.
+
+Backend-driven rows (banners, how-it's-made, supporters, testimonials) render only
+when the API returns published content, so a quiet feed never leaves a loading
+strip or empty card shells in the page.
+
+### Holy Points: the real ladder
+
+New `src/content/hpTiers.ts` holds the tier defaults taken from the backend:
+thresholds documented in `app/routes/analytics.py` (Ember 0 / Flame 2,500 / Blaze
+7,500 / Holy 20,000 HP in the 120-day window) and perks from
+`DEFAULT_TIER_PERKS` in `app/services/tier_service.py` (multiplier, birthday HP,
+monthly bonus HP, monthly side credit, monthly free delivery). `GET /hp/tiers` is
+public, so the page loads live thresholds and multipliers and merges them over the
+defaults — admin changes appear without a deploy, and the pre-rendered HTML still
+carries the full ladder for crawlers. Nothing was invented; there is no naira
+conversion or spend rate on the page.
+
+The page now shows: earn → pending → active as one connected path, the four-tier
+ladder with per-tier range, multiplier and benefits, earning sources, spending,
+streaks/rewards/benefits in accordions, and the HP FAQ. The tiers are also emitted
+as an `ItemList` in the page's JSON-LD, so each tier is individually legible to a
+search engine. Title/description updated to "Holy Points & Tiers".
+
+### Ecosystem, News, About
+
+- **Ecosystem** — five parts on one loop around a single account (SVG orbit, with a
+  connected vertical path on mobile), then editorial rows per part, then the
+  discover → participate → benefit → return loop. LIVE / NOT YET statuses and every
+  link are unchanged.
+- **News** — editorial index: masthead, one featured story, archive grouped by real
+  category (compact rows, thumbnails, dates), side rail of sections and follow-on
+  links. All seven URLs, categories, dates, summaries and JSON-LD are unchanged.
+- **About** — journey layout: intro, origin image band, key facts as an inline
+  row, five-milestone vertical timeline, three editorial reads, an honest "still
+  ahead" note, closing statement and CTA. All dates and places were already on
+  record.
+
+### Mobile patterns
+
+- Footer: four `<details>` accordions (Order / Learn / Company / Support), collapsed
+  by default, with the same four groups as ordinary columns on desktop. No link was
+  dropped.
+- Tier ladder: horizontal snap rail on a phone, grid on desktop.
+- Ecosystem: vertical connected path on a phone instead of five stacked cards.
+- Footer/header link sets remain identical to the previous round.
+
+### Iconography and copy
+
+The generic flame was removed from ordering buttons (header, hero, CTA strips),
+Explore destinations, the FAQ chip, the "cooked over open fire" chip and review
+marks. `ActionLink` now defaults to an arrow, not fire. The remote mascot
+`FlameMark` (CDN image, broken without network) was replaced on public surfaces by a
+local `BrandMark` built from `/brand/logoo.png`. Copy: "We can carry the admin"
+became "You plan the event. We bring the people."; repeated "Order Food" CTAs
+became "Explore the Menu" / "Find Your Plate"; the featured-menu fallback cards use
+one arrow instead of four repeated link labels.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass, 25 pre-rendered routes (`/tmp/build-ui12.log`) |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| Pre-rendered `<h1>` count | exactly 1 on `/`, `/holy-points`, `/news`, `/about`, `/our-ecosystem` |
+| Tier content in pre-rendered HTML | Ember / Flame / Blaze / Holy present in `/holy-points/index.html` |
+| Console errors | none on 13 public routes; only the documented missing photo files 404 |
+| Screenshots | `docs/evidence/public-ui/round3/` (home 1440 + 390, tiers 1440 + 390, ecosystem, news, about) |
+
+### Not in this round
+
+Approved photography is still missing, so hero/feature bands render the brand
+gradient or logo watermark; `public/photos/README.md` is still the request list.
+The signed-in dashboard layout itself was not redesigned — this round reduced its
+navigation and rebuilt the guest-facing structure around the same components.

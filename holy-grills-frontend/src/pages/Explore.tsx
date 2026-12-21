@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Flame, Gift, Store, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Gift, Store, Users, Utensils } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
@@ -10,7 +10,7 @@ const META = metaForPath('/explore');
 const TRAIL = trailFor(META.path);
 
 const ICONS: Record<string, JSX.Element> = {
-  '/food': <Flame className="h-4 w-4" aria-hidden="true" />,
+  '/food': <Utensils className="h-4 w-4" aria-hidden="true" />,
   '/holy-points': <Gift className="h-4 w-4" aria-hidden="true" />,
   '/explore/events': <CalendarDays className="h-4 w-4" aria-hidden="true" />,
   '/explore/marketplace': <Store className="h-4 w-4" aria-hidden="true" />,
@@ -46,7 +46,7 @@ export default function Explore() {
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  {ICONS[item.to] || <Flame className="h-4 w-4" aria-hidden="true" />}
+                  {ICONS[item.to] || <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </span>
                 <Chip variant={item.availability === 'awaiting-activation' ? 'soft' : 'gold'}>{item.status}</Chip>
               </div>

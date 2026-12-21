@@ -20,13 +20,20 @@ import { useScrollNav } from '@/hooks/useScrollNav';
  * On phones the account menu opens as a side drawer that sits above the
  * floating tab bar, so nothing in it is ever hidden behind the navigation.
  */
+/**
+ * Four destinations, in the order a signed-in customer needs them.
+ *
+ * The public homepage is deliberately not a signed-in tab: it is the guest front
+ * door. Everything a customer needs after sign-in starts at the dashboard, with
+ * menu, rewards and orders beside it. Secondary surfaces (leaderboard, events,
+ * marketplace) stay reachable from the dashboard, the rewards page and the
+ * profile menu rather than competing for header space.
+ */
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/menu', label: 'Menu' },
   { to: '/dashboard', label: 'Dashboard' },
-  { to: '/orders', label: 'My Orders' },
-  { to: '/leaderboard', label: 'Leaderboard' },
+  { to: '/menu', label: 'Menu' },
   { to: '/rewards', label: 'Rewards' },
+  { to: '/orders', label: 'Orders' },
 ];
 
 export default function TopNav() {

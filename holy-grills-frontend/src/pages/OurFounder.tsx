@@ -3,8 +3,7 @@ import { ArrowRight, Mail } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { BrandPanel, Card, Chip, CTAStrip, PageHead, Section, Steps, usePhoto } from '@/components/public/PublicUI';
-import FlameMark from '@/components/FlameMark';
+import { BrandMark, BrandPanel, Card, Chip, CTAStrip, PageHead, Section, Steps, usePhoto } from '@/components/public/PublicUI';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 import FOUNDER from '@/config/founder';
 
@@ -60,7 +59,7 @@ export default function OurFounder() {
               ) : (
                 <BrandPanel>
                   <div className="relative flex h-full w-full flex-col justify-between p-4 text-white">
-                    <FlameMark className="h-9 w-9 opacity-70" />
+                    <BrandMark className="h-9 w-9 opacity-80" />
                     <div>
                       <p className="font-heading text-base font-extrabold leading-tight">{FOUNDER.name}</p>
                       <p className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{FOUNDER.role}</p>

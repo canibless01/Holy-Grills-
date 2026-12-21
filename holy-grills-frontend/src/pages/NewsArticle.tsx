@@ -76,7 +76,7 @@ export default function NewsArticle() {
           <Link to="/news" className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /> All stories
           </Link>
-          <Link to="/menu" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Order Food</Link>
+          <Link to="/menu" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Explore the Menu</Link>
           <span className="ml-auto text-[11px] text-muted-foreground">Published by the Holy Grills team</span>
         </div>
 

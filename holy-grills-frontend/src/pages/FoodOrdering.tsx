@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
@@ -73,7 +73,7 @@ export default function FoodOrdering() {
         />
 
         <ImageBand image={PUBLIC_IMAGES.food} ratio="h-44 sm:h-56">
-          <Chip variant="glass"><Flame className="h-3 w-3" aria-hidden="true" /> Cooked over open fire</Chip>
+          <Chip variant="glass">Cooked over open fire</Chip>
           <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated deep. Cooked hard. Basted to the end.</p>
         </ImageBand>
 
@@ -147,7 +147,7 @@ export default function FoodOrdering() {
         <CTAStrip
           title="Hungry now?"
           body="The live menu shows what is available today, at the price the kitchen is selling it."
-          primary={{ to: '/menu', label: 'Order Food' }}
+          primary={{ to: '/menu', label: 'Find Your Plate' }}
           secondary={{ to: '/track-orders', label: 'Track an order' }}
         />
       </div>

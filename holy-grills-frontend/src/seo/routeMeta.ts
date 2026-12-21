@@ -153,9 +153,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/holy-points': {
     lastModified: '2026-12-21',
-    title: 'Holy Points',
+    title: 'Holy Points & Tiers',
     description:
-      'Holy Points (HP) are the Holy Grills participation and rewards system: how eligible activity earns HP, what it is used for, and the membership tiers.',
+      'Holy Points (HP) reward orders, events, streaks, reviews and referrals. See how HP is earned and spent, and compare the four tiers — Ember, Flame, Blaze and Holy — with their HP thresholds, earning multipliers and monthly benefits.',
     path: '/holy-points',
   },
   '/businesses': {

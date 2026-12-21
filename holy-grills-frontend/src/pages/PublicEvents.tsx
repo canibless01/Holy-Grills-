@@ -111,7 +111,7 @@ export default function PublicEvents() {
           </div>
         </Section>
 
-        <Section eyebrow="Organisers" title="Running something? We can carry the admin.">
+        <Section eyebrow="Organisers" title="You plan the event. We bring the people.">
           <div className="grid gap-2.5 sm:grid-cols-3">
             {[
               { title: 'Sell tickets', body: 'Free or paid, single or multiple tiers, with capacity limits.' },

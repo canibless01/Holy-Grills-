@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
-import { Plus, Flame, Search } from 'lucide-react';
+import { Plus, HelpCircle, Search } from 'lucide-react';
 import APP_CONFIG from '@/config/app.config';
 
 /** Head data for /faq — same object the pre-render writes (src/seo/routeMeta.ts). */
@@ -161,7 +161,7 @@ export default function FAQ() {
       {/* Header */}
       <div className="text-center pt-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/5 text-primary text-[11px] font-extrabold uppercase tracking-wider rounded-full">
-          <Flame className="w-3.5 h-3.5" /> FAQ
+          <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" /> FAQ
         </span>
         <h1 className="font-heading font-extrabold text-3xl text-foreground mt-3">Ask Away</h1>
         <p className="text-sm text-muted-foreground mt-2 max-w-md mx-auto">
