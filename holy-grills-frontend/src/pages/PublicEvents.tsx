@@ -61,7 +61,7 @@ export default function PublicEvents() {
           actions={
             <>
               <ActionLink to="/events">See what&rsquo;s on <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></ActionLink>
-              <ActionLink to="/businesses" variant="outline">Host an event with us</ActionLink>
+              <ActionLink to="/contact?topic=event" variant="outline">Host an event with us</ActionLink>
             </>
           }
         />
@@ -137,7 +137,7 @@ export default function PublicEvents() {
           title="Something on this week?"
           body="Open the events page for what is live on your campus right now."
           primary={{ to: '/events', label: 'See events' }}
-          secondary={{ to: '/businesses', label: 'Host with us' }}
+          secondary={{ to: '/contact?topic=event', label: 'Host with us' }}
         />
       </div>
     </>

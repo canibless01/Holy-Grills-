@@ -57,8 +57,7 @@ export default function ExploreMarketplace() {
         </ImageBand>
 
         <Notice>
-          No listings, sellers or checkout until it is switched on. We would rather say that than show you a shop you
-          cannot use.
+          No listings, sellers or checkout until it opens. We would rather say that than show you a shop you cannot use.
         </Notice>
 
         <Section eyebrow="What it will be" title="Three things it has to get right">

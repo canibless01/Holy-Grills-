@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users, Utensils } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users } from 'lucide-react';
 import { PublicHero } from '@/components/public/PublicHero';
 import { BrandPanel, CTAStrip } from '@/components/public/PublicUI';
-import { PUBLIC_IMAGES } from '@/config/publicImages';
+import BrandFlame from '@/components/BrandFlame';
 import HeroCarousel from '@/components/HeroCarousel';
-import AutoScrollCarousel from '@/components/AutoScrollCarousel';
 import KitchenStatusBox from '@/components/KitchenStatusBox';
 import SquadOrderEducation from '@/components/SquadOrderEducation';
 import StorefrontSlider from '@/components/storefront/StorefrontSlider';
@@ -29,9 +28,9 @@ const HP_TILES = [
 
 // Shown only until the live catalogue answers, so the rail is never blank.
 const MENU_TEASER = [
-  { name: 'Loaded Spag', note: 'The signature plate', art: 'from-[#E2401A] to-[#6A1F00]', image: PUBLIC_IMAGES.loadedSpag.src },
-  { name: 'Protein', note: 'Grilled and loaded', art: 'from-[#F2B84B] to-[#B21F05]', image: PUBLIC_IMAGES.food.src },
-  { name: 'Sides', note: 'Fries, plantain and more', art: 'from-[#E2571E] to-[#3B1509]', image: PUBLIC_IMAGES.catering.src },
+  { name: 'Loaded Spag', note: 'The signature plate', art: 'from-[#E2401A] to-[#6A1F00]' },
+  { name: 'Protein', note: 'Grilled and loaded', art: 'from-[#F2B84B] to-[#B21F05]' },
+  { name: 'Sides', note: 'Fries, plantain and more', art: 'from-[#E2571E] to-[#3B1509]' },
 ];
 
 /**
@@ -154,49 +153,37 @@ export default function PublicHome() {
           </p>
         </div>
 
-        <div className="mx-auto mt-4 max-w-4xl overflow-hidden">
-          <div className="[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-          <AutoScrollCarousel speed={24}>
+        <div className="mt-4 sm:mt-6">
+          <ul className="flex items-start justify-center gap-2 sm:gap-8">
             {(categoryCards.length > 0 ? categoryCards.slice(0, 3) : MENU_TEASER).map((entry: any, index: number) => {
               const isCategory = Boolean(entry.category);
               const name = isCategory ? entry.category.name : entry.name;
               const note = isCategory ? `${entry.count} ${entry.count === 1 ? 'plate' : 'plates'}` : entry.note;
               return (
-                <Link
-                  key={`${name}-${index}`}
-                  to="/menu"
-                  className="group flex w-[29%] max-w-[7.5rem] flex-shrink-0 snap-center flex-col items-center gap-2 px-1 text-center"
-                >
-                  <span className={`relative flex aspect-square w-full max-w-[6.5rem] items-center justify-center overflow-hidden rounded-full ${isCategory && entry.item?.image_url ? 'border border-border bg-muted' : `bg-gradient-to-br ${isCategory ? 'from-[#E2571E] to-[#3B1509]' : entry.art}`}`}>
-                    {isCategory && entry.item?.image_url ? (
-                      <img
-                        src={menuImage(entry.item.image_url)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : !isCategory && entry.image ? (
-                      <img
-                        src={entry.image}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <Utensils className="h-7 w-7 text-white/80" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="w-full">
-                    <span className="block truncate text-[11px] font-extrabold text-foreground">{name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">{note}</span>
-                  </span>
-                </Link>
+                <li key={`${name}-${index}`} className="w-[29%] max-w-[7rem] sm:w-36 sm:max-w-none lg:w-44">
+                  <Link to="/menu" className="group flex flex-col items-center gap-2 text-center">
+                    <span className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-full shadow-card ${isCategory && entry.item?.image_url ? 'border border-border bg-muted' : `bg-gradient-to-br ${isCategory ? 'from-[#E2571E] to-[#3B1509]' : entry.art}`}`}>
+                      {isCategory && entry.item?.image_url ? (
+                        <img
+                          src={menuImage(entry.item.image_url)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <BrandFlame className="h-8 w-8 text-white/90 sm:h-10 sm:w-10" />
+                      )}
+                    </span>
+                    <span className="w-full">
+                      <span className="block truncate text-[11px] font-extrabold text-foreground sm:text-sm">{name}</span>
+                      <span className="block truncate text-[10px] text-muted-foreground sm:text-xs">{note}</span>
+                    </span>
+                  </Link>
+                </li>
               );
             })}
-          </AutoScrollCarousel>
-          </div>
+          </ul>
         </div>
 
         <div className="mt-3 flex justify-center">
@@ -238,7 +225,16 @@ export default function PublicHome() {
           headline="Made the long way."
           subline="The care behind every plate."
         />
-      ) : null}
+      ) : (
+        /* One line, so the method is still readable to a crawler before the kitchen
+           publishes its slider. No heading, no card, no repeat of the real section. */
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          Grilled on open flame, basted to the end.{' '}
+          <Link to="/food" className="font-bold text-primary">
+            How it is made
+          </Link>
+        </p>
+      )}
 
       {testimonials.length > 0 ? (
         <section aria-labelledby="reviews-heading">

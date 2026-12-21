@@ -51,6 +51,7 @@ export default function PublicHeader() {
   const { pathname } = useLocation();
   const [exploreOpen, setExploreOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const exploreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -200,21 +201,34 @@ export default function PublicHeader() {
                   </Link>
                 </div>
 
-                {SHEET_GROUPS.map((group) => (
-                  <div key={group.heading}>
-                    <p className="px-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">{group.heading}</p>
-                    <ul className="mt-1.5 space-y-0.5">
-                      {group.links.map((link) => (
-                        <li key={link.to}>
-                          <Link to={link.to} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
-                            {link.label}
-                            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {SHEET_GROUPS.map((group) => {
+                  const open = openGroups.includes(group.heading);
+                  return (
+                    <div key={group.heading} className="overflow-hidden rounded-xl border border-border">
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setOpenGroups((prev) => (open ? prev.filter((h) => h !== group.heading) : [...prev, group.heading]))}
+                        className="flex w-full items-center justify-between px-3 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground"
+                      >
+                        {group.heading}
+                        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </button>
+                      {open && (
+                        <ul className="space-y-0.5 border-t border-border px-1.5 py-1.5">
+                          {group.links.map((link) => (
+                            <li key={link.to}>
+                              <Link to={link.to} className="flex items-center justify-between rounded-xl px-2.5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
+                                {link.label}
+                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </aside>
           </div>

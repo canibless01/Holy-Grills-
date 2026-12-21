@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Building2, CalendarDays, Handshake } from 'lucide-react';
+import { ArrowRight, Building2, CalendarDays, Handshake, Utensils } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
@@ -14,11 +14,22 @@ const WAYS = [
     icon: Building2,
     title: 'Businesses',
     body: 'Campaigns, promotions and student-focused communication. Marketplace participation when it opens.',
+    to: '/contact?topic=marketplace',
+    label: 'Sell with us',
   },
   {
     icon: CalendarDays,
     title: 'Event organisers',
     body: 'List the event, sell tiers, add registration questions, scan people in.',
+    to: '/contact?topic=event',
+    label: 'Host an event',
+  },
+  {
+    icon: Utensils,
+    title: 'Catering',
+    body: 'A hall, a hostel, a department night. The kitchen travels.',
+    to: '/contact?topic=catering',
+    label: 'Plan catering',
   },
 ];
 
@@ -42,7 +53,7 @@ export default function Businesses() {
           trail={TRAIL}
           actions={
             <>
-              <Link to="/contact" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">
+              <Link to="/contact?topic=partnership" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">
                 <Handshake className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" /> Talk to us
               </Link>
               <Link to="/explore/marketplace" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">Marketplace status</Link>
@@ -58,13 +69,18 @@ export default function Businesses() {
         <Section eyebrow="Ways in" title="Pick what you are">
           <div className="grid gap-2.5 sm:grid-cols-2">
             {WAYS.map((way) => (
-              <Card key={way.title} className="p-4">
-                <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <way.icon className="h-4 w-4" aria-hidden="true" />
-                </div>
-                <p className="text-sm font-bold text-foreground">{way.title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{way.body}</p>
-              </Card>
+              <Link key={way.title} to={way.to} className="group block">
+                <Card className="h-full p-4 transition-colors group-hover:border-primary/40">
+                  <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <way.icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm font-bold text-foreground">{way.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{way.body}</p>
+                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                    {way.label} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Card>
+              </Link>
             ))}
           </div>
         </Section>
@@ -72,38 +88,19 @@ export default function Businesses() {
         <Section eyebrow="Catering" title="Tell us the date, the headcount and the setting">
           <Card className="p-4">
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Catering is agreed per event, because a 20-person meeting and a 200-person hall are different jobs. We did
-              67 registered guests on 27 November 2026, that is the only catering number we will put our name to.
+              Catering is agreed per event, because a 20-person meeting and a 200-person hall are different jobs. We
+              catered an event for 67 registered guests on 27 November 2026.
             </p>
-            <Link to="/contact" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
+            <Link to="/contact?topic=catering" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
               Plan a catering job <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Card>
         </Section>
 
-        <Section eyebrow="How we work" title="Straight answers up front">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <Card className="p-4">
-              <p className="text-sm font-bold text-foreground">We will not quote numbers we cannot show.</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Launch figures (about 1,000 visits and 176 active users in the first month, no paid ads) are given with
-                their timeframe. They are not current live metrics.
-              </p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-sm font-bold text-foreground">The marketplace is not open yet.</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                It is built and waiting. We will not list your business on a page students cannot buy from until it is
-                switched on.
-              </p>
-            </Card>
-          </div>
-        </Section>
-
         <CTAStrip
-          title="Have something in mind?"
-          body="A sponsorship, a stall, a campaign or a catered event, tell us the shape of it."
-          primary={{ to: '/contact', label: 'Contact Holy Grills' }}
+          title="Feeding a crowd?"
+          body="Tell us the date, the headcount and the setting. We will tell you what we can do."
+          primary={{ to: '/contact?topic=catering', label: 'Plan a catering job' }}
           secondary={{ to: '/our-founder', label: 'Meet the founder' }}
         />
       </div>

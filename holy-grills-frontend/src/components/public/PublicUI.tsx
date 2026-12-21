@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { MASCOTS } from '@/lib/mascots';
-import FlameMark from '@/components/FlameMark';
+import BrandFlame from '@/components/BrandFlame';
 import type { PublicImage } from '@/config/publicImages';
 
 /**
@@ -163,7 +163,10 @@ export function Section({
  * present file keeps painting from the server HTML.
  */
 export function usePhoto(src?: string) {
-  const [failed, setFailed] = useState(false);
+  // Start on the branded panel: the approved photographs are supplied separately,
+  // so a page must never paint an <img> for a file that is not in the repo yet.
+  // The probe below swaps the photo in as soon as the file really exists.
+  const [failed, setFailed] = useState(true);
   useEffect(() => {
     if (!src) { setFailed(true); return; }
     let live = true;
@@ -185,7 +188,7 @@ export function BrandPanel({ className = '', compact = false, children }: { clas
       aria-hidden="true"
     >
       <div className="absolute inset-0 opacity-[0.16]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #ffffff 0 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
-      {!children && <FlameMark className={compact ? 'h-10 w-10 opacity-90' : 'h-28 w-28 opacity-80'} />}
+      {!children && <BrandFlame className={compact ? 'h-10 w-10 text-white/90' : 'h-28 w-28 text-white/80'} />}
       {children}
     </div>
   );
@@ -286,7 +289,6 @@ export function CTAStrip({ title, body, primary, secondary }: {
 }) {
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-cta p-5 text-white shadow-card sm:p-6">
-      <FlameMark className="absolute -right-3 -top-3 h-24 w-24 opacity-15" />
       <div className="relative">
         <h2 className="font-heading text-lg font-extrabold leading-snug">{title}</h2>
         {body && <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/85">{body}</p>}

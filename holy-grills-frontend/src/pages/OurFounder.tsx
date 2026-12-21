@@ -4,7 +4,7 @@ import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
 import { BrandPanel, PageHead, usePhoto } from '@/components/public/PublicUI';
-import FlameMark from '@/components/FlameMark';
+import BrandFlame from '@/components/BrandFlame';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 import FOUNDER from '@/config/founder';
 
@@ -57,7 +57,7 @@ export default function OurFounder() {
               ) : (
                 <BrandPanel>
                   <div className="relative flex h-full w-full flex-col justify-between p-4 text-white">
-                    <FlameMark className="h-9 w-9 opacity-90" />
+                    <BrandFlame className="h-9 w-9 opacity-90" />
                     <div>
                       <p className="font-heading text-base font-extrabold leading-tight">{FOUNDER.name}</p>
                       <p className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{FOUNDER.role}</p>
@@ -76,14 +76,23 @@ export default function OurFounder() {
               prospects. He is also the lead designer at {FOUNDER.brand}, the design brand behind the name.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Holy Grills started with a grill outside a hostel and a group of students who wanted better food around
-              campus. {FOUNDER.shortName} founded the company and leads it today, and he is one part of the team that
-              keeps it running: the kitchen, the riders, the people answering messages and the team building the
-              platform.
+              Holy Grills began as an idea on his bed. Around campus, roadside suya and roadside grills were everywhere,
+              but nobody could promise a plate you would fully trust. The plan was a premium grilled meal cooked on the
+              same open flame, handled properly, priced for students.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The approach has been the same since the first plate. Cook it properly, listen to what students actually
-              say, then build the next thing well.
+              It did not stay a grill for long. Students kept coming back for more than the food, so the brand grew into
+              a community: points, streaks, squads, events, and a place to belong on campus.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              He did not start alone. Two friends began it with him, and the three of them ran the first location in
+              front of Adeboye together. Over time they got busy with their own lives, and {FOUNDER.shortName} carries it
+              today. They were there at the beginning, and that remains part of the story.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Today he is one part of a team: the kitchen, the riders, the people answering messages and the team
+              building the platform. The approach has not changed since the first plate. Cook it properly, listen to
+              what students actually say, then build the next thing well.
             </p>
 
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 text-xs">
@@ -106,7 +115,7 @@ export default function OurFounder() {
             </dl>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link to="/contact" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">
+              <Link to="/contact?topic=general" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Contact the team
               </Link>
               <Link to="/about" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">

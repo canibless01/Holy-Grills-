@@ -721,3 +721,93 @@ screen with photography. Every page was re-captured at 390px.
 | `smoke` | pass |
 | FAQ answers in pre-rendered HTML | yes, both the Pending answer and the transfer limits appear in `dist/faq/index.html` |
 | Screenshots | `docs/evidence/public-ui/round3/` replaced: 12 pages at 390px plus home, Holy Points, founder, About and News at 1440px |
+
+---
+
+## 14. Entry points, the founder story, and an empty photo folder
+
+### The method section
+
+The static block is gone for good. What remains, when the kitchen has not published
+its slider yet, is one sentence and a link:
+
+> Grilled on open flame, basted to the end. How it is made
+
+It is a single line with no heading and no card, so a crawler still finds the
+method, and a visitor is not shown a section that repeats the real one. When the
+slider is published, the line disappears and the slider takes its place.
+
+### Buttons now open the thing they name
+
+- `Host an event with us` (Events) goes to `/contact?topic=event`, not to the
+  generic businesses page.
+- `Talk to us` and the three way-in cards (Businesses) go to the matching topic.
+- `Plan a catering job` goes to `/contact?topic=catering`.
+- The Contact page reads the topic from the URL, retitles itself, and the WhatsApp
+  button opens with that sentence already typed: date, headcount and venue for
+  catering, the idea for an event, the business name for the marketplace. Nobody
+  lands in an empty chat box.
+- The WhatsApp control is now a full-width gradient button, and the email fallback
+  is a matching outline button, so neither reads as plain text any more.
+- Topic chips on the page switch the message without a reload.
+
+`src/lib/publicWhatsApp.ts` holds the topics and the prefill helper, so the copy
+exists once.
+
+### Corrections
+
+- About: the address is `holygrills.online`, not `.com`.
+- FAQ transfer answer: "Yes. You can send Holy Points to another student, minimum
+  10 HP, once you have three delivered orders." No feature flag language.
+- Marketplace: "until it opens", not "until it is switched on".
+- Businesses: the hedging section is removed, the 67 guest line stays as a plain
+  service fact, and the page now lists the three ways in the order it promises.
+
+### The founder story
+
+The page now opens with who he is, then the beginning:
+
+- The idea came on his bed: roadside suya and grills everywhere, none of them
+  promising a plate you could trust, so the plan was a premium grilled meal on the
+  same open flame, handled properly and priced for students.
+- It did not stay a grill: students came back for more than food, and the brand
+  grew into points, streaks, squads and events.
+- He did not start alone. Two friends began it with him and the three of them ran
+  the first location in front of Adeboye together. Over time they got busy with
+  their own lives and he carries it today. They were there at the beginning, and
+  that stays part of the story. Nothing frames them as having let anyone down.
+- Today he is one part of a team.
+
+### Photos
+
+No placeholder photography ships. The files that had been copied in as stand-ins
+were deleted, `usePhoto` now starts on the branded panel and swaps a real file in
+when it loads, and every public image slot therefore renders the brand gradient
+with the flame mark until the owner supplies the real shot. Crawlers see no image
+tags for files that do not exist.
+
+`src/components/BrandFlame.tsx` is a local, filled brand flame drawn in SVG, used
+on public placeholders so the pages never depend on the media host answering.
+`docs/PUBLIC_IMAGE_BRIEF.md` lists every file, crop and subject, and
+`public/photos/README.md` points at it.
+
+### The category row
+
+Three circles, centred at every width, larger on desktop (176px), each one opening
+the menu page. They no longer auto-scroll, so nothing is pushed to one side.
+
+### The sidebar
+
+The phone sheet now starts collapsed: Order, Learn, Company, Support are buttons
+with a caret, and the links appear only when the group is opened.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui24.log`) |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| Pre-rendered HTML | no `<img>` for a missing photo; method line present; `holygrills.online` on About; Adeboye on the founder page |
+| Screenshots | `docs/evidence/public-ui/round3/`: 15 pages at 390px plus six at 1440px |

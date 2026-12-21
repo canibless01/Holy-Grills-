@@ -40,7 +40,7 @@ const TIMELINE = [
   {
     when: 'Second week of November 2026',
     title: 'Our own site goes live',
-    body: 'holygrills.com launches with the menu, accounts, Holy Points and campus events in one place. The same kitchen, finally with a front door of its own.',
+    body: 'holygrills.online launches with the menu, accounts, Holy Points and campus events in one place. The same kitchen, finally with a front door of its own.',
     tag: 'The platform',
   },
   {
