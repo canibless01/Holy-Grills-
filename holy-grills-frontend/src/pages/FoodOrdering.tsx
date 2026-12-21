@@ -1,242 +1,154 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, Info, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Flame } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { Bed, CTAPanel, Chip, ImageTile, PageHero, PullQuote, SectionHead, StepRail } from '@/components/public/PublicUI';
-import MascotStandee from '@/components/mascot/MascotStandee';
+import { ActionLink, Card, Chip, CTAStrip, ImageBand, Notice, PageHead, Section, Steps, Thumb } from '@/components/public/PublicUI';
 import { useCampus } from '@/lib/campusContext';
 import { liveApi } from '@/lib/liveApi';
 import { formatNaira } from '@/lib/hgUtils';
 import { menuImage } from '@/lib/menuImages';
+import { PUBLIC_IMAGES } from '@/config/publicImages';
 import APP_CONFIG from '@/config/app.config';
 
 const META = metaForPath('/food');
 const TRAIL = trailFor(META.path);
 
 const ORDER_STEPS = [
-  'Explore the available menu.',
-  'Select your preferred meal.',
-  'Choose available add-ons or options.',
-  'Add items to your cart.',
-  'Review your order.',
-  'Provide the required delivery information.',
-  'Complete checkout using an available payment method.',
-  'Track your order through the supported tracking process.',
+  'Open the menu and pick your campus.',
+  'Choose a meal, then any options it comes with.',
+  'Add it to your cart and check the total.',
+  'Tell us where to bring it.',
+  'Pay with wallet or card.',
+  'Track it with the code we send you.',
 ];
 
-const FOOD_TAGS = ['Open-flame grilled favourites', 'Fries and wing plates', 'Loaded Spag', 'Sides and add-ons'];
-
 /**
- * Food & Ordering — the public food page.
+ * Food — the public food page.
  *
- * Everything commercial on this page is read from the backend for the visitor's
- * campus: categories, product names, descriptions, photos, prices and
- * availability. Nothing is typed into the source, and an unavailable item stays
- * visibly unavailable. If the read fails the page keeps its editorial content and
- * routes the visitor to the live menu instead of showing an empty shell.
- *
- * Guest ordering is stated plainly because it is real: `POST /api/orders`
- * accepts guest details, and the cart/receipt flow keeps working without an
- * account.
+ * Same shape as the app's menu: a header, a live list of what the kitchen is
+ * actually selling for the visitor's campus, then how ordering works. Prices,
+ * photos and availability come from the API; if it does not answer, the page
+ * keeps its copy and points at the live menu instead of showing an empty rail.
  */
 export default function FoodOrdering() {
   const { campusId, campuses } = useCampus();
   const [items, setItems] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!campusId) { setItems([]); setCategories([]); return; }
+    if (!campusId) { setItems([]); return; }
     let live = true;
     setLoading(true);
-    setFailed(false);
-    Promise.all([
-      liveApi.menu.getItems({ campus_id: campusId, available_only: 'false' }),
-      liveApi.menu.getCategories({ campus_id: campusId }),
-    ])
-      .then(([menu, cats]: any[]) => {
+    liveApi.menu
+      .getItems({ campus_id: campusId, available_only: 'true' })
+      .then((response: any) => {
         if (!live) return;
-        setItems((menu?.items || []).slice(0, 6));
-        setCategories(Array.isArray(cats) ? cats.filter((c) => c.is_active !== false) : []);
+        setItems((response?.items || []).filter((item: any) => item.is_available !== false && !item.is_sold_out).slice(0, 6));
       })
-      .catch(() => { if (live) { setFailed(true); setItems([]); setCategories([]); } })
+      .catch(() => { if (live) setItems([]); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [campusId]);
 
-  const campusName = campuses?.find((c: any) => c.id === campusId)?.name || '';
+  const campusName = campuses?.find((campus: any) => campus.id === campusId)?.name || '';
 
   return (
     <>
       <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
 
-      <div className="space-y-5 sm:space-y-7">
-        <PageHero
-          tone="image"
-          image="/photos/hostel-table.jpg"
-          imageMobile="/photos/hostel-table-mobile.jpg"
-          imagePosition="center"
-          trail={TRAIL}
+      <div className="space-y-6">
+        <PageHead
           eyebrow="Food & Ordering"
-          title="Good food. Made for"
-          accent="campus life."
-          lead="At Holy Grills, food is where many of our relationships begin. Freshly prepared meals inspired by student preferences, everyday cravings and the joy of sharing good food."
+          title="Good food, made for campus life."
+          lead="Open-flame grills, loaded plates and sides — cooked to order, delivered around campus."
+          trail={TRAIL}
           actions={
             <>
-              <Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">
-                <Flame className="h-4 w-4" aria-hidden="true" /> Open the menu
-              </Link>
-              <Link to="/track-orders" className="inline-flex items-center gap-1.5 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white">
-                Track an order
-              </Link>
+              <ActionLink to="/menu">Open the menu</ActionLink>
+              <ActionLink to="/track-orders" variant="outline">Track an order</ActionLink>
             </>
           }
-          footnotes="Order as a guest — no account needed to check out."
         />
 
-        <div className="-mt-1 flex flex-wrap gap-2">
-          {FOOD_TAGS.map((tag) => (
-            <Chip key={tag}>{tag}</Chip>
-          ))}
-        </div>
+        <ImageBand image={PUBLIC_IMAGES.food} ratio="h-44 sm:h-56">
+          <Chip variant="glass"><Flame className="h-3 w-3" aria-hidden="true" /> Cooked over open fire</Chip>
+          <p className="mt-1.5 font-heading text-lg font-extrabold text-white sm:text-xl">Marinated deep. Cooked hard. Basted to the end.</p>
+        </ImageBand>
 
-        {/* LIVE MENU */}
-        <section aria-labelledby="menu-preview-heading">
-          <SectionHead
-            eyebrow="Our food"
-            title={campusName ? `What is on at ${campusName}` : 'The live menu'}
-            lead="Names, prices, photos and availability below come straight from the live menu. The menu page always has the current list for your campus."
-            action={<Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:border-primary/40">Sort by category <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>}
-          />
-
-          {categories.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {categories.map((category) => (
-                <li key={category.id} className="rounded-full border border-border bg-muted/50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                  {category.name}
-                </li>
-              ))}
-            </ul>
-          )}
-
+        <Section
+          eyebrow="Today"
+          title={campusName ? `On the menu at ${campusName}` : 'On the menu today'}
+          sub="Prices and availability come straight from the kitchen."
+          action={<Link to="/menu" className="text-xs font-bold text-primary">Full menu</Link>}
+        >
           {items.length > 0 ? (
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {items.map((item) => (
-                <ImageTile
-                  key={item.id}
-                  to={`/menu/${item.id}`}
-                  image={menuImage(item.image_url, 520)}
-                  alt={item.name}
-                  kicker={item.is_available === false || item.is_sold_out ? 'Unavailable' : 'Available now'}
-                  title={item.name}
-                  body={item.description || undefined}
-                  meta={<span className="font-extrabold text-white">{formatNaira(item.price)}</span>}
-                />
+                <Link key={item.id} to={`/menu/${item.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+                  <Thumb src={menuImage(item.image_url, 400)} alt={item.name} className="aspect-square" />
+                  <div className="flex flex-1 flex-col p-3">
+                    <p className="text-sm font-bold leading-snug text-foreground">{item.name}</p>
+                    <p className="mt-auto pt-1 text-xs font-semibold text-primary">{formatNaira(item.price)}</p>
+                  </div>
+                </Link>
               ))}
             </div>
           ) : (
-            <div className="mt-4 overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="max-w-xl">
-                  <Chip><ShoppingBag className="h-3 w-3" aria-hidden="true" /> Live list</Chip>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-                    {!campusId
-                      ? 'Choose your campus on the menu page and the live list will load for it.'
-                      : loading
-                        ? 'Loading the current menu…'
-                        : failed
-                          ? 'The menu could not be read just now. The live menu page will retry when it opens.'
-                          : 'Nothing is listed at this moment. Prices and availability always come from the kitchen.'}
-                  </p>
-                </div>
-                <Link to="/menu" className="shrink-0 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">
-                  Open the live menu
-                </Link>
-              </div>
-            </div>
+            <Card className="p-4">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {!campusId
+                  ? 'Pick your campus on the menu and the live list loads for it.'
+                  : loading
+                    ? 'Checking what the kitchen has available…'
+                    : 'The live list is not loading right now. The menu page is always the source of truth.'}
+              </p>
+              <Link to="/menu" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                Open the live menu <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Card>
           )}
-        </section>
+        </Section>
 
-        {/* SIGNATURE */}
-        <Bed tone="cream" id="loaded-spag">
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-            <div className="relative lg:col-span-5">
-              <div className="overflow-hidden rounded-3xl border border-border shadow-card">
-                <img src="/photos/hostel-feast.jpg" alt="Students sharing a Holy Grills meal around a table" loading="lazy" decoding="async" className="h-56 w-full object-cover sm:h-64" />
-              </div>
-              <MascotStandee mascot="thinking" className="absolute -bottom-6 -right-3 w-20 sm:w-24" alt="Holy Grills mascot thinking" />
+        <Section eyebrow="The signature" title="Loaded Spag">
+          <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
+            <div className="sm:col-span-5">
+              <ImageBand image={PUBLIC_IMAGES.loadedSpag} ratio="aspect-[4/3]" />
             </div>
-            <div className="lg:col-span-7">
-              <Chip>Signature</Chip>
-              <h2 className="mt-3 font-heading text-xl font-extrabold text-foreground sm:text-2xl">Loaded Spag</h2>
+            <div className="sm:col-span-7">
+              <p className="text-sm leading-relaxed text-muted-foreground">{APP_CONFIG.brand.signatureDish.description}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {APP_CONFIG.brand.signatureDish.description}
+                Built to actually fill you up. Today&rsquo;s price and options are on the menu.
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                It combines spaghetti with ingredients including beef, hot dogs, plantain and vegetables to create a
-                more substantial meal. Current price, options and availability are shown on the live menu.
-              </p>
-              <Link to="/menu" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">
-                See it on the menu <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <Link to="/menu" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                See it on the menu <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           </div>
-        </Bed>
+        </Section>
 
-        {/* HOW TO ORDER */}
-        <section id="how-to-order" aria-labelledby="how-to-order-heading" className="scroll-mt-24">
-          <SectionHead
-            eyebrow="How to order"
-            title="From the menu to your plate."
-            lead="Eight steps, in the order you will meet them. Nothing here needs an account until you want history and rewards."
-          />
-          <div className="mt-4">
-            <StepRail steps={ORDER_STEPS} />
+        <Section eyebrow="How to order" title="Six steps, no account needed">
+          <Steps steps={ORDER_STEPS} />
+          <div className="mt-2.5">
+            <Notice>
+              You can check out as a guest. An account is only needed for order history, Holy Points and rewards.
+            </Notice>
           </div>
-          <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-primary/25 bg-primary/[0.06] px-4 py-3 text-sm text-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>
-              You can order as a guest — no account needed to check out. An account is only required for order
-              history, Holy Points and rewards.
-            </span>
-          </div>
-        </section>
+        </Section>
 
-        {/* AVAILABILITY */}
-        <Bed tone="dark" id="windows">
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <Chip tone="dark">Availability</Chip>
-              <h2 className="mt-3 font-heading text-xl font-extrabold text-white sm:text-2xl">Ordering windows and delivery.</h2>
-              <p className="mt-2 text-sm leading-relaxed text-beige-soft/85">
-                Opening windows, delivery areas and fees are set by the kitchen for each campus and are shown while
-                you order — on the menu page, in the cart and at checkout. They can differ from day to day, so the
-                platform (not this page) is the source of truth.
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-beige-soft/85">
-                Already ordered? Track it with the order number and tracking code from your confirmation email.
-              </p>
-              <Link to="/track-orders" className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white">
-                Track an order <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="lg:col-span-5">
-              <PullQuote cite="How the kitchen works" invert>
-                Prices, options and windows come from the kitchen — the page you ordered on is never the source of truth.
-              </PullQuote>
-            </div>
-          </div>
-        </Bed>
+        <Section eyebrow="Delivery" title="When we deliver, and how far">
+          <Card className="p-4 text-sm leading-relaxed text-muted-foreground">
+            Opening times, delivery areas and fees are set by the kitchen per campus and shown while you order — on the
+            menu, in the cart and at checkout. They can change day to day, so the checkout total is the one that counts.
+          </Card>
+        </Section>
 
-        <CTAPanel
+        <CTAStrip
           title="Hungry now?"
-          body="The live menu shows what is available today, for your campus, at the price the kitchen is selling it."
+          body="The live menu shows what is available today, at the price the kitchen is selling it."
           primary={{ to: '/menu', label: 'Order Food' }}
           secondary={{ to: '/track-orders', label: 'Track an order' }}
-          mascot={<MascotStandee mascot="hips" className="w-24 sm:w-32" alt="Holy Grills mascot" />}
         />
       </div>
     </>

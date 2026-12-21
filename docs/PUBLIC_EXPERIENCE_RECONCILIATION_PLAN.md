@@ -384,3 +384,75 @@ visual language.
 Events information page, the brief's additional FAQ entries, the Contact split
 (customer support vs business/partnership), and pre-rendering individual product
 pages. The signed-in simplification remains a proposal awaiting approval.
+
+---
+
+## 10. Second UI round — app parity, real copy, fewer surfaces (2026-12-21)
+
+The first redesign replaced flat cards with decorative bands. It was too much: every
+page carried gradient blocks, mascots and photography that the brand has not
+approved, and the writing still explained itself instead of telling the reader what
+they needed. This round removes the decoration and aligns the public site with the
+signed-in product.
+
+### Design
+
+- **Hero parity.** The visitor hero is now built to the same spec as the signed-in
+  hero (`HeroCarousel`): full-bleed, 64–74vh, same scrim, same eyebrow pill, same
+  white headline with a brand-gradient tail, same gradient CTA. It is static — one
+  repo image (`/photos/hero.jpg`, portrait crop on phones) — so there is no
+  storefront query, no loading state and no "waiting for the grill" message before
+  the headline.
+- **Same grammar as the app.** Compact `PageHead`, `Section` (eyebrow → small
+  heading → one line), app-style cards, rails and gradient panels. Marketing beds,
+  oversized numerals, FAQ-in-page theatre and decorative marquees are gone.
+- **Home mirrors the signed-in home**: hero → menu rail → Holy Points panel →
+  reviews → newsletter, then only the public-only blocks (What's inside, Who we
+  are). Menu rail, reviews and the newsletter all render a static first item, so
+  the page is complete before the API answers and a crawler sees real content.
+- **Home hero image = one file.** `src/config/publicImages.ts` is the single
+  manifest for every public image; `public/photos/README.md` lists the exact files
+  and crops the owner needs to supply. Missing files render a brand gradient panel
+  (`BrandPanel`) rather than a broken image or borrowed stock photography.
+- **Mascots removed** from every public page.
+- **Wordmark without the CDN.** The public header/footer now use
+  `public/brand/wordmark.png`, so the front door cannot render a broken logo when
+  the media CDN is unreachable.
+
+### Navigation and structure
+
+- Footer cut from 5 groups / 14 links to three groups of three (Order · Learn ·
+  Company) plus a compact Support column, with the campus-vs-general contact
+  distinction stated once in the legal line.
+- Phone sheet regrouped by intent: Order · Learn · Company · Account. No status
+  chips, no duplicated Explore list.
+- New public page: **`/explore/events`** — how events actually work (free vs paid,
+  ticket tiers, paying with HP, guest full price, QR admission, group tickets with
+  split payment, refund review, HP credited on check-in). Every claim maps to
+  `holy-grills-backend/app/routes/events.py`. Added to route metadata,
+  pre-rendering, sitemap, breadcrumbs and the Explore model.
+- FAQ gained the events/HP questions (`Can I pay for an event ticket with Holy
+  Points?`, `How do event tickets work?`, `Do I need an account to attend an
+  event?`).
+
+### Copy
+
+Every public page was rewritten in the house voice: second person, short
+sentences, the useful fact first. The "what we will not claim" meta-commentary was
+deleted and replaced with what the reader needs to know. Repetition (the signature
+dish described twice, catering listed twice) was removed.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass, 25 pre-rendered routes |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| Screenshots | `docs/evidence/public-ui/` — 12 pages at 1440px + home at 390px, captured with headless Chromium |
+
+### Waiting on the owner
+
+Approved photography for the ten image slots in `public/photos/README.md`, and the
+approved founder portrait. Until they arrive those slots show the brand panel.

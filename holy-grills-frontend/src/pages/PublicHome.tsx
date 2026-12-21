@@ -1,93 +1,79 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  ArrowRight, CalendarDays, Check, ChevronRight, Flame, Gift, Loader2, Mail, MapPin,
-  ShoppingBag, Store, Users, Utensils,
+  ArrowRight, CalendarDays, Check, Flame, Gift, Loader2, Mail, Store, Utensils,
 } from 'lucide-react';
-import MascotStandee from '@/components/mascot/MascotStandee';
-import TestimonialSlider from '@/components/TestimonialSlider';
-import { BrandHero } from '@/components/public/BrandHero';
-import {
-  Bed, CTAPanel, Chip, FeatureTile, ImageTile, LoopPath, PullQuote, SectionHead, StatRow,
-} from '@/components/public/PublicUI';
+import { PublicHero } from '@/components/public/PublicHero';
+import { ArrowMore, Card, CTAStrip, Chip, ImageBand, Rail, Section, Thumb } from '@/components/public/PublicUI';
+import FlameMark from '@/components/FlameMark';
 import { useCampus } from '@/lib/campusContext';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { liveApi } from '@/lib/liveApi';
 import { toast } from '@/components/ui/use-toast';
 import { formatNaira } from '@/lib/hgUtils';
 import { menuImage } from '@/lib/menuImages';
+import { PUBLIC_IMAGES } from '@/config/publicImages';
 import APP_CONFIG from '@/config/app.config';
 
-const FOOD_PHOTO = '/photos/hostel-table.jpg';
-const GRILL_PHOTO = '/photos/catering-fire.jpg';
-const BRAND_ART = '/brand/mascot-yummy.jpg';
+const HP_TILES = [
+  { icon: Flame, title: 'Earn on orders', body: 'Every plate counts.', to: '/holy-points' },
+  { icon: CalendarDays, title: 'Show up', body: 'Events and streaks add HP.', to: '/explore/events' },
+  { icon: Gift, title: 'Spend it', body: 'Rewards and ticket discounts.', to: '/holy-points#using-hp' },
+  { icon: Utensils, title: 'Tiers', body: 'Ember to Holy.', to: '/holy-points#tiers' },
+];
+
+const INSIDE = [
+  { icon: Flame, title: 'Food', body: 'The menu, prices and availability, live from the kitchen.', to: '/food', cta: 'Explore Food' },
+  { icon: CalendarDays, title: 'Events', body: 'What is on, how tickets work, paying with HP.', to: '/explore/events', cta: 'Explore Events' },
+  { icon: Store, title: 'Marketplace', body: 'Campus businesses, in one place. Not open yet.', to: '/explore/marketplace', cta: 'See the plan' },
+  { icon: Gift, title: 'Holy Points', body: 'How participation earns, and what it unlocks.', to: '/holy-points', cta: 'How HP works' },
+];
 
 /**
  * PublicHome — the visitor homepage.
  *
- * Composition, not a card list: an image hero, a dark marquee band, then
- * alternating beds (cream → paper → dark → fire → paper → cream → brand) with
- * real imagery, oversized numerals, the mascot art and one full-width call to
- * action. It borrows the signed-in homepage's devices — the fire gradient panel,
- * the dark brand bed, the mascot standee, image cards with scrims — so the public
- * site reads as the same product.
+ * Deliberately the same page as the signed-in home, minus the account widgets:
+ * hero → menu rail → Holy Points → reviews → newsletter, then the few public-only
+ * blocks a visitor actually needs (what is inside, who we are). No marketing
+ * bands, no mascots, no invented photography.
  *
- * Rendering rules are unchanged: every heading, paragraph and CTA is static
- * markup (the pre-render ships a finished page), and only backend-owned content
- * (menu items, events, reviews, newsletter) is fetched, each with a composed
- * fallback instead of a spinner.
+ * First paint is complete: the hero is a repo image, the first menu card and the
+ * first review are static markup, and everything else either renders from that
+ * static base or fills in when the API answers. A visitor never watches a
+ * skeleton where a heading should be.
  */
 export default function PublicHome() {
-  const navigate = useNavigate();
   const { campusId } = useCampus();
   const storefront = useStorefrontContent('sections');
 
   const [featured, setFeatured] = useState<any[]>([]);
-  const [menuLoading, setMenuLoading] = useState(false);
-  const [events, setEvents] = useState<any[]>([]);
   const [email, setEmail] = useState('');
   const [subscribing, setSubscribing] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
 
-  const testimonials = (storefront.data || [])
-    .filter((s: any) => s.section_type === 'testimonial' && s.is_active !== false)
-    .map((s: any) => ({
-      text: s.content?.review || s.subtitle || s.title || '',
-      name: s.content?.name || s.title || '',
-      rating: s.content?.rating,
+  const reviews = (storefront.data || [])
+    .filter((section: any) => section.section_type === 'testimonial' && section.is_active !== false)
+    .map((section: any) => ({
+      text: section.content?.review || section.subtitle || section.title || '',
+      name: section.content?.name || section.title || '',
+      rating: section.content?.rating,
     }))
-    .filter((t) => t.text);
+    .filter((review) => review.text)
+    .slice(0, 3);
 
   useEffect(() => {
     if (!campusId) { setFeatured([]); return; }
     let live = true;
-    setMenuLoading(true);
     liveApi.menu
       .getItems({ campus_id: campusId, available_only: 'true' })
       .then((response: any) => {
         if (!live) return;
-        const all = response?.items || [];
-        const available = all.filter((item: any) => item.is_available !== false && !item.is_sold_out);
+        const available = (response?.items || []).filter((item: any) => item.is_available !== false && !item.is_sold_out);
         const picks = available.filter((item: any) => item.is_featured);
-        setFeatured((picks.length ? picks : available).slice(0, 3));
+        setFeatured((picks.length ? picks : available).slice(0, 8));
       })
-      .catch(() => { if (live) setFeatured([]); })
-      .finally(() => { if (live) setMenuLoading(false); });
-    return () => { live = false; };
-  }, [campusId]);
-
-  useEffect(() => {
-    if (!campusId) { setEvents([]); return; }
-    let live = true;
-    liveApi.events
-      .list()
-      .then((response: any) => {
-        if (!live) return;
-        const rows = Array.isArray(response) ? response : response?.events || response?.data || [];
-        setEvents(Array.isArray(rows) ? rows.slice(0, 3) : []);
-      })
-      .catch(() => { if (live) setEvents([]); });
+      .catch(() => { if (live) setFeatured([]); });
     return () => { live = false; };
   }, [campusId]);
 
@@ -105,330 +91,204 @@ export default function PublicHome() {
     setSubscribing(false);
   };
 
-  const dateLabel = (value?: string) => {
-    if (!value) return 'Upcoming';
-    const date = new Date(value);
-    if (!Number.isFinite(date.getTime())) return 'Upcoming';
-    return date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' });
-  };
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: 'easeOut' }}
-      className="space-y-5 sm:space-y-7"
+      transition={{ duration: 0.35, ease: 'easeOut' }}
+      className="space-y-7"
     >
-      {/* 1 — HERO */}
-      <BrandHero />
+      <PublicHero />
 
-      {/* Marquee band — the five parts of one platform, in one continuous line. */}
-      <div className="-mx-4 overflow-hidden bg-gradient-dark py-3 sm:mx-0 sm:rounded-2xl">
-        <div className="hg-marquee flex w-max items-center text-[10px] font-extrabold uppercase tracking-[0.18em]">
-          {[0, 1].map((copy) => (
-            <ul key={copy} aria-hidden={copy === 1} className="flex items-center gap-6 pr-6 text-white/80">
-              {[
-                { label: 'Food', muted: false },
-                { label: 'Holy Points', muted: false },
-                { label: 'Events', muted: false },
-                { label: 'Marketplace · soon', muted: true },
-                { label: 'Community', muted: false },
-              ].map((item) => (
-                <li key={item.label} className="flex items-center gap-6">
-                  <span className={item.muted ? 'text-white/45' : 'text-white'}>{item.label}</span>
-                  <span className="h-1 w-1 rounded-full bg-[#F2B84B]" aria-hidden="true" />
-                </li>
-              ))}
-            </ul>
+      {/* Menu — same rail as the app, with one static card so it is never empty. */}
+      <Section
+        eyebrow="Menu"
+        title="Made for sharing"
+        sub="Fan favourites from the fire."
+        action={<ArrowMore to="/menu" label="Full menu" />}
+      >
+        <Rail label="Featured menu items">
+          <li className="w-40 shrink-0 snap-start">
+            <Link to="/menu" className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
+              <Thumb src={PUBLIC_IMAGES.loadedSpag.src} alt={PUBLIC_IMAGES.loadedSpag.alt} className="aspect-square" />
+              <div className="flex flex-1 flex-col p-3">
+                <p className="text-sm font-bold leading-snug text-foreground">Loaded Spag</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Beef, hot dogs, plantain, vegetables.</p>
+                <p className="mt-auto pt-2 text-[11px] font-bold text-primary">Today&rsquo;s price on the menu</p>
+              </div>
+            </Link>
+          </li>
+          {[
+            { name: 'Grilled favourites', note: 'Chicken and skewers, straight off the fire.' },
+            { name: 'Fries & wings', note: 'The plate that disappears first.' },
+          ].map((item) => (
+            <li key={item.name} className="w-40 shrink-0 snap-start">
+              <Link to="/menu" className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
+                <Thumb alt={item.name} className="aspect-square" />
+                <div className="flex flex-1 flex-col p-3">
+                  <p className="text-sm font-bold leading-snug text-foreground">{item.name}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{item.note}</p>
+                  <p className="mt-auto pt-2 text-[11px] font-bold text-primary">See it on the menu</p>
+                </div>
+              </Link>
+            </li>
           ))}
+          {featured.map((item) => (
+            <li key={item.id} className="w-40 shrink-0 snap-start">
+              <Link to={`/menu/${item.id}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card">
+                <Thumb src={menuImage(item.image_url, 320)} alt={item.name} className="aspect-square" />
+                <div className="flex flex-1 flex-col p-3">
+                  <p className="text-sm font-bold leading-snug text-foreground">{item.name}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{formatNaira(item.price)}</p>
+                  <p className="mt-auto pt-2 text-[11px] font-semibold text-success">Available</p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </Rail>
+      </Section>
+
+      {/* Holy Points — the app's own gradient panel, public wording. */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-cta p-5 text-white shadow-card sm:p-6">
+        <FlameMark className="absolute -right-5 -top-5 h-28 w-28 opacity-10" />
+        <div className="relative">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-white/90">Holy Points</span>
+          <h2 className="mb-1 mt-1 font-heading text-xl font-extrabold">Eat. Earn. Come Back. ❤️‍🔥</h2>
+          <p className="mb-4 max-w-md text-sm text-white/80">Points on what you order, what you attend, and who you bring. Spend them on food and tickets.</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {HP_TILES.map((tile) => (
+              <Link key={tile.title} to={tile.to} className="rounded-xl border border-white/40 p-3.5 transition-colors hover:bg-white/5">
+                <tile.icon className="mb-1.5 h-5 w-5 text-white" aria-hidden="true" />
+                <div className="text-sm font-bold text-white">{tile.title}</div>
+                <div className="text-xs leading-relaxed text-white/75">{tile.body}</div>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* 2 — WHY IT MATTERS */}
-      <Bed tone="cream">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <SectionHead
-              eyebrow="Why it matters"
-              title="More than what’s on your plate."
-              lead="Campus life is full of people to meet, businesses to discover, events to experience and opportunities to explore — but much of it goes unnoticed when it is scattered across different channels."
-            />
-            <div className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
-              <p>
-                Holy Grills brings more of these experiences together, creating easier ways for students to
-                discover what’s happening around them, participate and build meaningful connections.
-              </p>
+      {/* Reviews — one static quote for first paint and crawlers, live ones after. */}
+      <Section eyebrow="Reviews" title="Straight from students" sub="From the people we cook for.">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <Card className="p-4">
+            <div className="mb-2 flex gap-0.5 text-primary" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((star) => <Flame key={star} className="h-3.5 w-3.5" />)}
             </div>
-            <div className="mt-5">
-              <PullQuote cite="The idea behind the platform">Food brings people together. Participation creates more reasons to connect.</PullQuote>
-            </div>
-          </div>
-          <div className="relative lg:col-span-5">
-            <div className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-              <img src={BRAND_ART} alt="Holy Grills mascot holding a grilled heart with flames" loading="lazy" decoding="async" className="h-56 w-full object-cover sm:h-72" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#160d09]/90 to-transparent p-4">
-                <p className="font-heading text-sm font-extrabold text-white">Made With More Than Flame</p>
-                <p className="text-[11px] text-white/70">Faith. Love. Energy. Flavor.</p>
+            <p className="text-sm leading-relaxed text-foreground">&ldquo;Food is where it begins. Participation is the point.&rdquo;</p>
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">The Holy Grills belief</p>
+          </Card>
+          {reviews.map((review) => (
+            <Card key={review.text} className="p-4">
+              <div className="mb-2 flex gap-0.5 text-primary" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((star) => <Flame key={star} className="h-3.5 w-3.5" />)}
               </div>
-            </div>
-            <MascotStandee mascot="thumbsup" className="absolute -bottom-6 -left-4 w-20 sm:w-24" alt="Holy Grills mascot giving a thumbs up" />
-          </div>
-        </div>
-      </Bed>
-
-      {/* 3 — WHERE TO START */}
-      <section aria-labelledby="start-heading">
-        <SectionHead
-          eyebrow="Where to start"
-          title="Find your way into Holy Grills."
-          lead="Four parts of the same platform. Start with the one that is useful to you today."
-          action={<Link to="/explore" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:border-primary/40">Open Explore <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>}
-        />
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FeatureTile icon={<Flame className="w-5 h-5" aria-hidden="true" />} title="Food" body="Discover meals, explore the menu and order food." to="/food" action="Explore Food" />
-          <FeatureTile icon={<Gift className="w-5 h-5" aria-hidden="true" />} title="Holy Points" body="The rewards and participation system behind every order." to="/holy-points" action="Explore Holy Points" />
-          <FeatureTile icon={<CalendarDays className="w-5 h-5" aria-hidden="true" />} title="Events" body="Discover experiences happening around student communities." to="/events" action="Explore Events" status="Active" />
-          <FeatureTile icon={<Store className="w-5 h-5" aria-hidden="true" />} title="Marketplace" body="A developing commerce layer for campus businesses and products." to="/explore/marketplace" action="Learn about it" status="Awaiting activation" />
-        </div>
-      </section>
-
-      {/* 4 — FOOD */}
-      <Bed tone="dark">
-        <SectionHead
-          invert
-          eyebrow="Food"
-          title="Good food is where it begins."
-          lead="Open-flame grilled favourites, sides and Loaded Spag — freshly prepared and made for sharing."
-          action={<Link to="/menu" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Open the menu <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>}
-        />
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.length > 0 ? featured.map((item) => (
-            <ImageTile
-              key={item.id}
-              to={`/menu/${item.id}`}
-              image={menuImage(item.image_url, 480)}
-              alt={item.name}
-              kicker={item.is_available === false || item.is_sold_out ? 'Sold out' : 'Available now'}
-              title={item.name}
-              meta={<span className="font-extrabold text-white">{formatNaira(item.price)}</span>}
-            />
-          )) : (
-            <>
-              <ImageTile to="/menu" image={FOOD_PHOTO} alt="Holy Grills plates with grilled chicken, chips and plantain" kicker="Signature" title="Loaded Spag" body="Spaghetti with beef, hot dogs, plantain and vegetables." meta="See live price on the menu" />
-              <ImageTile to="/menu" image={GRILL_PHOTO} alt="Students holding plates of grilled chicken and chips at a campus grill" kicker="From the grill" title="Flame-grilled favourites" body="Marinated, then cooked over open fire and basted to the end." meta="See live price on the menu" />
-              <div className="flex flex-col justify-between rounded-3xl border border-white/12 bg-white/[0.06] p-5">
-                <div>
-                  <Chip tone="dark"><Utensils className="w-3 h-3" aria-hidden="true" /> The live menu</Chip>
-                  <p className="mt-3 text-sm leading-relaxed text-beige-soft/85">
-                    {menuLoading
-                      ? 'Checking what is available right now…'
-                      : campusId
-                        ? 'Nothing is listed as available at this moment. The menu always shows current prices and availability.'
-                        : 'Pick your campus on the menu page and the live list loads for it — prices and availability always come from the kitchen.'}
-                  </p>
-                </div>
-                <Link to="/menu" className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#F2B84B]">
-                  Open the live menu <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </>
+              <p className="text-sm leading-relaxed text-foreground">&ldquo;{review.text}&rdquo;</p>
+              <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{review.name || 'Holy Grills customer'}</p>
+            </Card>
+          ))}
+          {reviews.length === 0 && (
+            <Card className="flex flex-col justify-center p-4">
+              <p className="text-sm font-bold text-foreground">Ordered before?</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Reviews come from real orders. Leave yours after your next delivery.</p>
+              <Link to="/menu" className="mt-2 text-xs font-bold text-primary">Order and review →</Link>
+            </Card>
           )}
         </div>
-      </Bed>
+      </Section>
 
-      {/* 5 — HOLY POINTS */}
-      <Bed tone="fire">
-        <div className="grid gap-7 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7">
-            <Chip tone="fire">Holy Points</Chip>
-            <h2 className="mt-3 font-heading text-xl font-extrabold leading-tight text-white sm:text-2xl lg:text-[1.9rem]">
-              Participation should have its rewards.
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">
-              Holy Points (HP) are the Holy Grills participation and rewards ecosystem. Eligible activity earns
-              points; points open rewards inside the platform. No rates are quoted here — your account always
-              shows the live rules.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:max-w-lg">
-              {[
-                { icon: ShoppingBag, title: 'Order food', body: 'Every plate counts.' },
-                { icon: Flame, title: 'Keep a streak', body: 'Showing up pays.' },
-                { icon: CalendarDays, title: 'Attend events', body: 'Check in, earn HP.' },
-                { icon: Users, title: 'Review & refer', body: 'Bring your people.' },
-              ].map((feature) => (
-                <div key={feature.title} className="rounded-2xl border border-white/35 bg-white/10 p-3.5">
-                  <feature.icon className="h-5 w-5 text-white" aria-hidden="true" />
-                  <div className="mt-1.5 text-sm font-bold text-white">{feature.title}</div>
-                  <div className="text-[11px] leading-relaxed text-white/80">{feature.body}</div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link to="/holy-points" className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-3 text-sm font-bold text-foreground">How HP works</Link>
-              <Link to="/register" className="inline-flex items-center gap-1.5 rounded-full border border-white/40 px-5 py-3 text-sm font-bold text-white">Create an account</Link>
-            </div>
-          </div>
-          <div className="flex justify-center lg:col-span-5 lg:justify-end">
-            <MascotStandee mascot="cheering" className="w-40 sm:w-52" alt="Holy Grills mascot cheering" />
-          </div>
-        </div>
-      </Bed>
-
-      {/* 6 — EVENTS */}
-      <section aria-labelledby="events-heading">
-        <SectionHead
-          eyebrow="Events"
-          title="There’s more happening around campus."
-          lead="Gatherings, experiences and organised activities — another reason to be part of campus life."
-          action={<Link to="/events" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground hover:border-primary/40">Explore Events <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /></Link>}
-        />
-        {events.length > 0 ? (
-          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {events.map((event) => (
-              <li key={event.id}>
-                <Link to={`/events/${event.id}`} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card transition-transform hover:-translate-y-0.5">
-                  <div className="flex items-center gap-3 border-b border-border bg-gradient-soft px-4 py-3">
-                    <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-cta text-white shadow-glow">
-                      <span className="font-heading text-base font-extrabold leading-none">{dateLabel(event.event_date).split(' ')[0]}</span>
-                      <span className="text-[9px] font-bold uppercase">{dateLabel(event.event_date).split(' ')[1] || ''}</span>
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-primary">Event</p>
-                      <h3 className="truncate font-heading text-sm font-extrabold text-foreground">{event.title || event.name}</h3>
-                    </div>
-                  </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    {event.location && (
-                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {event.location}
-                      </p>
-                    )}
-                    <span className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
-                      View event <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="mt-4">
-            <Bed tone="cream" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-xl">
-                <h3 className="font-heading font-extrabold text-lg text-foreground">Events are live on the platform.</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  What is listed depends on your campus and the day. Open the events page to see what is on, or
-                  talk to us about bringing your own event to Holy Grills.
-                </p>
+      {/* What is inside — the public-only part, kept to four compact cards. */}
+      <Section
+        eyebrow="What's inside"
+        title="A lot to show up for"
+        sub="Everything you can use today, and the one thing you cannot yet."
+        action={<ArrowMore to="/explore" label="Explore" />}
+      >
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {INSIDE.map((item) => (
+            <Link key={item.title} to={item.to} className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition-transform hover:-translate-y-0.5">
+              <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <item.icon className="h-4 w-4" aria-hidden="true" />
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <Link to="/events" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">See events</Link>
-                <Link to="/businesses" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">Host with us</Link>
-              </div>
-            </Bed>
-          </div>
-        )}
-      </section>
-
-      {/* 7 — REVIEWS (genuine, backend-managed; absent while none are published) */}
-      {testimonials.length > 0 && (
-        <Bed tone="cream">
-          <SectionHead eyebrow="Reviews" title="Straight from students." lead="From the people we cook for." />
-          <div className="mt-4">
-            <TestimonialSlider testimonials={testimonials} />
-          </div>
-        </Bed>
-      )}
-
-      {/* 8 — NEWSLETTER */}
-      <Bed tone="brand">
-        <div className="grid gap-5 sm:grid-cols-12 sm:items-center">
-          <div className="sm:col-span-7">
-            <Chip tone="glass"><Mail className="w-3 h-3" aria-hidden="true" /> Fire Feast Squad</Chip>
-            <h2 className="mt-3 font-heading text-xl font-extrabold text-white sm:text-2xl">Get the drops first.</h2>
-            <p className="mt-1.5 text-sm text-white/80">The squad hears everything early — new plates, events and drops.</p>
-          </div>
-          <div className="sm:col-span-5">
-            {subscribed ? (
-              <p className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/15 px-4 py-3 text-xs font-bold text-white">
-                <Check className="h-4 w-4" aria-hidden="true" /> You’re in ❤️‍🔥
-              </p>
-            ) : (
-              <form onSubmit={handleNewsletter} className="flex gap-2">
-                <label htmlFor="public-newsletter-email" className="sr-only">Your email</label>
-                <input
-                  id="public-newsletter-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="Your email"
-                  className="min-w-0 flex-1 rounded-full border-0 bg-white px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-white/60"
-                />
-                <button type="submit" disabled={subscribing} className="shrink-0 rounded-full border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white disabled:opacity-60">
-                  {subscribing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "I'm In"}
-                </button>
-              </form>
-            )}
-          </div>
+              <p className="text-sm font-bold text-foreground">{item.title}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[11px] font-bold text-primary">
+                {item.cta} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </Link>
+          ))}
         </div>
-      </Bed>
+      </Section>
 
-      {/* 9 — COMPANY */}
-      <section aria-labelledby="company-heading" className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
-        <div className="relative overflow-hidden rounded-3xl border border-border lg:col-span-5">
-          <img src="/photos/one-grill-story.jpg" alt="Holy Grills grill set up at a FUTA hostel, students waiting for their food" loading="lazy" decoding="async" className="h-56 w-full object-cover object-right lg:h-full" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#160d09]/90 via-[#160d09]/25 to-transparent" aria-hidden="true" />
-          <div className="absolute inset-x-0 bottom-0 p-5">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F2B84B]">Since 7 January 2025</p>
-            <p className="font-heading text-lg font-extrabold text-white">From one grill at FUTA to a campus platform.</p>
-          </div>
-        </div>
+      {/* Who we are — two sentences and one photo, not a company essay. */}
+      <div className="grid overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <Bed tone="paper" className="h-full">
-            <SectionHead
-              eyebrow="The company"
-              title="More than food. More ways to connect."
-              lead="Holy Grills is building a student ecosystem around campus participation."
-            />
-            <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-              <p>
-                We connect students with the food, people, businesses, events and opportunities around them —
-                and starting at FUTA in Akure, we are building towards a connected network that can serve student
-                communities across universities.
-              </p>
-            </div>
-            <div className="mt-5">
-              <LoopPath steps={['Discover', 'Participate', 'Benefit', 'Return']} />
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link to="/about" className="inline-flex items-center gap-1.5 rounded-full bg-gradient-cta px-5 py-3 text-sm font-bold text-white shadow-glow">About Holy Grills</Link>
-              <Link to="/our-ecosystem" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-5 py-3 text-sm font-bold text-foreground">See the ecosystem</Link>
-            </div>
-          </Bed>
+          <ImageBand image={PUBLIC_IMAGES.students} ratio="aspect-[16/10] lg:aspect-auto lg:h-full" rounded="rounded-none" className="h-full border-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">FUTA · Akure</p>
+            <p className="font-heading text-lg font-extrabold text-white">Started with one grill.</p>
+          </ImageBand>
         </div>
-      </section>
+        <div className="p-5 lg:col-span-5 sm:p-6">
+          <Chip>Who we are</Chip>
+          <h2 className="mt-2 font-heading text-lg font-extrabold leading-snug text-foreground">More than food. More ways to connect.</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            Holy Grills is a student ecosystem built around campus participation: food first, then rewards, events and
+            the businesses students already use.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold text-muted-foreground">
+            <span className="rounded-full border border-border px-2.5 py-1">Since 7 Jan 2025</span>
+            <span className="rounded-full border border-border px-2.5 py-1">Online since 25 Jan 2026</span>
+            <span className="rounded-full border border-border px-2.5 py-1">176 active users in month one</span>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/about" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">Our story</Link>
+            <Link to="/our-founder" className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground">Meet the founder</Link>
+          </div>
+        </div>
+      </div>
 
-      {/* Launch proof — real figures, inside their timeframe. */}
-      <StatRow
-        items={[
-          { value: '7 Jan 2025', label: 'Founded', note: 'Community first, kitchen second' },
-          { value: '25 Jan 2026', label: 'Went online', note: 'Ordering moved to the platform' },
-          { value: '~1,000', label: 'Launch-month visits', note: 'Nov 2026 · no paid ads' },
-          { value: '176', label: 'Active users', note: 'First ~30 days · not current live figures' },
-        ]}
-      />
+      {/* Newsletter — the app's dark end-of-page card. */}
+      <div className="rounded-3xl bg-gradient-dark p-5 text-white shadow-card">
+        <div className="mb-3 flex items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+            <Mail className="h-4 w-4 text-accent" aria-hidden="true" />
+          </div>
+          <div className="leading-tight">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-accent">Fire Feast Squad</span>
+            <span className="text-sm font-semibold">Get the drops first.</span>
+            <span className="mt-0.5 block text-xs text-white/60">New plates, events and offers.</span>
+          </div>
+        </div>
+        {subscribed ? (
+          <div className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-success/40 bg-success/20 px-4 py-2.5 text-xs font-bold text-success">
+            <Check className="h-3.5 w-3.5" aria-hidden="true" /> You&rsquo;re in ❤️‍🔥.
+          </div>
+        ) : (
+          <form onSubmit={handleNewsletter} className="flex max-w-lg gap-2">
+            <label htmlFor="public-newsletter-email" className="sr-only">Your email</label>
+            <input
+              id="public-newsletter-email"
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Your email"
+              className="min-w-0 flex-1 rounded-full border-0 bg-card px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent/50"
+            />
+            <button type="submit" disabled={subscribing} className="shrink-0 rounded-full bg-gradient-cta px-5 py-2.5 text-sm font-bold text-white transition-transform active:scale-95 disabled:opacity-60">
+              {subscribing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "I'm In"}
+            </button>
+          </form>
+        )}
+      </div>
 
-      {/* 10 — CLOSING */}
-      <CTAPanel
-        title="Ready when you are."
-        body="Order as a guest, or create an account for order history, Holy Points and rewards. Either way, the fire is already on."
+      <CTAStrip
+        title="Hungry now? The fire is already on."
+        body="Order as a guest, or create an account for order history, Holy Points and rewards."
         primary={{ to: '/menu', label: 'Order Food' }}
         secondary={{ to: '/track-orders', label: 'Track an order' }}
-        mascot={<MascotStandee mascot="waving" className="w-28 sm:w-36" alt="Holy Grills mascot waving" />}
       />
 
-      <p className="pb-2 text-center text-[10px] font-extrabold uppercase tracking-[0.18em] text-muted-foreground">{APP_CONFIG.tagline}</p>
+      <p className="pb-1 text-center text-[10px] font-extrabold uppercase tracking-[0.18em] text-muted-foreground">{APP_CONFIG.tagline}</p>
     </motion.div>
   );
 }

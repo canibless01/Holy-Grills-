@@ -83,6 +83,9 @@ const FAQS = [
   { q: 'Do I need an account?', a: 'You can order as a guest, but guests do not earn Holy Points. An account is the better plan ❤️‍🔥.', c: 'Account & Profile' },
   { q: 'Who can create an account?', a: 'You need to be at least 16.', c: 'Account & Profile' },
   { q: 'How do I contact Holy Grills?', a: 'WhatsApp, email or call. Details are below. We reply.', c: 'Account & Profile' },
+  { q: 'Can I pay for an event ticket with Holy Points?', a: 'Yes, on paid events that enable it. You choose it at registration and the HP comes off the ticket price. If your balance is short, nothing is deducted and you can still pay full price. Free events need no payment at all.', c: 'Holy Points & Rewards' },
+  { q: 'How do event tickets work?', a: 'Find an event, register, and your ticket arrives with a QR code. The door scans it once. Events that carry HP credit it when you check in, not when you register.', c: 'Holy Points & Rewards' },
+  { q: 'Do I need an account to attend an event?', a: 'No. You can register as a guest at full price. An account is what keeps your tickets, your HP and your history in one place.', c: 'Account & Profile' },
   { q: 'How do I delete my data?', a: 'Email us and we will help. Your data is yours.', c: 'Account & Profile' },
 
   // Campus & Community

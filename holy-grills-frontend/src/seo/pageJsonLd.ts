@@ -30,6 +30,11 @@ type JsonLdBlock = Record<string, unknown>;
 /** The visible breadcrumb trail for a public page. */
 const TRAILS: Record<string, Crumb[]> = {
   '/explore': [{ label: 'Home', to: '/' }, { label: 'Explore' }],
+  '/explore/events': [
+    { label: 'Home', to: '/' },
+    { label: 'Explore', to: '/explore' },
+    { label: 'Events' },
+  ],
   '/explore/marketplace': [
     { label: 'Home', to: '/' },
     { label: 'Explore', to: '/explore' },

@@ -109,6 +109,13 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       'Food, Holy Points, events, marketplace and community: what each part of the Holy Grills ecosystem is, and what you can use today.',
     path: '/explore',
   },
+  '/explore/events': {
+    lastModified: '2026-12-21',
+    title: 'Events & Tickets',
+    description:
+      'How Holy Grills events work: ticket tiers, paying with Holy Points, QR admission, group tickets, refunds, and HP for checking in.',
+    path: '/explore/events',
+  },
   '/explore/marketplace': {
     lastModified: '2026-12-21',
     title: 'Marketplace',
@@ -236,6 +243,7 @@ export const PRERENDER_ROUTES = [
   '/terms',
   // Public company + ecosystem pages (2026-12 reconciliation).
   '/explore',
+  '/explore/events',
   '/explore/marketplace',
   '/about',
   '/our-founder',

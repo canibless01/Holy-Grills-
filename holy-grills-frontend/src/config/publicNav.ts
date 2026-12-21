@@ -51,9 +51,9 @@ export const EXPLORE_DESTINATIONS: PublicDestination[] = [
     status: 'Active',
   },
   {
-    to: '/events',
+    to: '/explore/events',
     label: 'Events',
-    blurb: 'Discover what is happening around your campus.',
+    blurb: 'What is on, how tickets work, and paying with HP.',
     availability: 'active',
     status: 'Active',
   },
@@ -77,32 +77,27 @@ export const EXPLORE_DESTINATIONS: PublicDestination[] = [
  *  and the legal/company identity; "Holy Grills LTD" appears only there. */
 export const PUBLIC_FOOTER_COLUMNS: { heading: string; links: { to: string; label: string }[] }[] = [
   {
+    heading: 'Order',
+    links: [
+      { to: '/menu', label: 'Menu' },
+      { to: '/track-orders', label: 'Track an order' },
+      { to: '/faq', label: 'FAQs' },
+    ],
+  },
+  {
+    heading: 'Learn',
+    links: [
+      { to: '/holy-points', label: 'Holy Points' },
+      { to: '/explore/events', label: 'Events' },
+      { to: '/explore/marketplace', label: 'Marketplace' },
+    ],
+  },
+  {
     heading: 'Company',
     links: [
-      { to: '/about', label: 'About Holy Grills' },
-      { to: '/our-story', label: 'Our Story' },
-      { to: '/our-founder', label: 'Our Founder' },
-      { to: '/our-ecosystem', label: 'Our Ecosystem' },
-      { to: '/news', label: 'News & Stories' },
-    ],
-  },
-  {
-    heading: 'Explore',
-    links: [
-      { to: '/food', label: 'Food & Ordering' },
-      { to: '/holy-points', label: 'Holy Points' },
-      { to: '/events', label: 'Events' },
-      { to: '/explore/marketplace', label: 'Marketplace' },
-      { to: '/businesses', label: 'For Businesses & Partners' },
-    ],
-  },
-  {
-    heading: 'Support',
-    links: [
-      { to: '/faq', label: 'FAQs' },
-      { to: '/contact', label: 'Contact' },
-      { to: '/track-orders', label: 'Track your order' },
-      { to: '/terms', label: 'Terms & Privacy' },
+      { to: '/about', label: 'About' },
+      { to: '/our-founder', label: 'Founder' },
+      { to: '/news', label: 'News' },
     ],
   },
 ];

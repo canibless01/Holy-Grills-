@@ -82,6 +82,7 @@ const FoodOrdering = lazy(() => import('@/pages/FoodOrdering'));
 const HolyPoints = lazy(() => import('@/pages/HolyPoints'));
 const Businesses = lazy(() => import('@/pages/Businesses'));
 const ExploreMarketplace = lazy(() => import('@/pages/ExploreMarketplace'));
+const PublicEvents = lazy(() => import('@/pages/PublicEvents'));
 const News = lazy(() => import('@/pages/News'));
 const NewsArticle = lazy(() => import('@/pages/NewsArticle'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
@@ -130,6 +131,7 @@ const AppRoutes = () => {
             reaches them without leaving the app. */}
         <Route path="/explore" element={<Explore />} />
         <Route path="/explore/marketplace" element={<ExploreMarketplace />} />
+        <Route path="/explore/events" element={<PublicEvents />} />
         <Route path="/about" element={<About />} />
         <Route path="/our-founder" element={<OurFounder />} />
         <Route path="/our-ecosystem" element={<OurEcosystem />} />
