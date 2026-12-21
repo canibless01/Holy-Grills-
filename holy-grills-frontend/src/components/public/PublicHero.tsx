@@ -4,7 +4,7 @@ import { PUBLIC_IMAGES } from '@/config/publicImages';
 import { BrandMark, usePhoto } from '@/components/public/PublicUI';
 
 /**
- * PublicHero — the visitor hero, built to the signed-in hero's spec.
+ * PublicHero, the visitor hero, built to the signed-in hero's spec.
  *
  * Same full-bleed frame (`-mx-*`, 78vh, min 480px), same scrim, same eyebrow
  * pill, same white headline with a brand-gradient tail, same single gradient CTA
@@ -18,7 +18,7 @@ import { BrandMark, usePhoto } from '@/components/public/PublicUI';
  */
 export function PublicHero({
   eyebrow = 'FUTA · Akure',
-  lead = 'Good food, rewards and campus experiences in one place. Order as a guest — no account needed.',
+  lead = 'Good food, rewards and campus experiences in one place. Order as a guest, no account needed.',
 }: {
   eyebrow?: string;
   lead?: string;

@@ -8,7 +8,7 @@ import PageNotFound from '@/lib/PageNotFound';
 
 /**
  * One news article. Static content, so an unknown slug is a real 404 rather than
- * an empty page — a crawler should not index a URL with nothing behind it.
+ * an empty page, a crawler should not index a URL with nothing behind it.
  */
 export default function NewsArticle() {
   const { slug } = useParams();

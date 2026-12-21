@@ -12,7 +12,7 @@ import { getStorefrontSections } from '@/lib/storefrontMockData';
 import APP_CONFIG from '@/config/app.config';
 import { googleReviewUrl } from '@/lib/googleReviews';
 
-/** Head data for /our-story — same object the pre-render writes (src/seo/routeMeta.ts). */
+/** Head data for /our-story, same object the pre-render writes (src/seo/routeMeta.ts). */
 const META = metaForPath('/our-story');
 
 const STORY_CARDS = [

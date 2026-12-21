@@ -6,7 +6,7 @@ import { metaForPath } from '@/seo/routeMeta';
 import { Plus, HelpCircle, Search } from 'lucide-react';
 import APP_CONFIG from '@/config/app.config';
 
-/** Head data for /faq — same object the pre-render writes (src/seo/routeMeta.ts). */
+/** Head data for /faq, same object the pre-render writes (src/seo/routeMeta.ts). */
 const META = metaForPath('/faq');
 
 const CATS = [
@@ -65,9 +65,9 @@ const FAQS = [
   { q: 'What are daily streaks?', a: 'Come back and keep the streak going. Your bonus grows.', c: 'Holy Points & Rewards' },
   { q: 'What is the difference between Active and Pending HP?', a: 'Pending is on its way. It becomes Active once your order is delivered, and Active is what you can spend.', c: 'Holy Points & Rewards' },
   { q: 'Do my Holy Points expire?', a: 'Keep showing up and they stay with you. Go quiet for a long stretch and they slowly fade 😉.', c: 'Holy Points & Rewards' },
-  { q: 'How do tiers work?', a: 'You climb from Ember to Flame to Blaze to Holy. Each tier makes your points work harder. Stay active to keep your tier.', c: 'Holy Points & Rewards' },
+  { q: 'How do tiers work?', a: 'You climb from Ember to Flame to Blaze and Holy based on the HP you earn in a rolling 120 day window, not on your balance. Ember starts at 0 HP, Flame at 2,500, Blaze at 7,500 and Holy at 20,000. Each tier multiplies the HP your food earns and adds benefits: birthday HP, a monthly bonus or side credit, and free delivery at Holy. A grace period protects your status instead of dropping it the same day.', c: 'Holy Points & Rewards' },
   { q: 'Where do I spend my HP?', a: 'On event tickets, rewards, and challenges with exclusive prizes. The Marketplace joins the list soon.', c: 'Holy Points & Rewards' },
-  { q: 'Can I send HP to a friend?', a: 'Yes. Send some of your active HP to a fellow student from the Holy Points page.', c: 'Holy Points & Rewards' },
+  { q: 'Can I send HP to a friend?', a: 'Yes, when your campus has HP transfer switched on. Active HP can go to another student on the same campus, minimum 10 HP, and you need at least 3 delivered orders before you can send. You cannot send to yourself, and both sides see the transfer in their HP history.', c: 'Holy Points & Rewards' },
   { q: 'What is the leaderboard?', a: 'It shows who is showing up most, this week, this month or all time. Top spots win real rewards, and rankings reset every month.', c: 'Holy Points & Rewards' },
   { q: 'What is the Hall of Fame?', a: 'Where students who stay at the top, month after month, are inducted. One big month is not enough. Members get exclusive rewards to match their status, and as Holy Grills grows, so does their name.', c: 'Holy Points & Rewards' },
   { q: 'What are Order Locks?', a: 'Lock a reward for a day you choose. Order that day and it applies automatically. Plans change, so you can reschedule. If the day passes, it expires.', c: 'Holy Points & Rewards' },

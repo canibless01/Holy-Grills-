@@ -13,7 +13,7 @@ const META = metaForPath('/explore/marketplace');
 const TRAIL = trailFor(META.path);
 
 /**
- * Marketplace — the honest status page.
+ * Marketplace, the honest status page.
  *
  * The functional marketplace is `/marketplace`, behind a feature flag. This page
  * says what is being built, that it is not open, and offers one way to hear when
@@ -46,7 +46,7 @@ export default function ExploreMarketplace() {
         <PageHead
           eyebrow="Marketplace"
           title="Campus businesses, in one place."
-          lead="The marketplace is built. It is not open yet — so there is nothing to buy here today."
+          lead="The marketplace is built. It is not open yet, so there is nothing to buy here today."
           trail={TRAIL}
           status="Awaiting activation"
         />

@@ -50,7 +50,7 @@ const PARTS = [
     icon: Users,
     title: 'Community',
     status: 'Live',
-    body: 'Students, organisers and businesses in one network — each part gives the next one a reason to exist.',
+    body: 'Students, organisers and businesses in one network, each part gives the next one a reason to exist.',
     connects: 'People make every other part work.',
     to: '/businesses',
   },
@@ -70,7 +70,7 @@ const LOOP = [
   { step: 'Discover', body: 'Something on the menu or the events board catches an eye.' },
   { step: 'Participate', body: 'Order, register, check in, review, refer a friend.' },
   { step: 'Benefit', body: 'HP lands, a tier steps up, the next order or ticket costs less.' },
-  { step: 'Return', body: 'People come back — and bring someone with them.' },
+  { step: 'Return', body: 'People come back, and bring someone with them.' },
 ];
 
 export default function OurEcosystem() {
@@ -95,7 +95,7 @@ export default function OurEcosystem() {
           <h2 id="map-heading" className="font-heading text-xl font-extrabold text-foreground">Everything runs through one account</h2>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Sign in once and the same account carries your orders, your points, your tickets and your standing. Each part
-            feeds the next — that is the whole design.
+            feeds the next, that is the whole design.
           </p>
 
           <div className="relative mt-5 hidden h-[440px] rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/5 md:block">
@@ -181,7 +181,7 @@ export default function OurEcosystem() {
           </div>
           <div className="mt-2.5">
             <Notice>
-              The marketplace is built and not yet open to customers. When it activates, the same account carries it —
+              The marketplace is built and not yet open to customers. When it activates, the same account carries it, 
               no second sign-up.
             </Notice>
           </div>

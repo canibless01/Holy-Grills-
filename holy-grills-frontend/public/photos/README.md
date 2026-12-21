@@ -18,4 +18,14 @@ renders a brand gradient panel (never a placeholder photo, never a stock image).
 | `founder-portrait.jpg` | Our Founder | 1200×1500 portrait | Approved portrait only |
 | `news-1.jpg`, `news-2.jpg`, `news-3.jpg` | News index / articles | 1200×800 | Editorial; reused across articles |
 
+## Menu photography
+
+The guest homepage menu rail is image led: one round card per menu category, using
+that category's first dish photo. Those images are **not** stored in this folder.
+They come from the menu catalogue, so upload a photo on each menu item in the admin
+menu editor. A category with no photographed dish falls back to a brand gradient.
+
+At minimum, photograph and upload one dish per category you want on the homepage
+(Loaded packs, Grills, Sides and fries, Combinations, Drinks if you sell them).
+
 Anything not listed above does not appear on the public site.

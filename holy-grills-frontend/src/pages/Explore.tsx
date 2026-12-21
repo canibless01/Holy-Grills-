@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Gift, Store, Users, Utensils } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CalendarDays, Gift, Store, Users, Utensils } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { Card, Chip, PageHead, Section } from '@/components/public/PublicUI';
+import { PageHead } from '@/components/public/PublicUI';
 import { EXPLORE_DESTINATIONS } from '@/config/publicNav';
 
 const META = metaForPath('/explore');
@@ -18,60 +18,65 @@ const ICONS: Record<string, JSX.Element> = {
 };
 
 /**
- * Explore — one screen that says what is inside and what is live.
+ * Explore: the index of the five parts, as one editorial list.
  *
- * Five compact cards, each linking to the page that owns the detail. The header
- * menu and the footer read the same model (`src/config/publicNav.ts`), so the
- * three surfaces cannot drift apart.
+ * One row per part, status word included, so it reads as a contents page rather
+ * than five competing cards. The header menu and footer read the same model
+ * (`src/config/publicNav.ts`), so the three surfaces cannot drift apart.
  */
 export default function Explore() {
   return (
     <>
       <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
 
-      <div className="space-y-6">
+      <div className="space-y-7">
         <PageHead
           eyebrow="Explore"
           title="Everything inside Holy Grills."
-          lead="Five parts, one platform. Each card tells you what it is and whether you can use it today."
+          lead="Five parts, one platform. Each line says what it is and whether you can use it today."
           trail={TRAIL}
         />
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {EXPLORE_DESTINATIONS.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition-transform hover:-translate-y-0.5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <ol className="divide-y divide-border border-y border-border">
+          {EXPLORE_DESTINATIONS.map((item, index) => (
+            <li key={item.to}>
+              <Link to={item.to} className="group flex items-start gap-3 py-4 sm:items-center sm:gap-5">
+                <span className="mt-0.5 hidden w-6 shrink-0 text-[10px] font-extrabold tabular-nums text-muted-foreground sm:block">
+                  0{index + 1}
+                </span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   {ICONS[item.to] || <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </span>
-                <Chip variant={item.availability === 'awaiting-activation' ? 'soft' : 'gold'}>{item.status}</Chip>
-              </div>
-              <p className="mt-2.5 text-sm font-bold text-foreground">{item.label}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.blurb}</p>
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[11px] font-bold text-primary">
-                Open <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-            </Link>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-extrabold text-foreground group-hover:text-primary">{item.label}</span>
+                    <span className={`text-[9px] font-extrabold uppercase tracking-wider ${
+                      item.availability === 'awaiting-activation' ? 'text-muted-foreground' : 'text-success'
+                    }`}>{item.status}</span>
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{item.blurb}</span>
+                </span>
+                <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-primary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:mt-0" aria-hidden="true" />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ol>
 
-        <Section id="community" eyebrow="Community" title="Participation is the point">
-          <Card className="p-4">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Holy Grills started as a community before it was a kitchen. Order together, show up to events, earn HP for
-              what you do, and bring people with you — the platform is built to make that easier, not to replace it.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link to="/events" className="rounded-full bg-gradient-cta px-4 py-2.5 text-xs font-bold text-white shadow-glow">See events</Link>
-              <Link to="/businesses" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">Work with us</Link>
-              <Link to="/our-ecosystem" className="rounded-full border border-border px-4 py-2.5 text-xs font-bold text-foreground">The ecosystem</Link>
-            </div>
-          </Card>
-        </Section>
+        <section id="community" aria-labelledby="community-heading" className="rounded-3xl bg-gradient-dark p-5 text-white sm:p-6">
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-accent">Community</span>
+          <h2 id="community-heading" className="mt-1 font-heading text-xl font-extrabold leading-snug">
+            Participation is the point.
+          </h2>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/80">
+            Holy Grills started as a community before it was a kitchen. Order together, show up to events, earn HP for
+            what you do, and bring people with you. The platform is built to make that easier, not to replace it.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/events" className="rounded-full bg-white px-4 py-2.5 text-xs font-bold text-foreground">See What&rsquo;s Happening</Link>
+            <Link to="/businesses" className="rounded-full border border-white/40 px-4 py-2.5 text-xs font-bold text-white">Work with us</Link>
+            <Link to="/our-ecosystem" className="rounded-full border border-white/40 px-4 py-2.5 text-xs font-bold text-white">The ecosystem</Link>
+          </div>
+        </section>
       </div>
     </>
   );

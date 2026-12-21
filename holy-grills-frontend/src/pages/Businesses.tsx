@@ -23,7 +23,7 @@ const WAYS = [
 ];
 
 /**
- * For Businesses & Partners — what we can actually do, in the reader's words.
+ * For Businesses & Partners, what we can actually do, in the reader's words.
  *
  * No reach guarantees, no attendance promises, no "what we will not claim" meta
  * commentary: just the three ways people work with us, the one catering fact we
@@ -73,7 +73,7 @@ export default function Businesses() {
           <Card className="p-4">
             <p className="text-sm leading-relaxed text-muted-foreground">
               Catering is agreed per event, because a 20-person meeting and a 200-person hall are different jobs. We did
-              67 registered guests on 27 November 2026 — that is the only catering number we will put our name to.
+              67 registered guests on 27 November 2026, that is the only catering number we will put our name to.
             </p>
             <Link to="/contact" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
               Plan a catering job <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -102,7 +102,7 @@ export default function Businesses() {
 
         <CTAStrip
           title="Have something in mind?"
-          body="A sponsorship, a stall, a campaign or a catered event — tell us the shape of it."
+          body="A sponsorship, a stall, a campaign or a catered event, tell us the shape of it."
           primary={{ to: '/contact', label: 'Contact Holy Grills' }}
           secondary={{ to: '/our-founder', label: 'Meet the founder' }}
         />

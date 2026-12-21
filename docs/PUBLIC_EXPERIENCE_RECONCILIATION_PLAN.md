@@ -567,3 +567,84 @@ Approved photography is still missing, so hero/feature bands render the brand
 gradient or logo watermark; `public/photos/README.md` is still the request list.
 The signed-in dashboard layout itself was not redesigned — this round reduced its
 navigation and rebuilt the guest-facing structure around the same components.
+
+---
+
+## 12. Third UI round, correction pass
+
+Owner notes applied after reviewing the first build of round three.
+
+### Facts corrected
+
+- The hostel is **Adeboye**, not Adebuji (About timeline, news article). Matches
+  `OurStory.tsx`, which already said Adeboye.
+- **25 January 2026**: ordering moved online through **Selar**, a third party
+  marketplace. The site did not exist yet, and the copy now says so.
+- **Our own site** launched in the **second week of November 2026**, a separate
+  milestone on the timeline.
+- "What we learned" is no longer a vague observation. It now cites the record that
+  already existed in `OurStory.tsx`: months of testing grilled chicken, potatoes
+  and suya cuts; consistency beating variety; students not walking to the grill,
+  which is what pushed ordering online; and chicken and chips being chosen because
+  it is shareable.
+- Holy Points gained **peer to peer transfer**, from `hp.py`: active HP only,
+  minimum 10 HP, at least three delivered orders before sending, same campus,
+  never to yourself, optional note, both sides see it in HP history. Availability is
+  described as switched on per campus, because `hp_transfer` is a feature flag that
+  fails closed.
+
+### Copy and surface changes
+
+- **No em dashes** anywhere in the public copy: pages, news content, nav config and
+  route metadata were swept (102 occurrences) and every new sentence avoids them.
+- **No advisory rectangles.** `Notice` is now a quiet left rule instead of a filled
+  box, and the red "programme defaults" band and the "configured default" tier chip
+  were removed. The tier data simply shows.
+- Footer statement is the exact wording the owner asked for: **"Food is the entry
+  point. Campus participation is the point."** The "Made with more than flame" chip
+  was removed from the footer.
+- Footer logo now uses the brand **badge lockup** (the artwork with its own
+  outline). It is probed before render, and the local wordmark badge shows if the
+  CDN cannot answer, so the footer never shows a broken image or a bare white plate.
+- Ecosystem link added to the footer Company column, so the "more than food" links
+  live in the footer instead of a homepage block.
+
+### Homepage rebuilt around the app's real sections
+
+Hero → campus prompt (real `useCampus`: current campus, change, or pick from the
+live campus list) → kitchen status once a campus is chosen → **image led, centre
+aligned, auto scrolling menu rail** (one round card per real menu category, using
+that category's first photographed dish, tapping opens the dish) → home banners →
+Holy Points (no buttons) → Squad Orders → how it is made (storefront slider, backend
+driven, with the method line only when the feed is empty) → reviews (storefront
+testimonials, or the belief line) → Early Supporters (backend section only) →
+catering → newsletter → closing CTA.
+
+Removed: the invented 176 / ~1,000 stat band, the static four step method cards,
+the "More than food" block and the extra events section.
+
+### Holy Points page rebuilt as one screen
+
+Compact scrollable "how a point travels" rail, the four tier ladder (live
+`GET /hp/tiers` merged over the backend defaults, no chip), earning and spending as
+compact two column lists instead of card grids, the transfer block, the streak and
+monthly benefit accordions, and one line of links. The Q&A section was removed; HP
+questions point to the FAQ, which now carries the transfer rules and the tier
+thresholds.
+
+### Explore
+
+Converted from five cards to an editorial index list with status words, and the
+community block became one gradient statement instead of a card.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass, 25 pre-rendered routes (`/tmp/build-ui15.log`) |
+| Em dashes in public copy | 0 |
+| `test:brand-publication` | pass |
+| `smoke` | pass |
+| Console errors | none on the public routes; only the documented missing photo files |
+| Screenshots | `docs/evidence/public-ui/round3/` replaced with 16 current captures (13 pages at 1440, home/holy/FAQ at 390) |

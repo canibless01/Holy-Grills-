@@ -7,11 +7,11 @@ import { EXPLORE_DESTINATIONS } from '@/config/publicNav';
 import { PublicLogo } from '@/components/public/PublicUI';
 
 /**
- * PublicHeader — the visitor shell.
+ * PublicHeader, the visitor shell.
  *
  * Same height, wordmark, blur surface and gradient CTA as the signed-in app. The
  * header carries only three things a visitor needs: Explore (one disclosure),
- * About, FAQs — plus sign-in, cart and ordering.
+ * About, FAQs, plus sign-in, cart and ordering.
  *
  * The phone sheet is grouped by intent rather than repeating the desktop menu:
  * Order · Learn · Company · Account. Four short groups, no status chips, no

@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, QrCode, Ticket, Users, Wallet } from 'lucide-
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { pageJsonLdFor, trailFor } from '@/seo/pageJsonLd';
-import { ActionLink, Card, CTAStrip, Chip, ImageBand, PageHead, QandA, Section, Steps, Notice } from '@/components/public/PublicUI';
+import { ActionLink, CTAStrip, Chip, ImageBand, PageHead, QandA, Section, Steps, Notice } from '@/components/public/PublicUI';
 import { PUBLIC_IMAGES } from '@/config/publicImages';
 
 const META = metaForPath('/explore/events');
@@ -11,7 +11,7 @@ const TRAIL = trailFor(META.path);
 
 const ATTEND_STEPS = [
   'Find an event on the Events page and open it.',
-  'Register — sign in, or check out as a guest at full price.',
+  'Register, sign in, or check out as a guest at full price.',
   'Pick a ticket tier if the organiser has more than one.',
   'Pay with your wallet or card. Use HP for a discount if you have enough.',
   'Your ticket arrives with a QR code you can show at the door.',
@@ -26,19 +26,19 @@ const TICKET_FACTS = [
 ];
 
 const FAQ: [string, string][] = [
-  ['Do I need an account to attend?', 'No. You can register as a guest, but guest checkout is always full price — no HP discount, no ticket history in an account.'],
+  ['Do I need an account to attend?', 'No. You can register as a guest, but guest checkout is always full price, no HP discount, no ticket history in an account.'],
   ['Can I pay for a ticket with Holy Points?', 'Yes, on paid events that enable it. You choose to use HP at registration; the HP comes off the ticket price. Free events need no payment at all.'],
   ['What if I do not have enough HP?', 'The HP option is refused and you can still register at full price. Nothing is deducted partially.'],
-  ['Do events earn HP?', 'Events that carry an HP reward credit it when you check in — not when you register. That is also how attendance streaks work.'],
+  ['Do events earn HP?', 'Events that carry an HP reward credit it when you check in, not when you register. That is also how attendance streaks work.'],
   ['Can I get a refund?', 'Paid tickets can be submitted for refund, and the organiser reviews it. The event page shows the terms that apply to that event.'],
   ['Can I attend an event at another campus?', 'Only events open to you are listed. What you see is scoped to your campus and to events that are published.'],
 ];
 
 /**
- * PublicEvents — the events explainer.
+ * PublicEvents, the events explainer.
  *
  * The working events page is `/events` (campus-scoped, backend-driven); this page
- * exists so a visitor — or a crawler — can understand what events are and how
+ * exists so a visitor, or a crawler, can understand what events are and how
  * they work before signing in: registering, ticket tiers, paying with HP, QR
  * admission, group tickets, refunds, and how attendance earns HP.
  *
@@ -76,25 +76,25 @@ export default function PublicEvents() {
         </Section>
 
         <Section eyebrow="Tickets" title="What you should know before you register">
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <ul className="divide-y divide-border border-y border-border">
             {TICKET_FACTS.map((fact) => (
-              <Card key={fact.title} className="p-4">
-                <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <fact.icon className="h-4 w-4" aria-hidden="true" />
+              <li key={fact.title} className="flex gap-3 py-3">
+                <fact.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-xs font-bold text-foreground">{fact.title}</p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{fact.body}</p>
                 </div>
-                <p className="text-sm font-bold text-foreground">{fact.title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{fact.body}</p>
-              </Card>
+              </li>
             ))}
-          </div>
+          </ul>
         </Section>
 
         <Section eyebrow="Holy Points" title="Pay less for the same seat">
           <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-12 sm:items-center">
             <div className="sm:col-span-8">
               <p className="text-sm leading-relaxed text-foreground">
-                On a paid event that enables it, your HP can come off the ticket price. You choose it at registration —
-                it is never automatic — and if your balance is short, nothing is deducted and you can still pay full
+                On a paid event that enables it, your HP can come off the ticket price. You choose it at registration, 
+                it is never automatic, and if your balance is short, nothing is deducted and you can still pay full
                 price.
               </p>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -112,18 +112,18 @@ export default function PublicEvents() {
         </Section>
 
         <Section eyebrow="Organisers" title="You plan the event. We bring the people.">
-          <div className="grid gap-2.5 sm:grid-cols-3">
+          <ul className="divide-y divide-border border-y border-border">
             {[
               { title: 'Sell tickets', body: 'Free or paid, single or multiple tiers, with capacity limits.' },
               { title: 'Ask the right questions', body: 'Add registration questions the answers land against each attendee.' },
               { title: 'Check people in', body: 'Scan tickets at the door; attendance feeds the HP reward.' },
             ].map((item) => (
-              <Card key={item.title} className="p-4">
-                <p className="text-sm font-bold text-foreground">{item.title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
-              </Card>
+              <li key={item.title} className="py-2.5">
+                <p className="inline text-xs font-bold text-foreground">{item.title}. </p>
+                <p className="inline text-xs leading-relaxed text-muted-foreground">{item.body}</p>
+              </li>
             ))}
-          </div>
+          </ul>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             Catering, hosting and sponsorship are agreed per event. Talk to us on the businesses page.
           </p>

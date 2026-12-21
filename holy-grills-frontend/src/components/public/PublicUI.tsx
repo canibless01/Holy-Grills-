@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { MASCOTS } from '@/lib/mascots';
 import type { PublicImage } from '@/config/publicImages';
 
 /**
- * Public UI kit — deliberately small, and deliberately the app's own kit.
+ * Public UI kit, deliberately small, and deliberately the app's own kit.
  * ============================================================================
  * The signed-in app already has a grammar: an eyebrow, a compact heading, a line
  * of supporting text, a card, a gradient CTA, a horizontal rail. The public pages
@@ -45,7 +46,7 @@ export function Chip({
 }
 
 /**
- * PublicLogo — the wordmark from this repo, not the asset CDN.
+ * PublicLogo, the wordmark from this repo, not the asset CDN.
  *
  * BrandLogo (the signed-in shell) resolves the wordmark from the media CDN. The
  * public shell must keep working even if that host is unreachable, and a broken
@@ -54,12 +55,38 @@ export function Chip({
  * on a small cream plate so the red keeps its contrast.
  */
 export function PublicLogo({ onDark = false }: { onDark?: boolean }) {
+  // On the dark footer the brand uses its badge lockup, the artwork that already
+  // carries its outline. It is served from the media CDN, and a slow or blocked
+  // host must not leave a broken image in the footer, so the lockup is probed
+  // first and the local wordmark badge renders until it answers.
+  const [lockupReady, setLockupReady] = useState(false);
+
+  useEffect(() => {
+    if (!onDark) return;
+    let live = true;
+    const probe = new Image();
+    probe.onload = () => { if (live) setLockupReady(true); };
+    probe.onerror = () => { if (live) setLockupReady(false); };
+    probe.src = MASCOTS.logoLockup;
+    return () => { live = false; };
+  }, [onDark]);
+
+  if (onDark && lockupReady) {
+    return <img src={MASCOTS.logoLockup} alt="Holy Grills" className="h-10 w-auto object-contain" draggable={false} />;
+  }
+  if (onDark) {
+    return (
+      <span className="inline-flex items-center rounded-2xl border border-white/30 bg-[#FDF6EA] px-3 py-2">
+        <img src="/brand/wordmark.png" alt="Holy Grills" className="h-6 w-auto object-contain" draggable={false} />
+      </span>
+    );
+  }
   return (
-    <span className={onDark ? 'inline-flex rounded-xl bg-[#FDF6EA] px-2.5 py-1.5' : 'inline-flex'}>
+    <span className="inline-flex">
       <img
         src="/brand/wordmark.png"
         alt="Holy Grills"
-        className={onDark ? 'h-6 w-auto' : 'h-8 w-auto max-w-[120px] object-contain sm:max-w-[150px]'}
+        className="h-8 w-auto max-w-[120px] object-contain sm:max-w-[150px]"
         draggable={false}
       />
     </span>
@@ -126,7 +153,7 @@ export function Section({
 }
 
 /**
- * usePhoto — is this file actually there?
+ * usePhoto, is this file actually there?
  *
  * A pre-rendered `<img>` whose file 404s can finish loading *before* React
  * hydrates, which means `onError` never fires on the component and the page keeps
@@ -150,7 +177,7 @@ export function usePhoto(src?: string) {
 
 /** Branded fallback used wherever an approved photo is not in the repo yet. */
 /**
- * BrandMark — the local logo asset, used as a decorative watermark.
+ * BrandMark, the local logo asset, used as a decorative watermark.
  *
  * The app's FlameMark points at a remote mascot PNG; on the public site that is a
  * network dependency and, when the CDN is unreachable, a broken-image box inside
@@ -175,7 +202,7 @@ export function BrandPanel({ className = '', compact = false, children }: { clas
 }
 
 /**
- * Thumb — a card image with the same fallback rule: a missing file becomes a
+ * Thumb, a card image with the same fallback rule: a missing file becomes a
  * brand panel, never a broken-image icon or alt text spilling into the layout.
  */
 export function Thumb({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
@@ -192,7 +219,7 @@ export function Thumb({ src, alt, className = '' }: { src?: string; alt: string;
 }
 
 /**
- * ImageBand — one photo, one scrim, optional copy over it.
+ * ImageBand, one photo, one scrim, optional copy over it.
  *
  * The `onError` fallback is the whole point: the owner is supplying photography
  * separately, so a file that is not in the repo yet must not leave a hole in the
@@ -230,7 +257,7 @@ export function ImageBand({
   );
 }
 
-/** Horizontal rail — the app's scroll row, used for menu items and stories. */
+/** Horizontal rail, the app's scroll row, used for menu items and stories. */
 export function Rail({ children, label }: { children: ReactNode; label: string }) {
   return (
     <ul aria-label={label} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:px-0">
@@ -314,8 +341,8 @@ export function QandA({ items }: { items: [string, string][] }) {
 
 export function Notice({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
-      <span className="mt-0.5 shrink-0 text-primary" aria-hidden="true">{icon || <ArrowUpRight className="h-3.5 w-3.5" />}</span>
+    <p className="flex items-start gap-2 border-l-2 border-primary/30 pl-3 text-xs leading-relaxed text-muted-foreground">
+      {icon && <span className="mt-0.5 shrink-0 text-primary" aria-hidden="true">{icon}</span>}
       <span>{children}</span>
     </p>
   );

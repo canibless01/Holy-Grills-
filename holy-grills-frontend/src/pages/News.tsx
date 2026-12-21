@@ -14,7 +14,7 @@ const slugify = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 /**
- * News & Stories — an editorial index.
+ * News & Stories, an editorial index.
  *
  * One featured story, then every remaining article grouped under its real
  * category in compact listing rows. All seven articles are links with their own
@@ -43,7 +43,7 @@ export default function News() {
             What we are building, and why.
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Updates from the team, in the order things actually happened. Short archive — we only publish when there is
+            Updates from the team, in the order things actually happened. Short archive, we only publish when there is
             something to say.
           </p>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">

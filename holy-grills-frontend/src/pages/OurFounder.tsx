@@ -24,7 +24,7 @@ const BUILT = [
 /**
  * Our Founder.
  *
- * Role and work only — no credentials, awards or biography that the company has
+ * Role and work only, no credentials, awards or biography that the company has
  * not confirmed. The portrait is expected at `public/photos/founder-portrait.jpg`
  * (see `publicImages.ts`); until it exists the frame shows the brand mark rather
  * than a stock face.
@@ -77,7 +77,7 @@ export default function OurFounder() {
               on.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The approach has been the same since the first grill — learn from real orders, then build the next thing
+              The approach has been the same since the first grill, learn from real orders, then build the next thing
               properly.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -115,7 +115,7 @@ export default function OurFounder() {
 
         <CTAStrip
           title="Get in touch."
-          body="Catering, partnerships, sponsorship or a campus collaboration — contact details are in the footer."
+          body="Catering, partnerships, sponsorship or a campus collaboration, contact details are in the footer."
           primary={{ to: '/contact', label: 'Contact Holy Grills' }}
           secondary={{ to: '/businesses', label: 'For partners' }}
         />

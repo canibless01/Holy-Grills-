@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ChevronDown, Mail, MessageCircle, Phone } from 'lucide-react';
-import APP_CONFIG from '@/config/app.config';
 import SocialLinks from '@/components/SocialLinks';
 import { useContactDetails } from '@/lib/useContactDetails';
 import { PUBLIC_FOOTER_COLUMNS } from '@/config/publicNav';
@@ -9,12 +8,12 @@ import { PublicLogo } from '@/components/public/PublicUI';
 type FooterLink = { to?: string; label: string; href?: string; icon?: 'whatsapp' | 'email' | 'phone' };
 
 /**
- * PublicFooter — compact on desktop, accordions on mobile.
+ * PublicFooter, compact on desktop, accordions on mobile.
  *
  * Four groups (Order · Learn · Company · Support). On a phone each group is a
  * collapsed `<details>` so the footer is a short sign-off instead of a wall of
  * links; on desktop the same four groups are ordinary columns. Nothing was
- * dropped to make room — every destination that was here is still here.
+ * dropped to make room, every destination that was here is still here.
  *
  * Contact is campus-aware: `useContactDetails` reads the public storefront
  * config, so a visitor with a campus chosen sees that campus's WhatsApp number,
@@ -57,13 +56,10 @@ export default function PublicFooter() {
         <div className="grid gap-6 sm:grid-cols-12 sm:gap-7">
           <div className="sm:col-span-4">
             <PublicLogo onDark />
-            <p className="mt-3 max-w-[16rem] text-sm font-semibold leading-snug text-white">
-              Food is where it begins. Participation is the point.
+            <p className="mt-3 max-w-[17rem] text-sm font-semibold leading-snug text-white">
+              Food is the entry point. Campus participation is the point.
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-beige/60">Started at FUTA in Akure.</p>
-            <p className="mt-3 inline-flex rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#F2B84B]">
-              {APP_CONFIG.tagline}
-            </p>
             <div className="mt-3 text-beige-soft">
               <SocialLinks links={contact.socialLinks} />
             </div>

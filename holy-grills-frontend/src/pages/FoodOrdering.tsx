@@ -25,7 +25,7 @@ const ORDER_STEPS = [
 ];
 
 /**
- * Food — the public food page.
+ * Food, the public food page.
  *
  * Same shape as the app's menu: a header, a live list of what the kitchen is
  * actually selling for the visitor's campus, then how ordering works. Prices,
@@ -62,7 +62,7 @@ export default function FoodOrdering() {
         <PageHead
           eyebrow="Food & Ordering"
           title="Good food, made for campus life."
-          lead="Open-flame grills, loaded plates and sides — cooked to order, delivered around campus."
+          lead="Open-flame grills, loaded plates and sides, cooked to order, delivered around campus."
           trail={TRAIL}
           actions={
             <>
@@ -139,7 +139,7 @@ export default function FoodOrdering() {
 
         <Section eyebrow="Delivery" title="When we deliver, and how far">
           <Card className="p-4 text-sm leading-relaxed text-muted-foreground">
-            Opening times, delivery areas and fees are set by the kitchen per campus and shown while you order — on the
+            Opening times, delivery areas and fees are set by the kitchen per campus and shown while you order, on the
             menu, in the cart and at checkout. They can change day to day, so the checkout total is the one that counts.
           </Card>
         </Section>

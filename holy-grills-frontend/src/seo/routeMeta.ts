@@ -22,7 +22,7 @@ import APP_CONFIG from '@/config/app.config';
 import { absoluteUrl } from '@/lib/seoJsonLd';
 import { NEWS_POSTS } from '@/content/newsPosts';
 
-/** Canonical origin — the same value the SPA uses for canonical/og:url. */
+/** Canonical origin, the same value the SPA uses for canonical/og:url. */
 export const SITE_ORIGIN = APP_CONFIG.domain;
 
 export interface RouteMeta {
@@ -64,9 +64,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/our-story': {
     lastModified: '2026-12-07',
-    // verbatim from src/pages/OurStory.tsx — 59 chars, so no brand suffix
+    // verbatim from src/pages/OurStory.tsx, 59 chars, so no brand suffix
     bareTitle: true,
-    title: 'Holy Grills — Food, Friendship & Campus Connection',
+    title: 'Holy Grills, Food, Friendship & Campus Connection',
     description:
       "Holy Grills connects students with campus life, starting with shared food at FUTA, Akure. Read our story, mission, vision and values.",
     path: '/our-story',
@@ -155,7 +155,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-21',
     title: 'Holy Points & Tiers',
     description:
-      'Holy Points (HP) reward orders, events, streaks, reviews and referrals. See how HP is earned and spent, and compare the four tiers — Ember, Flame, Blaze and Holy — with their HP thresholds, earning multipliers and monthly benefits.',
+      'Holy Points (HP) reward orders, events, streaks, reviews and referrals. See how HP is earned and spent, and compare the four tiers, Ember, Flame, Blaze and Holy, with their HP thresholds, earning multipliers and monthly benefits.',
     path: '/holy-points',
   },
   '/businesses': {
@@ -169,7 +169,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-21',
     title: 'News & Stories',
     description:
-      'Company updates, product stories, campus life, events and technology from Holy Grills — written by the team building the ecosystem.',
+      'Company updates, product stories, campus life, events and technology from Holy Grills, written by the team building the ecosystem.',
     path: '/news',
   },
   '/terms': {
@@ -183,7 +183,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
 /**
  * Article metadata, derived from the ONE content list. Adding a story to
  * `src/content/newsPosts.ts` gives it a pre-rendered page, its own head and a
- * sitemap entry with no second edit — and no chance of the sitemap advertising a
+ * sitemap entry with no second edit, and no chance of the sitemap advertising a
  * URL the app does not render.
  */
 for (const post of NEWS_POSTS) {
@@ -217,7 +217,7 @@ export function documentTitle(meta: RouteMeta): string {
 }
 
 /**
- * Fully resolved head data for a route — used by the pre-render, which runs no
+ * Fully resolved head data for a route, used by the pre-render, which runs no
  * effects and therefore cannot rely on useSEO to compose anything.
  */
 export function headFor(path: string): { title: string; description: string; path: string; image?: string } {
@@ -255,7 +255,7 @@ export const PRERENDER_ROUTES = [
   ...NEWS_POSTS.map((post) => `/news/${post.slug}`),
   // `/vendor` is a seller's own page. It stays out of the sitemap on purpose:
   // it is personal, not something to rank. The route still exists and is still
-  // pre-rendered nowhere — see publicSitemap() below.
+  // pre-rendered nowhere, see publicSitemap() below.
   '/vendor',
 ];
 

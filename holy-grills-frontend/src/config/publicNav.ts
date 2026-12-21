@@ -7,9 +7,9 @@
  * from disagreeing about where a destination lives or whether it is live.
  *
  * Availability is a product fact, not decoration:
- *   available            — the feature works for customers today
- *   active               — the programme runs today, rules live in the account
- *   awaiting-activation  — built in the backend, NOT yet open to customers
+ *   available          , the feature works for customers today
+ *   active             , the programme runs today, rules live in the account
+ *   awaiting-activation, built in the backend, NOT yet open to customers
  * Anything marked `awaiting-activation` must never be described as a live
  * service (see the reconciliation brief, Part 2 and Part 11).
  */
@@ -27,7 +27,7 @@ export interface PublicDestination {
   status: string;
 }
 
-/** Header links beside the logo. Deliberately small — every platform function
+/** Header links beside the logo. Deliberately small, every platform function
  *  is introduced inside Explore instead of competing for header space. */
 export const PUBLIC_HEADER_LINKS = [
   { to: '/about', label: 'About' },
@@ -96,6 +96,7 @@ export const PUBLIC_FOOTER_COLUMNS: { heading: string; links: { to: string; labe
     heading: 'Company',
     links: [
       { to: '/about', label: 'About' },
+      { to: '/our-ecosystem', label: 'Ecosystem' },
       { to: '/our-founder', label: 'Founder' },
       { to: '/news', label: 'News' },
     ],
