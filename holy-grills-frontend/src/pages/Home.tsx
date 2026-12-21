@@ -30,6 +30,7 @@ import ModalPortal from '@/components/ModalPortal';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { msg } from '@/lib/messages';
 import { useCurrentRank } from '@/hooks/useCurrentRank';
+import PublicHome from '@/pages/PublicHome';
 
 const HOLY_POINTS_FEATURES = [
   { icon: Flame, title: 'Earn on orders', body: 'Every plate counts.', to: '/menu' },
@@ -38,7 +39,14 @@ const HOLY_POINTS_FEATURES = [
   { icon: Zap, title: 'Streak bonus', body: 'Keep showing up.', popup: 'streak' },
 ];
 
-export default function Home() {
+/**
+ * CustomerHome — the signed-in homepage.
+ *
+ * This is the existing application homepage, unchanged: active-order card, Holy
+ * Points status, kitchen radar, featured rail, squad orders, promos, streaks,
+ * reviews and the newsletter. A signed-in customer must keep exactly this.
+ */
+function CustomerHome() {
   const navigate = useNavigate();
   const { campusId } = useCampus();
   const { hpBalance, addToCart, isAuthenticated, streak } = useHolyGrill();
@@ -333,4 +341,24 @@ export default function Home() {
       <KitchenClosedPopup status={kitchenStatus} scheduledWindows={kitchenStatus?.scheduled_windows || []} />
     </>
   );
+}
+
+/**
+ * Home — the route entry point.
+ *
+ * The homepage is the one route both experiences share, so it renders the public
+ * flow for visitors and the customer flow for signed-in users. Nothing else is
+ * forked: every other route keeps a single implementation.
+ */
+export default function Home() {
+  const { isAuthenticated } = useHolyGrill();
+  if (!isAuthenticated) {
+    return (
+      <>
+        <SEO />
+        <PublicHome />
+      </>
+    );
+  }
+  return <CustomerHome />;
 }

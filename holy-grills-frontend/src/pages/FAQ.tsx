@@ -1,7 +1,6 @@
 import ContactActions from '@/components/ContactActions';
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '@/components/SEO';
 import { metaForPath } from '@/seo/routeMeta';
 import { Plus, Flame, Search } from 'lucide-react';
@@ -204,26 +203,32 @@ export default function FAQ() {
           const isOpen = open === i;
           return (
             <div key={f.q} className="rounded-2xl bg-card border border-border overflow-hidden">
-              <button
-                onClick={() => setOpen(isOpen ? -1 : i)}
-                className="w-full flex items-center justify-between p-4 text-left"
+              {/* The answer is ALWAYS in the document. Collapsing hides it with
+                  the `hidden` attribute instead of unmounting it, so search
+                  engines and assistive technology can read every answer without
+                  triggering an interaction, while the accordion still behaves
+                  like an accordion for sighted users. */}
+              <h2 className="m-0">
+                <button
+                  id={`faq-q-${i}`}
+                  onClick={() => setOpen(isOpen ? -1 : i)}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-a-${i}`}
+                  className="w-full flex items-center justify-between p-4 text-left"
+                >
+                  <span className="font-bold text-sm text-foreground pr-3"><Highlight text={f.q} query={query} /></span>
+                  <Plus className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-45' : ''}`} aria-hidden="true" />
+                </button>
+              </h2>
+              <div
+                id={`faq-a-${i}`}
+                role="region"
+                aria-labelledby={`faq-q-${i}`}
+                hidden={!isOpen}
+                className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed"
               >
-                <span className="font-bold text-sm text-foreground pr-3"><Highlight text={f.q} query={query} /></span>
-                <Plus className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-45' : ''}`} />
-              </button>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed"><Highlight text={f.a} query={query} /></div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                <Highlight text={f.a} query={query} />
+              </div>
             </div>
           );
         })}

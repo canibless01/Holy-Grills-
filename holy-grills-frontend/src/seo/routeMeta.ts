@@ -20,6 +20,7 @@
  */
 import APP_CONFIG from '@/config/app.config';
 import { absoluteUrl } from '@/lib/seoJsonLd';
+import { NEWS_POSTS } from '@/content/newsPosts';
 
 /** Canonical origin — the same value the SPA uses for canonical/og:url. */
 export const SITE_ORIGIN = APP_CONFIG.domain;
@@ -97,6 +98,73 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       'A seller’s own page: what you have on sale in the campus marketplace, and the orders waiting for you.',
     path: '/vendor',
   },
+  // ── Public company + ecosystem pages (2026-12 reconciliation) ──────────
+  // One entry per public page: unique title, unique description, canonical
+  // path. The pre-render writes exactly this head, and useSEO reproduces it at
+  // runtime from the same object, so the two can never disagree.
+  '/explore': {
+    lastModified: '2026-12-21',
+    title: 'Explore',
+    description:
+      'Food, Holy Points, events, marketplace and community: what each part of the Holy Grills ecosystem is, and what you can use today.',
+    path: '/explore',
+  },
+  '/explore/marketplace': {
+    lastModified: '2026-12-21',
+    title: 'Marketplace',
+    description:
+      'The Holy Grills marketplace is being built to connect students with campus businesses and products. It is developed but not yet activated.',
+    path: '/explore/marketplace',
+  },
+  '/about': {
+    lastModified: '2026-12-21',
+    title: 'About Holy Grills',
+    description:
+      'Discover Holy Grills, the student ecosystem connecting food, people, businesses, events and experiences to make campus life more engaging and rewarding.',
+    path: '/about',
+  },
+  '/our-founder': {
+    lastModified: '2026-12-21',
+    title: 'Our Founder & CEO',
+    description:
+      'The Founder and CEO of Holy Grills leads the company from its first student community and campus kitchen to a connected campus participation platform.',
+    path: '/our-founder',
+  },
+  '/our-ecosystem': {
+    lastModified: '2026-12-21',
+    title: 'The Holy Grills Ecosystem',
+    description:
+      'How Holy Grills connects students with food, rewards, events, businesses and experiences through one connected campus participation ecosystem.',
+    path: '/our-ecosystem',
+  },
+  '/food': {
+    lastModified: '2026-12-21',
+    title: 'Food & Ordering',
+    description:
+      'The Holy Grills menu: open-flame grilled favourites, sides and Loaded Spag, ordered online around FUTA in Akure, Nigeria. Guest checkout available.',
+    path: '/food',
+  },
+  '/holy-points': {
+    lastModified: '2026-12-21',
+    title: 'Holy Points',
+    description:
+      'Holy Points (HP) are the Holy Grills participation and rewards system: how eligible activity earns HP, what it is used for, and the membership tiers.',
+    path: '/holy-points',
+  },
+  '/businesses': {
+    lastModified: '2026-12-21',
+    title: 'For Businesses & Partners',
+    description:
+      'Work with Holy Grills to reach student communities: campus campaigns, event partnerships, catering and marketplace participation as it activates.',
+    path: '/businesses',
+  },
+  '/news': {
+    lastModified: '2026-12-21',
+    title: 'News & Stories',
+    description:
+      'Company updates, product stories, campus life, events and technology from Holy Grills — written by the team building the ecosystem.',
+    path: '/news',
+  },
   '/terms': {
     title: 'Terms & Privacy',
     description:
@@ -104,6 +172,24 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     path: '/terms',
   },
 };
+
+/**
+ * Article metadata, derived from the ONE content list. Adding a story to
+ * `src/content/newsPosts.ts` gives it a pre-rendered page, its own head and a
+ * sitemap entry with no second edit — and no chance of the sitemap advertising a
+ * URL the app does not render.
+ */
+for (const post of NEWS_POSTS) {
+  ROUTE_META[`/news/${post.slug}`] = {
+    lastModified: post.published,
+    // Article titles are complete sentences; the brand suffix would push them
+    // past the ~60 characters search results display.
+    bareTitle: true,
+    title: post.title,
+    description: post.description,
+    path: `/news/${post.slug}`,
+  };
+}
 
 /** Metadata for a path, falling back to the app-wide SEO defaults. */
 export function metaForPath(path: string): RouteMeta {
@@ -145,10 +231,24 @@ export const PRERENDER_ROUTES = [
   '/menu',
   '/events',
   '/marketplace',
-  '/vendor',
   '/faq',
   '/our-story',
   '/terms',
+  // Public company + ecosystem pages (2026-12 reconciliation).
+  '/explore',
+  '/explore/marketplace',
+  '/about',
+  '/our-founder',
+  '/our-ecosystem',
+  '/food',
+  '/holy-points',
+  '/businesses',
+  '/news',
+  ...NEWS_POSTS.map((post) => `/news/${post.slug}`),
+  // `/vendor` is a seller's own page. It stays out of the sitemap on purpose:
+  // it is personal, not something to rank. The route still exists and is still
+  // pre-rendered nowhere — see publicSitemap() below.
+  '/vendor',
 ];
 
 /** One production sitemap from the same public routes that are actually rendered. */

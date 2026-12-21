@@ -1,0 +1,326 @@
+# Public Experience & Brand Reconciliation — Implementation Plan
+
+Status: **in progress** · Branch: `arena/c8fa6e44-holy-grills`
+Source brief: Holy Grills Master Website, Brand & Digital Presence Reconciliation Brief
+Scope rule: incremental improvement of the existing production application. No redesign, no
+second application, no hardcoded catalogue, no invented facts.
+
+---
+
+## 1. What exists today (inspection findings, Phase 1)
+
+### Applications in the repository
+
+| Path | What it is | Role in this work |
+| --- | --- | --- |
+| `holy-grills-frontend/` | Vite + React + TypeScript SPA, deployed to Vercel, with a **build-time SSR + pre-render pipeline** (`src/entry-server.tsx`, `scripts/prerender.mjs`), route-family guard (`scripts/sync-routes.mjs` → `vercel.json`), sitemap generator (`publicSitemap()`), 30+ build-gating test scripts | **The platform we improve.** One codebase, one deployment. |
+| `holy-grills-backend/` | Flask API (menu, orders, payments, HP, events, marketplace, CMS/storefront, admin) | **Untouched.** Remains authoritative for all dynamic content. |
+| `holy-grills-next/` | Isolated Next.js public-page pilot (`/` and `/menu` only, every route `noindex`, robots disallow) | **Not extended, not promoted.** The pilot explicitly is not the replacement frontend. |
+
+Decision: all work lands in `holy-grills-frontend`, which already owns routing, authentication,
+guest ordering, the design system and the crawler pipeline. Extending the Vite pre-render keeps
+**one** deployment root; extending the Next pilot would create the "two websites" the brief forbids
+and would force a production cutover that has never been approved.
+
+### Authentication, navigation and guest state
+
+- `src/lib/HolyGrillContext.tsx` exposes `user`, `isAuthenticated` (initialised from stored JWT,
+  and `false` during the build-time pre-render), `cartCount`, `hpBalance`.
+- `src/components/Layout.tsx` currently renders **`TopNav` + `BottomNav` + `Footer` for everyone**.
+  So a logged-out visitor today sees the customer bottom bar (Home, Menu, Dashboard, Orders,
+  Rewards) — Dashboard/Orders/Rewards bounce them to `/login`. That is the defect the brief calls out.
+- `RequireAuth` gates `/dashboard`, `/rewards`, `/wallet`, `/profile`, `/orders`… behind a JWT and
+  redirects to `/login` with a return path. Keep exactly as is.
+- `CampusScope` + `CampusGate` implement **Domain 0**: campus-scoped routes (`/menu`, `/cart`,
+  `/checkout`, `/events`, `/marketplace`, `/leaderboard`) cannot render meaningful data without a
+  campus, so a guest chooses one from a blocking modal and the page shows a compact, indexable
+  heading placeholder until then. Signed-in users are scoped server-side by their own `campus_id`.
+  **This is the "campus request" mechanism the brief insists must not break.** Public pages must
+  therefore never assume a campus, and every route into `/menu` keeps the gate.
+
+### Guest ordering (verified in code, not assumed)
+
+- Order creation (`POST /api/orders`) explicitly supports guests: `guest_name`, `guest_phone`,
+  `guest_email`, `is_guest = user_id is None`.
+- Guest cart lives in `localStorage` (`hg_guest_cart`); receipts + claim tokens live in
+  `sessionStorage` (`hg_guest_order_receipts`, `src/lib/guestOrders.ts`).
+- Guest tracking: `GET /api/orders/track?order_number=…&claim_token=…` with a UUID claim token
+  (constant-time compare server-side). Entry point `/track-orders`.
+- Account association **does exist**: `POST /api/orders/<id>/claim` (`claim_guest_order` RPC,
+  student role only, campus-match and payment-status checks). The frontend binding is
+  `liveApi.orders.claim(id, { claim_token })`.
+- Conclusion: guest checkout stays exactly as it is; the post-order account invitation can safely
+  point at that existing claim path. Nothing new is invented.
+
+### Backend-managed content (authoritative, never replaced)
+
+`GET /api/campuses`, `/api/menu/items` + `/menu/categories` (campus-scoped via `campus_id`/`X-Campus-ID`),
+`/api/storefront/banners` + `/storefront/sections` (hero, promos, reviews/testimonials, how-it's-made),
+`/api/events`, `/api/marketplace`, `/api/messages`, `/api/storefront/newsletter`. The new public
+pages read these through the existing `liveApi` / `useStorefrontContent` hooks; nothing is copied
+into source.
+
+### SEO today
+
+- `src/seo/routeMeta.ts` is the single source of head data: `ROUTE_META`, `PRERENDER_ROUTES`,
+  `publicSitemap()`. `scripts/prerender.mjs` writes `dist/<route>/index.html` with route-specific
+  title/description/canonical/OG, and `useSEO` reproduces the same head at runtime.
+- Build gates that must keep passing: `routes:check`, `messages:check`, `test:canonical-origin`,
+  `test:storefront-ssr`, `test:brand-publication` (one business JSON-LD block per page, sitemap must
+  equal `publicSitemap()`, no `Founder &amp; Leadership` string), `test:hero-title`, `test:paid-cart`,
+  `test:guest-orders`, and `npm run smoke` (pre-rendered pages must carry >5 kB of markup, a
+  route-specific title, canonical, absolute OG image and no NUL bytes).
+- Known gaps this plan closes: logged-out visitors get the customer bottom nav; the pre-rendered
+  homepage has **no hero image and no `<h1>`** (the hero renders a loading state until the API
+  answers); FAQ answers are only in the DOM when a row is expanded; there is no About/Founder/
+  Ecosystem/Food/Holy Points/Businesses/News surface; the footer is desktop-only and carries no
+  company navigation.
+
+---
+
+## 2. Architecture decision — one platform, two states
+
+```
+BrowserRouter
+└── Layout (auth-aware shell)
+    ├── logged out → PublicHeader  (logo · Explore · About · FAQs · Sign In · Cart · Order Food)
+    │                PublicFooter  (Company · Explore · Support · Connect · legal)
+    │                NO BottomNav, NO dashboard/orders/rewards nav
+    └── logged in  → TopNav        (unchanged: wordmark, nav, HP pill, cart, bell, profile)
+                     BottomNav     (unchanged: Home · Menu · Dashboard · Orders · Rewards)
+                     Footer        (existing marketing footer, links extended)
+```
+
+- Authentication state is the **only** switch. `isAuthenticated` is `false` during the build-time
+  render and during hydration, so the pre-rendered HTML is the public shell — deterministic, no
+  hydration drift.
+- Public pages render inside the same `Layout`, same container widths, same design tokens, so a
+  signed-in customer can read About/FAQ/News without leaving the app experience.
+- No route is duplicated between the two states; no backend endpoint is re-implemented in the
+  frontend.
+
+### URL map (canonical, one page per concept)
+
+| URL | Page | State | Notes |
+| --- | --- | --- | --- |
+| `/` | Homepage | both (content adapts) | public marketing flow for visitors, existing app flow for customers |
+| `/explore` | Explore hub | both | introduces Food, Holy Points, Events, Marketplace, Community + availability |
+| `/about` | About Holy Grills | both | company narrative, mission, vision, where we're going |
+| `/our-story` | Our Story | both | **existing page, unchanged** |
+| `/our-founder` | Our Founder | both | new |
+| `/our-ecosystem` | Our Ecosystem | both | new |
+| `/food` | Food & Ordering | both | live categories + featured products + how to order |
+| `/holy-points` | Holy Points | both | public explanation; no invented rates |
+| `/menu`, `/menu/:id` | Menu / product | both | **existing**, campus-gated, public discovery |
+| `/events` | Events | both | **existing** functional page (campus-scoped) |
+| `/marketplace` | Marketplace (app) | both | **existing**, feature-flagged, awaiting activation |
+| `/explore/marketplace` | Marketplace information | both | public explanation + availability notice (no fake listings) |
+| `/businesses` | For Businesses & Partners | both | new |
+| `/faq` | FAQs | both | **existing**, answers now always in HTML |
+| `/contact` | Contact | both | **existing** |
+| `/news`, `/news/:slug` | News & Stories | both | new, 7 articles |
+| `/track-orders`, `/cart`, `/checkout`, `/orders/*`, `/dashboard`, `/wallet`… | transactional | guest/customer | **untouched** |
+
+Why `/explore/marketplace` and not `/marketplace` for the information page: `/marketplace` is an
+existing functional route (campus-scoped, feature-flagged). Re-pointing it would either break the
+marketplace UI when it activates or create a second competing canonical URL. The Explore dropdown
+and footer therefore link the *information* page, and the information page links the functional
+route only when the feature is actually enabled.
+
+---
+
+## 3. Phase 2 — public experience (implementation)
+
+1. `src/config/publicNav.ts` — one model for header items, Explore items (with availability:
+   `available`, `active`, `awaiting-activation`) and footer columns. Nav and footer read from it, so
+   they can never disagree.
+2. `src/components/public/PublicHeader.tsx`
+   - Sticky, same header height/breakpoints as `TopNav`, wordmark from `BrandLogo`.
+   - Desktop: Explore (button + disclosure panel), About, FAQs, Sign In, cart icon with the real
+     `cartCount` (guest cart included), primary `Order Food` CTA → `/menu`.
+   - Mobile: logo + cart + labelled `Menu` control that opens a full-width sheet (focus trap not
+     required to be new — reuse `MobileProfileDrawer` conventions: portal, escape, scroll lock).
+   - Explore panel and mobile sheet close on route change, Escape and outside click. Keyboard
+     accessible (`aria-expanded`, `aria-controls`, `aria-current`).
+3. `src/components/public/PublicFooter.tsx` — four columns (Company / Explore / Support / Connect),
+   `Holy Grills LTD` only in the legal line, policies (`/terms`), contact details from
+   `useContactDetails()` (backend-driven; nothing hardcoded, no placeholders), social links from the
+   backend via `SocialLinks`. Visible on mobile (the existing `Footer` is `hidden md:block` because
+   the bottom nav occupies that space — the public state has no bottom nav, so it needs a footer).
+4. `src/components/Layout.tsx` — pick the shell from `isAuthenticated`; `BottomNav` only when
+   signed in; public pages get extra bottom padding removed (no floating bar to clear).
+5. Sign-in transition: `Sign In` → `/login` (existing). After login the customer lands in the same
+   app with `TopNav` + `BottomNav`; no redirect loop, no second router.
+
+## 4. Phase 3 — homepage and public content
+
+### Homepage (logged-out)
+
+`src/pages/PublicHome.tsx`, rendered by `Home.tsx` when `!isAuthenticated`; the existing customer
+homepage is extracted unchanged into `AuthenticatedHome` so nothing a customer relies on moves.
+
+Sections (brief order, existing design system, backend-first with immediate fallback):
+
+1. **Hero** — `PublicHero`: static brand cover (`/og-cover.jpg`, cropped by `object-position` so the
+   baked wordmark is not duplicated) + `<h1>Campus life is better when you're part of it.</h1>`,
+   supporting copy, `Explore Holy Grills` and `Order Food`. `useStorefrontContent('banners')` then
+   upgrades the image to the admin hero image when one loads. If the request fails the static image
+   stays. Dimensions are reserved (`aspect-[16/10]` / `min-h`) so nothing shifts.
+2. **Why it matters** — "More than what's on your plate."
+3. **Where to start** — 4 cards: Food, Holy Points, Events, Marketplace (badge: *Awaiting
+   activation*).
+4. **Food experience** — "Good food is where it begins." Live featured items via
+   `liveApi.menu.getItems({ campus_id, available_only: 'true' })`; on failure/absence the section
+   renders its copy and a `Browse the menu` action instead of a blank rail.
+5. **Holy Points** — copy drawn from approved in-app wording (earn on orders, streaks, events,
+   reviews/referrals; tiers Ember → Flame → Blaze → Holy; no invented rates).
+6. **Events** — live `liveApi.events.list()` when available; otherwise the section states events
+   functionality and links `/events`.
+7. **Reviews** — existing `TestimonialSlider` fed by the same backend `testimonial` sections.
+8. **Fire Feast Squad newsletter** — existing backend subscription (`storefront.newsletter`),
+   same validation/feedback.
+9. **Mascot** — existing `MascotStandee`.
+10. **Company introduction** — ecosystem positioning + `About Holy Grills` CTA.
+11. Footer — `PublicFooter`.
+
+### Public content pages
+
+`About`, `OurFounder`, `OurEcosystem`, `FoodOrdering`, `HolyPoints`, `Businesses`,
+`ExploreMarketplace`, `Explore`, `News`, `NewsArticle` — all built from
+`PublicHeader`/`Layout` + existing card/typography tokens, each with `<SEO>` + `metaForPath()`.
+
+Content rules applied:
+
+- Facts: founded **7 January 2025**, online operations from **25 January 2026**, FUTA Akure, website
+  launched second week of November 2026, first-~30-days figures (~1,000 visits / 176 active users,
+  no paid advertising) and the **27 November 2026** catering event (~67 participants) appear only
+  with their timeframes and are never presented as current live metrics.
+- Physical outlet opening/closure dates: **not published** (not established).
+- Marketplace: *developed, awaiting activation* everywhere; no listings, sellers or checkout.
+- Holy Points: no earning rates, redemption values or tier thresholds invented; the account is the
+  authoritative source.
+- Founder: name rendered from **one** constant `FOUNDER.name`, published in the order supplied by
+  the owner (`Oluwasegun Blessing Nifemi`, surname first) with role *Founder & CEO*. No education,
+  awards, achievements or personal history. Changing the display order is a one-line edit once
+  confirmed.
+- `Adara Onjẹ`: documented as pending fluent-speaker validation; **no Yoruba translation or
+  linguistic claim is published**.
+- Brand: public name "Holy Grills"; "Holy Grills LTD" appears only in legal/company lines.
+- No page is created purely for keywords; the seven News articles carry distinct, substantive
+  content and cross-links.
+
+## 5. Phase 4 — rendering and discoverability
+
+- `src/seo/routeMeta.ts`: one `ROUTE_META` entry per new public page (unique title ≤ ~60 chars,
+  unique description, `lastModified`), and the new routes appended to `PRERENDER_ROUTES`, which
+  automatically extends `publicSitemap()` (the `test:brand-publication` assertion compares the two).
+- `scripts/sync-routes.mjs --write` regenerates `vercel.json` route families for the new top-level
+  segments so no new URL can 404 in production.
+- `public/robots.txt`: keep the existing private-area disallows; the sitemap already derives from
+  `PRERENDER_ROUTES`. Private routes stay out of the sitemap and keep `RequireAuth`.
+- Structured data: the existing single `Restaurant` + `WebSite` identity stays global and unchanged
+  (build gate). Page-level blocks are added via `<SEO jsonLd>`: `Person` (founder, `worksFor` →
+  business `@id`), `Article` (news posts, with `author`/`publisher`), `BreadcrumbList` (public
+  sub-pages), `ItemList`/`Menu` reference on `/food`. No ratings, awards or reviews are fabricated.
+- FAQ: every answer is rendered in the initial HTML (crawlable, `aria-expanded`/`aria-controls`
+  accordion, answers present in the DOM and hidden with the `hidden` attribute while collapsed).
+  The existing question set is preserved and extended with the brief's questions, written to match
+  the live product (guest ordering, HP, events, marketplace status).
+- Post-order account invitation: on `/order-confirmation/:id` for a guest order, a card invites
+  account creation — "Create an account to keep this order in your history…" — linking to
+  `/register` **without** blocking anything and **without** discarding the claim token; the existing
+  `POST /orders/<id>/claim` path remains the association mechanism.
+
+## 6. Phase 5 — verification
+
+Build gates (must pass, run locally before completion):
+`npm run routes:check`, `npm run messages:check`, `npm run test:canonical-origin`,
+`npm run test:paid-cart`, `npm run test:guest-orders`, `npm run test:catalog-cache`,
+`npm run test:public-hall`, `npm run test:storefront-ssr`, `npm run test:hero-title`,
+`npm run test:brand-publication`, `npm run build`, `npm run smoke`.
+
+Manual/verifiable acceptance mapping (brief §20.5):
+
+| # | Test | How it is satisfied |
+| --- | --- | --- |
+| 1 | Homepage explains Holy Grills | hero + why-it-matters + company intro in SSR HTML |
+| 2 | Public nav understandable | `PublicHeader`/`PublicFooter` from one nav model |
+| 3 | Guest can browse/order | unchanged `/menu` → `/cart` → `/checkout` with campus gate |
+| 4 | Customer keeps features | `TopNav`/`BottomNav`/`RequireAuth` untouched for signed-in users |
+| 5 | Guest tracking works | unchanged `/track-orders` + `claim_token` |
+| 6 | FAQ answers in HTML | answers rendered unconditionally, visually collapsed |
+| 7 | Homepage renders without backend | static hero + structural copy in pre-rendered HTML |
+| 8 | Menu crawler-accessible | pre-rendered `/menu` placeholder heading + live in-app menu |
+| 9 | Prices/availability from backend | `liveApi` reads, no catalogue in source |
+| 10 | Private pages protected | `RequireAuth` + `robots.txt` + no sitemap entries |
+| 11 | Unique metadata | one `ROUTE_META` entry per public page |
+| 12 | Sitemap correct | `publicSitemap()` from `PRERENDER_ROUTES` |
+| 13 | Structured data verified | `Restaurant`/`WebSite` unchanged, page blocks from real data |
+| 14 | Mobile works | header sheet, footer, single-column layouts, existing tokens |
+| 15 | Nothing broken | full build gate suite |
+| 16 | GBP matches website | copy on `/about` + `/food` matches the supplied business description facts |
+
+## 7. Out of scope / blocked on owner input
+
+- Google Search Console verification, sitemap submission, Google Business Profile edits (owner
+  actions; the plan lists the copy so both stay consistent).
+- Founder portrait, professional profiles, exact display order of the founder's names.
+- `Adara Onjẹ` Yoruba wording (fluent-speaker validation).
+- HP earning/redemption values and tier thresholds (approved HP rules / backend).
+- Marketplace activation, physical outlet dates, delivery radius copy beyond what checkout shows.
+- Pre-rendering individual product pages: product data only exists at request time; `/menu/:id` is
+  already public and already emits `MenuItem` JSON-LD at runtime.
+
+---
+
+## 8. Implementation log (this branch)
+
+### Files added
+
+| File | Purpose |
+| --- | --- |
+| `holy-grills-frontend/src/config/publicNav.ts` | One nav model: header links, five Explore destinations with availability, footer columns, status tones |
+| `holy-grills-frontend/src/config/founder.ts` | Founder name (verbatim supplied order), role — the single place to correct it |
+| `holy-grills-frontend/src/components/public/PublicHeader.tsx` | Logged-out header: logo · Explore disclosure · About · FAQs · Sign In · Cart · Order Food, plus the mobile sheet |
+| `holy-grills-frontend/src/components/public/PublicFooter.tsx` | Company · Explore · Support · Connect, legal line (`Holy Grills LTD`), backend contact details |
+| `holy-grills-frontend/src/components/public/PublicPage.tsx` | Page primitives (breadcrumb, page header, section, card, action pair) on the existing design tokens |
+| `holy-grills-frontend/src/components/public/BrandHero.tsx` | Static brand cover + `<h1>` + CTAs, upgraded by the admin hero image when it loads |
+| `holy-grills-frontend/src/components/public/MealCard.tsx` | Read-only menu tile (name, description, price, photo, availability) linking to the real `/menu/:id` |
+| `holy-grills-frontend/src/pages/PublicHome.tsx` | Logged-out homepage, eleven sections per brief |
+| `holy-grills-frontend/src/pages/{Explore,About,OurFounder,OurEcosystem,FoodOrdering,HolyPoints,Businesses,ExploreMarketplace,News,NewsArticle}.tsx` | Public pages |
+| `holy-grills-frontend/src/content/newsPosts.ts` | Seven authored articles (one source for pages, metadata and sitemap) |
+| `holy-grills-frontend/src/lib/publicJsonLd.ts` | BreadcrumbList / Person / Article / ItemList builders referencing the one business `@id` |
+| `holy-grills-frontend/src/seo/pageJsonLd.ts` | Per-URL page blocks shared by the pre-render and `<SEO>` (and the visible breadcrumb trails) |
+| `docs/PUBLIC_EXPERIENCE_RECONCILIATION_PLAN.md` | This plan |
+
+### Files changed
+
+- `Layout.tsx` — auth-aware shell; `BottomNav` only for signed-in customers; public padding.
+- `Home.tsx` — `CustomerHome` (unchanged body) + `Home` that picks public or customer flow; nothing else forked.
+- `App.tsx` — ten public routes, all outside `CampusScope`.
+- `seo/routeMeta.ts` — nine page entries + article metadata derived from `newsPosts`, `PRERENDER_ROUTES` extended (24 pre-rendered routes), sitemap follows automatically.
+- `pages/FAQ.tsx` — every answer now in the initial HTML (`aria-expanded`/`aria-controls`, `hidden` while collapsed), question headings are `h2`.
+- `pages/OrderConfirmation.tsx` — guest-only account invitation card (no obstruction, no new claim mechanism).
+- `components/Footer.tsx` — signed-in footer links to About / Explore / News.
+- `public/robots.txt` — private staff + account routes disallowed; public pages documented as indexable.
+- `vercel.json` — regenerated by `npm run routes:sync` (51 SPA route families).
+- `scripts/prerender.mjs`, `src/entry-server.tsx` — page-level JSON-LD injected into the static head from the same resolver the app uses.
+
+### Verification (run locally on this branch)
+
+| Gate | Result |
+| --- | --- |
+| `npm run routes:check` | pass (51 families / 60 routes) |
+| `npm run messages:check` | pass (no new `msg()` keys added) |
+| `npm run build` (all 30+ scripts + client + SSR + pre-render) | pass, exit 0 |
+| `npm run test:brand-publication` | pass — one business identity per page, sitemap equals `publicSitemap()` |
+| `npm run smoke` (against `dist/` via `serve-static`) | pass — **24 pre-rendered routes**, 59 declared routes answer 200, 404s are real + noindex, CSP hashes cover every inline script |
+| Pre-rendered `/` | 27.8 kB of markup, `<h1>Campus life is better when you’re part of it.</h1>`, `/og-cover.jpg` hero image, all section copy present |
+| Pre-rendered `/faq` | 65.4 kB, **57 answers in HTML** |
+| Pre-rendered `/our-founder` | `BreadcrumbList` + `Person` in the static head |
+| Pre-rendered `/news/<slug>` | `Article` + `BreadcrumbList`, article-specific `<title>`, canonical, OG image |
+| Sitemap | 23 URLs, all `https://holygrills.online`, no private paths |
+
+### Deliberately not done (see §7)
+
+Google Search Console + Google Business Profile actions, founder portrait/professional links, `Adara Onjẹ` wording, HP rates and tier thresholds, marketplace activation dates, physical outlet dates, pre-rendering individual product pages (product data is request-time; `/menu/:id` already emits `MenuItem` JSON-LD).

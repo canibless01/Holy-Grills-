@@ -74,8 +74,14 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-white/10">
         <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-6">
+          {/* Public company pages stay reachable from inside the customer app:
+              a signed-in customer should not have to sign out to read About or
+              News. They render in the same shell with the tab bar intact. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <Link to="/about" className="text-xs text-beige hover:text-accent transition-colors">About</Link>
+            <Link to="/explore" className="text-xs text-beige hover:text-accent transition-colors">Explore</Link>
             <Link to="/our-story" className="text-xs text-beige hover:text-accent transition-colors">Our Story</Link>
+            <Link to="/news" className="text-xs text-beige hover:text-accent transition-colors">News</Link>
             <Link to="/faq" className="text-xs text-beige hover:text-accent transition-colors">FAQ</Link>
             <Link to="/terms" className="text-xs text-beige hover:text-accent transition-colors">Terms & Privacy</Link>
           </div>

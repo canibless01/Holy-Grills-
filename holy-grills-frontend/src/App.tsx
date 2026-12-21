@@ -72,6 +72,18 @@ const OurStory = lazy(() => import('@/pages/OurStory'));
 const NewsletterUnsubscribe = lazy(() => import('@/pages/NewsletterUnsubscribe'));
 const CateringStatus = lazy(() => import('@/pages/CateringStatus'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+// Public information pages (readable signed in or out — they never require a
+// campus, an account or any account data).
+const Explore = lazy(() => import('@/pages/Explore'));
+const About = lazy(() => import('@/pages/About'));
+const OurFounder = lazy(() => import('@/pages/OurFounder'));
+const OurEcosystem = lazy(() => import('@/pages/OurEcosystem'));
+const FoodOrdering = lazy(() => import('@/pages/FoodOrdering'));
+const HolyPoints = lazy(() => import('@/pages/HolyPoints'));
+const Businesses = lazy(() => import('@/pages/Businesses'));
+const ExploreMarketplace = lazy(() => import('@/pages/ExploreMarketplace'));
+const News = lazy(() => import('@/pages/News'));
+const NewsArticle = lazy(() => import('@/pages/NewsArticle'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 
 const AppRoutes = () => {
@@ -112,6 +124,20 @@ const AppRoutes = () => {
         <Route path="/orders" element={<Orders />} />
         <Route path="/orders/:id" element={<OrderDetail />} />
         <Route path="/track-orders" element={<TrackOrders />} />
+        {/* Public company + ecosystem pages. Deliberately outside
+            <CampusScope>: they are campus-independent, so a visitor reads them
+            without being asked to pick a campus, and a signed-in customer
+            reaches them without leaving the app. */}
+        <Route path="/explore" element={<Explore />} />
+        <Route path="/explore/marketplace" element={<ExploreMarketplace />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/our-founder" element={<OurFounder />} />
+        <Route path="/our-ecosystem" element={<OurEcosystem />} />
+        <Route path="/food" element={<FoodOrdering />} />
+        <Route path="/holy-points" element={<HolyPoints />} />
+        <Route path="/businesses" element={<Businesses />} />
+        <Route path="/news" element={<News />} />
+        <Route path="/news/:slug" element={<NewsArticle />} />
         <Route path="/faq" element={<FAQ />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/android" element={<AndroidDownload />} />

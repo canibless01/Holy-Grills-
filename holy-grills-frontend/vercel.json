@@ -43,6 +43,14 @@
       "handle": "filesystem"
     },
     {
+      "src": "/about",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/about/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/addresses",
       "dest": "/app-shell.html"
     },
@@ -64,6 +72,14 @@
     },
     {
       "src": "/android/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/businesses",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/businesses/(.*)",
       "dest": "/app-shell.html"
     },
     {
@@ -131,11 +147,27 @@
       "dest": "/app-shell.html"
     },
     {
+      "src": "/explore",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/explore/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/faq",
       "dest": "/app-shell.html"
     },
     {
       "src": "/faq/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/food",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/food/(.*)",
       "dest": "/app-shell.html"
     },
     {
@@ -152,6 +184,14 @@
     },
     {
       "src": "/hall-of-fame/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/holy-points",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/holy-points/(.*)",
       "dest": "/app-shell.html"
     },
     {
@@ -203,6 +243,14 @@
       "dest": "/app-shell.html"
     },
     {
+      "src": "/news",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/news/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/newsletter",
       "dest": "/app-shell.html"
     },
@@ -248,6 +296,22 @@
     },
     {
       "src": "/orders/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/our-ecosystem",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/our-ecosystem/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/our-founder",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/our-founder/(.*)",
       "dest": "/app-shell.html"
     },
     {
