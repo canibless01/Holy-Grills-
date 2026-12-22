@@ -1,13 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Flame, ShoppingCart, Bell, ChevronDown } from 'lucide-react';
+import { ShoppingCart, Bell, ChevronDown } from 'lucide-react';
 import PanelSwitcher from '@/components/PanelSwitcher';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { getTierProgress } from '@/lib/hgUtils';
 import TierAvatar from '@/components/TierAvatar';
 import ProfileMenuContent from '@/components/ProfileMenuContent';
 import MobileProfileDrawer from '@/components/MobileProfileDrawer';
+import HpBalanceChip from '@/components/HpBalanceChip';
 import BrandLogo from '@/components/BrandLogo';
 import { msg } from '@/lib/messages';
 import { useScrollNav } from '@/hooks/useScrollNav';
@@ -20,13 +21,20 @@ import { useScrollNav } from '@/hooks/useScrollNav';
  * On phones the account menu opens as a side drawer that sits above the
  * floating tab bar, so nothing in it is ever hidden behind the navigation.
  */
+/**
+ * Four destinations, in the order a signed-in customer needs them.
+ *
+ * The public homepage is deliberately not a signed-in tab: it is the guest front
+ * door. Everything a customer needs after sign-in starts at the dashboard, with
+ * menu, rewards and orders beside it. Secondary surfaces (leaderboard, events,
+ * marketplace) stay reachable from the dashboard, the rewards page and the
+ * profile menu rather than competing for header space.
+ */
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/menu', label: 'Menu' },
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/orders', label: 'My Orders' },
-  { to: '/leaderboard', label: 'Leaderboard' },
-  { to: '/rewards', label: 'Rewards' },
+  { to: '/dashboard', label: 'Dashboard', tour: 'dashboard' },
+  { to: '/menu', label: 'Menu', tour: 'menu' },
+  { to: '/rewards', label: 'Rewards', tour: 'rewards' },
+  { to: '/orders', label: 'Orders', tour: 'orders' },
 ];
 
 export default function TopNav() {
@@ -66,7 +74,6 @@ export default function TopNav() {
   const isActive = (to) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
 
   const tierInfo = hpBalance ? getTierProgress(hpBalance.hp_earned_120day) : null;
-  const hpActive = hpBalance?.active ?? 0;
 
   const closeMenus = () => { setDropdownOpen(false); setDrawerOpen(false); };
 
@@ -102,6 +109,7 @@ export default function TopNav() {
               <Link
                 key={link.to}
                 to={link.to}
+                data-tour={link.tour}
                 className={`relative whitespace-nowrap px-2.5 lg:px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors ${
                   active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -129,15 +137,14 @@ export default function TopNav() {
             labelClassName="hidden lg:inline"
           />
 
-          {/* HP pill — quiet status, only for signed-in users */}
+          {/* HP chip — the same active + pending wording as every other surface */}
           {user && (
             <button
               onClick={() => navigate('/hp-education')}
-              className="hidden sm:flex items-center gap-1.5 pl-2 pr-2 lg:pr-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-colors shrink-0"
-              title={`${hpActive} Holy Points`}
+              className="hidden lg:flex items-center rounded-full hover:opacity-90 transition-opacity shrink-0"
+              title="Your Holy Points"
             >
-              <Flame className="w-3.5 h-3.5 text-primary" />
-              <span className="hidden lg:inline text-xs font-bold text-primary tabular-nums">{hpActive}</span>
+              <HpBalanceChip active={hpBalance?.active} pending={hpBalance?.pending} className="text-[11px]" />
             </button>
           )}
 

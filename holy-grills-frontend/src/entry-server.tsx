@@ -28,6 +28,7 @@ import { AppProviders, AppShell } from '@/App';
 // with straight out of the SSR bundle (no duplicate metadata in build tooling).
 export { ROUTE_META, PRERENDER_ROUTES, headFor, SITE_ORIGIN, publicSitemap } from '@/seo/routeMeta';
 export { restaurantJsonLd, websiteJsonLd } from '@/lib/seoJsonLd';
+export { pageJsonLdFor } from '@/seo/pageJsonLd';
 
 /**
  * React 18.3 writes its whole 2 KB encoder view to the destination whenever a

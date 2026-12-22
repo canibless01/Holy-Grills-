@@ -40,7 +40,7 @@ export default function EventOperationControls({ event, onSaved, disabled = fals
     finally { lock.current = false; setBusy(false); }
   };
 
-  return <section aria-label={msg('FE_EVENT_OPERATIONS', 'Schedule and cancellation')} className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+  return <section aria-label={msg('FE_EVENT_OPERATIONS', 'Schedule and cancellation')} className="space-y-4 rounded-2xl bg-card border border-border p-4 sm:p-5">
     <div className="flex items-center gap-2"><CalendarClock className="h-5 w-5 text-primary" /><h3 className="font-heading font-extrabold">{msg('FE_EVENT_OPERATIONS', 'Schedule and cancellation')}</h3></div>
     <p className="text-xs leading-relaxed text-muted-foreground">{msg('FE_EVENT_OPERATIONS_HELP', 'Use these controls for published events so ticket changes and attendee notices are recorded together. Rescheduling is available before check-in begins.')}</p>
     {cancelled ? <div className="space-y-2 rounded-xl bg-destructive/5 p-3"><p className="font-bold text-destructive">{msg('FE_EVENT_CANCELLED', 'Event cancelled')}</p><p className="text-sm">{event.metadata.change_reason}</p><p className="text-xs leading-relaxed text-muted-foreground">{policy}</p></div> : <form onSubmit={submit} className="space-y-3">

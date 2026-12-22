@@ -9,6 +9,7 @@ import EventCard from '@/components/events/EventCard';
 import MyEvents from '@/components/events/MyEvents';
 import CateringRequestModal from '@/components/events/CateringRequestModal';
 import MascotStandee from '@/components/mascot/MascotStandee';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { msg } from '@/lib/messages';
 
@@ -93,19 +94,19 @@ export default function Events() {
     <div className="mx-auto max-w-3xl animate-fade-in space-y-3">
       <SEO title={META.title} description={META.description} path={META.path} />
 
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className="hg-eyebrow">{msg('FE_EVENTS_EYEBROW', 'Events')}</span>
-          <h1 className="mt-0.5 font-heading text-xl font-extrabold text-foreground">{msg('FE_EVENTS_TITLE', 'Somewhere to be.')}</h1>
-          <p className="text-xs text-muted-foreground">{msg('FE_EVENTS_SUB', 'Go with your people.')}</p>
-        </div>
-        <button
-          onClick={() => setShowCatering(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-[11px] font-bold text-primary-foreground transition active:scale-95"
-        >
-          <Plus className="h-3 w-3" aria-hidden="true" />{msg('FE_CATERING_REQUEST_ACTION', 'Request catering')}
-        </button>
-      </header>
+      <ScreenHeader
+        eyebrow={msg('FE_EVENTS_EYEBROW', 'Events')}
+        title={msg('FE_EVENTS_TITLE', 'Somewhere to be.')}
+        subtitle={msg('FE_EVENTS_SUB', 'Go with your people.')}
+        action={
+          <button
+            onClick={() => setShowCatering(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-[11px] font-bold text-primary-foreground transition active:scale-95"
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />{msg('FE_CATERING_REQUEST_ACTION', 'Request catering')}
+          </button>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-1.5">
         {isAuthenticated && (

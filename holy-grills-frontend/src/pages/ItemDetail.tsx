@@ -319,7 +319,7 @@ export default function ItemDetail() {
               value={(selections[vg.id] || [])[0] || ''}
               disabled={item.is_sold_out}
               onChange={(event) => setSelections(previous => ({ ...previous, [vg.id]: event.target.value ? [event.target.value] : [] }))}
-              className="w-full rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+              className="w-full rounded-xl bg-card border border-border px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
             >
               <option value="" disabled={vg.is_required}>{msg('FE_ITEM_SELECT_SIDE', 'Select a side')}</option>
               {(vg.options || []).map(option => <option key={option.id} value={option.id} disabled={option.is_available === false || option.is_archived}>
@@ -396,7 +396,7 @@ export default function ItemDetail() {
           onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g., No onions, extra crispy..."
           disabled={item.is_sold_out}
-          className="w-full p-3 rounded-xl border border-border bg-card text-sm resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-50"
+          className="w-full p-3 rounded-xl bg-card border border-border text-sm resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-50"
           rows={2}
         />
       </motion.div>

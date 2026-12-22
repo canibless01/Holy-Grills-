@@ -6,13 +6,13 @@ import { Flame, Wallet as WalletIcon, TrendingUp, Lock, ChevronRight, ShoppingBa
 import { motion } from 'framer-motion';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
-import { formatNaira, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, getTierAccent, getTierProgress, getTierProgressGradient, getTierOverallProgress } from '@/lib/hgUtils';
+import { formatNaira, getTierAccent, getTierProgress, getTierProgressGradient, getTierOverallProgress } from '@/lib/hgUtils';
 import { orderLockMaxReschedules, referralHp } from '@/lib/appConfig';
 import CountUp from '@/components/CountUp';
-import MascotStandee from '@/components/mascot/MascotStandee';
 import AmbassadorProgrammeCard from '@/components/AmbassadorProgrammeCard';
 import FlameMark from '@/components/FlameMark';
 import TierIcon from '@/components/TierIcon';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -99,7 +99,7 @@ export default function Dashboard() {
   const quickActions = [
     { label: 'Events', subtitle: 'Earn HP', icon: Calendar, to: '/events', bg: 'bg-brand-brown' },
     { label: 'Marketplace', subtitle: 'Browse deals', icon: ShoppingBag, to: '/marketplace', bg: 'bg-accent' },
-    { label: 'Leaderboard', subtitle: user?.role !== 'student' ? 'Student rankings' : rank?.unranked ? 'Not ranked yet' : `${rank?.period_type === 'all_time' ? 'Overall' : 'Monthly'} rank ${rank?.rank ? '#' + myRank : '—'}`, icon: Trophy, to: '/leaderboard', bg: 'bg-primary' },
+    { label: 'Leaderboard', subtitle: user?.role !== 'student' ? 'Student rankings' : rank?.unranked ? 'Not ranked yet' : `${rank?.period_type === 'all_time' ? 'Overall' : 'Monthly'} rank ${rank?.rank ? '#' + myRank : '—'}`, icon: Trophy, to: '/rewards?tab=compete', bg: 'bg-primary' },
     { label: 'Automatic funding', subtitle: 'Your amount. Your schedule.', icon: WalletIcon, to: '/wallet?auto_funding=1', bg: 'bg-success' },
   ];
 
@@ -107,9 +107,11 @@ export default function Dashboard() {
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Greeting */}
-      <div>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></h1>
-      </div>
+      <ScreenHeader
+        eyebrow="Home"
+        title={<span className="flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></span>}
+        subtitle="Your points, your streak, your next plate."
+      />
 
       {/* Login streak — auto/system-read, no button. Aligned to the backend's
           Mon–Sun week_progress so the flames reflect the days you actually logged in. */}
@@ -251,53 +253,6 @@ export default function Dashboard() {
         {msg('FE_DASHBOARD_LOCKS_UNAVAILABLE', 'Order locks could not be loaded.')}{' '}
         <button onClick={() => setRetry(value => value + 1)} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
       </p>}
-      {/* Recent Orders */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-heading font-bold text-lg text-foreground">Recent Orders</h2>
-          <Link to="/orders" className={`text-xs font-bold ${accent.text}`}>See all →</Link>
-        </div>
-        {ordersLoading ? (
-          <div role="status" aria-label={msg('FE_DASHBOARD_ORDERS_LOADING', 'Loading recent orders')} className="h-24 rounded-2xl bg-muted animate-pulse" />
-        ) : ordersError ? (
-          <p role="alert" className="text-sm text-destructive">{msg('FE_DASHBOARD_ORDERS_UNAVAILABLE', 'Recent orders could not be loaded.')}{' '}
-            <button onClick={() => setRetry(value => value + 1)} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>
-          </p>
-        ) : recentOrders.length === 0 ? (
-          <div className="rounded-2xl bg-card border border-border p-6 text-center">
-            <MascotStandee mascot="waving" className="w-24 h-24 mx-auto mb-1" alt="No orders yet" />
-            <p className="text-sm text-muted-foreground">No orders yet</p>
-            <button onClick={() => navigate('/menu')} className="mt-2 text-xs font-bold text-primary">Start ordering →</button>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {/* Three most recent only — the full history lives on /orders
-                behind "See all", not on the dashboard. */}
-            {recentOrders.slice(0, 3).map(order => (
-              <Link key={order.id} to={`/orders/${order.id}`} className="block rounded-2xl bg-card border border-border p-3 hover:shadow-md transition-all">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ORDER_STATUS_COLORS[order.status] || 'bg-secondary text-foreground'}`}>
-                        {ORDER_STATUS_LABELS[order.status] || order.status}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">{new Date(order.created_date || order.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <div className="text-sm text-foreground mt-1 truncate font-medium">
-                      {order.order_items?.[0]?.quantity || 1}× {order.order_items?.[0]?.name_snapshot || order.order_items?.[0]?.name || 'Item'}
-                      {order.order_items?.length > 1 && ` +${order.order_items.length - 1} more`}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="font-bold text-primary text-sm whitespace-nowrap">{formatNaira(order.total_amount || order.total || 0)}</span>
-                    <ChevronRight className="w-4 h-4 text-foreground/30" />
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
 
       {/* Order streak — weeks of consistency */}
       <Link to="/streak#ordering-streak" className={`block rounded-2xl ${accent.light} border ${accent.lightBorder} p-4`}>

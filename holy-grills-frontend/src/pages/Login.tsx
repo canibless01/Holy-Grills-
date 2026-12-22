@@ -10,8 +10,8 @@ import AuthField from '@/components/auth/AuthField';
 import { haptic } from '@/lib/haptic';
 
 // Role-based login — after POST /api/auth/login the user's role routes them:
-// admin/super_admin → /admin, kitchen → /kitchen, rider → /rider, student → /.
-const ROLE_HOME = { admin: '/admin', super_admin: '/admin', community_manager: '/admin', event_organizer: '/event-manager', kitchen: '/kitchen', rider: '/rider', student: '/' };
+// admin/super_admin → /admin, kitchen → /kitchen, rider → /rider, student → /dashboard.
+const ROLE_HOME = { admin: '/admin', super_admin: '/admin', community_manager: '/admin', event_organizer: '/event-manager', kitchen: '/kitchen', rider: '/rider', student: '/dashboard' };
 
 const loginDestination = (role, from, teamMember = false) => {
   const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);
@@ -171,7 +171,7 @@ export default function Login() {
         {/* Remember me + forgot password */}
         <div className="flex items-center justify-between gap-3">
           <label className="flex items-center gap-2 cursor-pointer select-none min-w-0">
-            <span className={`w-4 h-4 shrink-0 rounded-[6px] border flex items-center justify-center transition-all ${remember ? 'bg-primary border-primary' : 'border-border bg-card'}`}>
+            <span className={`w-4 h-4 shrink-0 rounded-[6px] border flex items-center justify-center transition-all ${remember ? 'bg-primary border-primary' : 'bg-card border border-border'}`}>
               {remember && <Check className="w-3 h-3 text-white" />}
             </span>
             <input type="checkbox" name="remember" checked={remember} onChange={(e) => onRememberChange(e.target.checked)} className="sr-only" />

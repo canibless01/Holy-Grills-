@@ -20,8 +20,9 @@
  */
 import APP_CONFIG from '@/config/app.config';
 import { absoluteUrl } from '@/lib/seoJsonLd';
+import { NEWS_POSTS } from '@/content/newsPosts';
 
-/** Canonical origin — the same value the SPA uses for canonical/og:url. */
+/** Canonical origin, the same value the SPA uses for canonical/og:url. */
 export const SITE_ORIGIN = APP_CONFIG.domain;
 
 export interface RouteMeta {
@@ -51,6 +52,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-07',
     title: APP_CONFIG.seo.defaultTitle,
     description: APP_CONFIG.seo.defaultDescription,
+    image: '/og/home.jpg',
     path: '/',
     useAppDefaultTitle: true,
   },
@@ -63,11 +65,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/our-story': {
     lastModified: '2026-12-07',
-    // verbatim from src/pages/OurStory.tsx — 59 chars, so no brand suffix
+    // verbatim from src/pages/OurStory.tsx, 59 chars, so no brand suffix
     bareTitle: true,
-    title: 'Holy Grills — Food, Friendship & Campus Connection',
+    title: 'Holy Grills, Food, Friendship & Campus Connection',
     description:
       "Holy Grills connects students with campus life, starting with shared food at FUTA, Akure. Read our story, mission, vision and values.",
+    image: '/og/home.jpg',
     path: '/our-story',
   },
   '/menu': {
@@ -76,6 +79,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     title: 'Meals, Grills & Sides at FUTA, Akure',
     description:
       'Explore the live Holy Grills menu at FUTA, Akure: flame-grilled favourites, meals and sides to share. See current dishes and delivery options.',
+    image: '/og/food.jpg',
     path: '/menu',
   },
   '/events': {
@@ -97,6 +101,92 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       'A seller’s own page: what you have on sale in the campus marketplace, and the orders waiting for you.',
     path: '/vendor',
   },
+  // ── Public company + ecosystem pages (2026-12 reconciliation) ──────────
+  // One entry per public page: unique title, unique description, canonical
+  // path. The pre-render writes exactly this head, and useSEO reproduces it at
+  // runtime from the same object, so the two can never disagree.
+  '/explore': {
+    lastModified: '2026-12-21',
+    title: 'Explore',
+    description:
+      'Food, Holy Points, events, marketplace and community: what each part of the Holy Grills ecosystem is, and what you can use today.',
+    path: '/explore',
+  },
+  '/explore/events': {
+    lastModified: '2026-12-21',
+    title: 'Events & Tickets',
+    description:
+      'How Holy Grills events work: ticket tiers, paying with Holy Points, QR admission, group tickets, refunds, and HP for checking in.',
+    image: '/og/events.jpg',
+    path: '/explore/events',
+  },
+  '/explore/marketplace': {
+    lastModified: '2026-12-21',
+    title: 'Marketplace',
+    description:
+      'The Holy Grills marketplace is being built to connect students with campus businesses and products. It is not open yet.',
+    path: '/explore/marketplace',
+  },
+  '/about': {
+    lastModified: '2026-12-21',
+    title: 'About Holy Grills',
+    description:
+      'Discover Holy Grills, the student ecosystem connecting food, people, businesses, events and experiences to make campus life more engaging and rewarding.',
+    image: '/og/about.jpg',
+    path: '/about',
+  },
+  '/our-founder': {
+    lastModified: '2026-12-21',
+    title: 'Blessing Oluwasegun (Canibless)',
+    description:
+      'Blessing Oluwasegun, known as Canibless, founded Holy Grills at FUTA with two friends. A mechanical engineering student, brand strategist and lead designer at Canibless.',
+    image: '/og/founder.jpg',
+    path: '/our-founder',
+  },
+  '/our-ecosystem': {
+    lastModified: '2026-12-21',
+    title: 'The Holy Grills Ecosystem',
+    description:
+      'How Holy Grills connects students with food, rewards, events, businesses and experiences through one connected campus participation ecosystem.',
+    path: '/our-ecosystem',
+  },
+  '/food': {
+    lastModified: '2026-12-21',
+    title: 'Food & Ordering',
+    description:
+      'The Holy Grills menu: open-flame grilled favourites, sides and Loaded Spag, ordered online around FUTA in Akure, Nigeria. Guest checkout available.',
+    image: '/og/food.jpg',
+    path: '/food',
+  },
+  '/holy-points': {
+    lastModified: '2026-12-21',
+    title: 'Holy Points & Tiers',
+    description:
+      'Holy Points (HP) reward orders, events, streaks, reviews and referrals. See how HP is earned and spent, and compare the four tiers, Ember, Flame, Blaze and Holy, with their HP thresholds, earning multipliers and monthly benefits.',
+    path: '/holy-points',
+  },
+  '/businesses': {
+    lastModified: '2026-12-21',
+    title: 'For Businesses & Partners',
+    description:
+      'Work with Holy Grills to reach student communities: campus campaigns, event partnerships, catering and marketplace participation when it opens.',
+    path: '/businesses',
+  },
+  '/contact': {
+    lastModified: '2026-12-21',
+    title: 'Contact Holy Grills',
+    description:
+      'Talk to the Holy Grills team about an order, catering, hosting an event, selling on the marketplace or a partnership. One message reaches the same team.',
+    path: '/contact',
+  },
+  '/news': {
+    lastModified: '2026-12-21',
+    title: 'News & Stories',
+    description:
+      'Company updates, product stories, campus life, events and technology from Holy Grills, written by the team building the ecosystem.',
+    image: '/og/home.jpg',
+    path: '/news',
+  },
   '/terms': {
     title: 'Terms & Privacy',
     description:
@@ -104,6 +194,24 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     path: '/terms',
   },
 };
+
+/**
+ * Article metadata, derived from the ONE content list. Adding a story to
+ * `src/content/newsPosts.ts` gives it a pre-rendered page, its own head and a
+ * sitemap entry with no second edit, and no chance of the sitemap advertising a
+ * URL the app does not render.
+ */
+for (const post of NEWS_POSTS) {
+  ROUTE_META[`/news/${post.slug}`] = {
+    lastModified: post.published,
+    // Article titles are complete sentences; the brand suffix would push them
+    // past the ~60 characters search results display.
+    bareTitle: true,
+    title: post.title,
+    description: post.description,
+    path: `/news/${post.slug}`,
+  };
+}
 
 /** Metadata for a path, falling back to the app-wide SEO defaults. */
 export function metaForPath(path: string): RouteMeta {
@@ -124,7 +232,7 @@ export function documentTitle(meta: RouteMeta): string {
 }
 
 /**
- * Fully resolved head data for a route — used by the pre-render, which runs no
+ * Fully resolved head data for a route, used by the pre-render, which runs no
  * effects and therefore cannot rely on useSEO to compose anything.
  */
 export function headFor(path: string): { title: string; description: string; path: string; image?: string } {
@@ -145,10 +253,25 @@ export const PRERENDER_ROUTES = [
   '/menu',
   '/events',
   '/marketplace',
-  '/vendor',
   '/faq',
   '/our-story',
   '/terms',
+  // Public company + ecosystem pages (2026-12 reconciliation).
+  '/explore',
+  '/explore/events',
+  '/explore/marketplace',
+  '/about',
+  '/our-founder',
+  '/our-ecosystem',
+  '/food',
+  '/holy-points',
+  '/businesses',
+  '/news',
+  ...NEWS_POSTS.map((post) => `/news/${post.slug}`),
+  // `/vendor` is a seller's own page. It stays out of the sitemap on purpose:
+  // it is personal, not something to rank. The route still exists and is still
+  // pre-rendered nowhere, see publicSitemap() below.
+  '/vendor',
 ];
 
 /** One production sitemap from the same public routes that are actually rendered. */

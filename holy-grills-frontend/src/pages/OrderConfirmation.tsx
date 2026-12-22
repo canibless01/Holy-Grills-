@@ -9,7 +9,7 @@ import OrderWhatsAppConfirmation from '@/components/OrderWhatsAppConfirmation';
 import OrderItemCustomizations from '@/components/OrderItemCustomizations';
 import { msg, useMessages } from '@/lib/messages';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Flame, Package, MapPin, CreditCard, Users, Share2, Clock } from 'lucide-react';
 import { mockApi } from '@/lib/mockApi';
@@ -297,6 +297,43 @@ export default function OrderConfirmation() {
           </button>}
         </div>
       </div>
+
+      {/* Guest → account invitation. Complements checkout, never obstructs it:
+          the order is already placed and trackable; this only offers the
+          account (which is what holds order history, Holy Points and rewards).
+          The existing claim endpoint (POST /orders/<id>/claim) stays the
+          mechanism that links a guest order once an account exists. */}
+      {!order.user_id && !closed && (
+        <div className="text-left rounded-2xl bg-card border border-primary/25 p-4 shadow-card">
+          <div className="flex items-start gap-2.5">
+            <Flame className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-bold text-sm text-foreground">Your order is confirmed!</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed mt-1">
+                You checked out as a guest, so this order is not in an account yet. Create one to keep your
+                order history, earn Holy Points on future orders and follow events.
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/register"
+              className="px-4 py-2.5 rounded-full bg-gradient-cta text-white text-xs font-bold"
+            >
+              Create an account
+            </Link>
+            <Link
+              to="/login"
+              className="px-4 py-2.5 rounded-full border border-border text-xs font-bold text-foreground"
+            >
+              I already have one
+            </Link>
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Keep the tracking code from your confirmation email — it is how this order is linked.
+          </p>
+        </div>
+      )}
 
       <OrderWhatsAppConfirmation order={order} />
 

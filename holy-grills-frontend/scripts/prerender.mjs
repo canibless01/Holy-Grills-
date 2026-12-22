@@ -56,8 +56,8 @@ if (!template || !template.includes('<div id="root"></div>')) {
 }
 // One import: the SSR bundle carries both the renderer and the route metadata
 // (re-exported from src/seo/routeMeta.ts by src/entry-server.tsx).
-const { render, PRERENDER_ROUTES: routes, headFor, SITE_ORIGIN, restaurantJsonLd, websiteJsonLd, publicSitemap } = await import(pathToFileURL(ssrEntry).href);
-if (typeof render !== 'function' || !routes || typeof headFor !== 'function' || typeof restaurantJsonLd !== 'function' || typeof websiteJsonLd !== 'function') {
+const { render, PRERENDER_ROUTES: routes, headFor, SITE_ORIGIN, restaurantJsonLd, websiteJsonLd, pageJsonLdFor, publicSitemap } = await import(pathToFileURL(ssrEntry).href);
+if (typeof render !== 'function' || !routes || typeof headFor !== 'function' || typeof restaurantJsonLd !== 'function' || typeof websiteJsonLd !== 'function' || typeof pageJsonLdFor !== 'function') {
   console.error('[prerender] the SSR bundle did not expose render() + route metadata.');
   process.exit(1);
 }
@@ -79,7 +79,14 @@ const buildHead = (html, route) => {
   const canonical = `${SITE_ORIGIN}${m.path}`;
   let out = html;
   // Static crawlers and hydrated pages share one business identity and copy.
-  for (const [id, data] of [['business', restaurantJsonLd()], ['website', websiteJsonLd()]]) {
+  // Page-level blocks (BreadcrumbList, Person, Article, ItemList) come from the
+  // same resolver the page passes to <SEO>, so the static head and the head the
+  // SPA writes on navigation are identical. useSEO owns `data-seo-jsonld="page"`
+  // at runtime, so this tag is replaced rather than duplicated.
+  const pageBlocks = pageJsonLdFor(route);
+  const forHead = [['business', restaurantJsonLd()], ['website', websiteJsonLd()]];
+  if (Array.isArray(pageBlocks) && pageBlocks.length) forHead.push(['page', pageBlocks]);
+  for (const [id, data] of forHead) {
     const json = JSON.stringify(data).replace(/</g, '\\u003c');
     out = replaceTag(out, new RegExp(`<script[^>]*data-seo-jsonld="${id}"[^>]*>[\\s\\S]*?<\\/script>`, 'i'),
       `<script type="application/ld+json" data-seo-jsonld="${id}">${json}</script>`);

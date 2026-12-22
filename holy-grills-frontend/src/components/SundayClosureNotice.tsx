@@ -5,6 +5,7 @@ import { liveApi } from '@/lib/liveApi';
 import { sessionStore } from '@/lib/storage';
 import { closureDay, sundayDismissKey } from '@/lib/sundayClosure';
 import KitchenClosedPopup from './KitchenClosedPopup';
+import { usePromptTurn, PROMPT_PRIORITY } from '@/lib/promptQueue';
 
 // Home already has its own status observer; checkout owns its payment popup.
 // Other customer pages share this Sunday notice, once per campus/day/session.
@@ -27,5 +28,7 @@ export default function SundayClosureNotice() {
     liveApi.orders.getDeliveryWindowStatus(campusId).then(value => { if (active) setStatus(value); }).catch(() => {});
     return () => { active = false; };
   }, [campusId, eligible, day.date]);
-  return eligible && status?.is_open === false ? <KitchenClosedPopup status={status} /> : null;
+  const wants = eligible && status?.is_open === false;
+  const holdsFloor = usePromptTurn('closure', PROMPT_PRIORITY.closure, wants);
+  return wants && holdsFloor ? <KitchenClosedPopup status={status} /> : null;
 }

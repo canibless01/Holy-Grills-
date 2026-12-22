@@ -464,6 +464,10 @@ export const HolyGrillProvider = ({ children }) => {
       writeGuestCart(items);
       loadGuestCart();
     }
+    // One signal, two consumers: the install/notification asks wait for a first
+    // cart add, and the notification prompt listens for this event to appear.
+    if (!localStore.getItem('hg_cart_intent')) localStore.setItem('hg_cart_intent', String(Date.now()));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('hg:cart-intent'));
     haptic('tap');
   };
 

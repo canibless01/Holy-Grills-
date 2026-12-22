@@ -11,6 +11,7 @@ import { canAdoptGuestPushConsent } from '@/lib/pushGuestConsent';
 import { subscribeToWebPush } from '@/lib/webPush';
 import { msg } from '@/lib/messages';
 import APP_CONFIG from '@/config/app.config';
+import { usePromptTurn, PROMPT_PRIORITY, dismissPrompt } from '@/lib/promptQueue';
 
 const NativePushPrompt = lazy(() => import('@/native/NativePushPrompt'));
 
@@ -35,6 +36,14 @@ function WebPushSoftPrompt() {
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The ask only exists once the customer has put something in a cart. Before
+  // that there is no order to be notified about, so there is nothing to explain.
+  const [cartIntentAt, setCartIntentAt] = useState(() => Number(localStore.getItem('hg_cart_intent') || 0));
+  useEffect(() => {
+    const onIntent = () => setCartIntentAt(Number(localStore.getItem('hg_cart_intent') || 0));
+    window.addEventListener('hg:cart-intent', onIntent);
+    return () => window.removeEventListener('hg:cart-intent', onIntent);
+  }, []);
   const enabling = useRef(false);
   const adopting = useRef<string | null>(null);
 
@@ -54,7 +63,7 @@ function WebPushSoftPrompt() {
   }, [userId, user?.created_at, user?.profile?.created_at, isLoading, seenKey]);
 
   useEffect(() => {
-    if (isLoading || gateOpen || AUTH_PAGES.has(pathname) || !APP_CONFIG.onesignal.appId || !isPushSupported()
+    if (!cartIntentAt || isLoading || gateOpen || AUTH_PAGES.has(pathname) || !APP_CONFIG.onesignal.appId || !isPushSupported()
         || Notification.permission !== 'default' || isPushRegistered()) return;
     if (Date.now() - Number(localStore.getItem(seenKey) || 0) < COOLDOWN) return;
     let active = true;
@@ -71,11 +80,13 @@ function WebPushSoftPrompt() {
         .finally(() => { if (active) setPreparing(false); });
     }, 500);
     return () => { active = false; clearInterval(timer); };
-  }, [seenKey, userId, pathname, isLoading, gateOpen]);
+  }, [seenKey, userId, pathname, isLoading, gateOpen, cartIntentAt]);
+
+  const holdsFloor = usePromptTurn('notifications', PROMPT_PRIORITY.notifications, show);
 
   const dismiss = () => {
     if (enabling.current) return;
-    localStore.setItem(seenKey, String(Date.now())); setShow(false);
+    localStore.setItem(seenKey, String(Date.now())); setShow(false); dismissPrompt('notifications');
   };
   const enable = async () => {
     if (enabling.current) return;
@@ -93,9 +104,9 @@ function WebPushSoftPrompt() {
     finally { enabling.current = false; if (currentKey.current === key) setBusy(false); }
   };
 
-  if (!show || gateOpen || isLoading || AUTH_PAGES.has(pathname) || !isPushSupported() || Notification.permission === 'denied') return null;
+  if (!show || !holdsFloor || gateOpen || isLoading || AUTH_PAGES.has(pathname) || !isPushSupported() || Notification.permission === 'denied') return null;
   return (
-    <section role="dialog" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl border border-border bg-card p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
+    <section role="dialog" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl bg-card border border-border p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
       <button type="button" onClick={dismiss} disabled={busy} className="absolute right-3 top-3 rounded-full p-1 hover:bg-muted disabled:opacity-50" aria-label={msg('FE_PUSH_SOFT_DISMISS', 'Dismiss')}><X className="h-4 w-4" /></button>
       <div className="flex items-start gap-3 pr-5">
         <div className="rounded-xl bg-primary/10 p-2.5"><Bell className="h-5 w-5 text-primary" /></div>

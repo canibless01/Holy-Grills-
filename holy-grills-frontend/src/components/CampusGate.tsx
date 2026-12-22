@@ -1,5 +1,6 @@
 import { Flame, MapPin } from 'lucide-react';
 import { useCampus } from '@/lib/campusContext';
+import { usePromptTurn, PROMPT_PRIORITY } from '@/lib/promptQueue';
 import { msg } from '@/lib/messages';
 import ModalPortal from '@/components/ModalPortal';
 
@@ -32,8 +33,11 @@ export default function CampusGate() {
   } = useCampus();
   const dismissible = gateMode === 'prompt';
   const subtitle = msg('FE_CAMPUS_GATE_SUBTITLE', 'Pick your campus so we can show its menu, gates and delivery fees.');
+  // The gate outranks everything on the prompt queue: a blocked page must not
+  // sit behind a cookie bar or a tour card.
+  const holdsFloor = usePromptTurn('campus', PROMPT_PRIORITY.campus, gateOpen);
 
-  if (!gateOpen) return null;
+  if (!gateOpen || !holdsFloor) return null;
 
   // A gate with nothing to choose from used to render `null`. That left the
   // route showing only its "Choose your campus" placeholder behind a button

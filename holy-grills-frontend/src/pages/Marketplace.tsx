@@ -86,7 +86,7 @@ export default function Marketplace() {
     return true;
   });
 
-  if (!showMarketplaceUI()) return <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">{msg('FE_MARKETPLACE_RELEASE_CLOSED', 'The marketplace is not available yet. Please check back later.')}</div>;
+  if (!showMarketplaceUI()) return <div className="rounded-2xl bg-card border border-border p-6 text-sm text-muted-foreground">{msg('FE_MARKETPLACE_RELEASE_CLOSED', 'The marketplace is not available yet. Please check back later.')}</div>;
   if (loading) return <MarketplaceSkeleton />;
 
   return (

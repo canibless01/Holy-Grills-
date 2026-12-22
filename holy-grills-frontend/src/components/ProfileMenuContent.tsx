@@ -1,10 +1,11 @@
-import ContactActions from '@/components/ContactActions';
-import { useFeatureFlags, isFeatureEnabled } from '@/lib/featureConfig';
-import { useLocation } from 'react-router-dom';
+import { useFeatureFlags } from '@/lib/featureConfig';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Flame, Wallet, Gift, CalendarCheck, Users, Store, Ticket, UserCog, BellRing,
-  BookOpen, HelpCircle, FileText, LogOut, X,
+  Wallet, Users, UserCog, BellRing,
+  BookOpen, HelpCircle, FileText, LogOut, X, MessageCircle, Compass,
 } from 'lucide-react';
+import InstallChip from '@/components/InstallChip';
+import { requestGuidedTour } from '@/lib/guidedTour';
 import TierIcon from '@/components/TierIcon';
 import TierAvatar from '@/components/TierAvatar';
 import type { getTierProgress } from '@/lib/hgUtils';
@@ -23,22 +24,18 @@ import type { HpBalance } from '@/types/hp';
  *     generous padding, and a rounded highlight on the current page.
  *  3. Log out, set apart by a rule.
  */
-// Destinations NOT already reachable from the top nav or the floating tab bar
-// (Home, Menu, Dashboard, My Orders, Rewards, Leaderboard are all there) plus
-// the static pages, so the drawer stays short on small screens.
+// Account things only. Everything a student can reach from the tab bar or the
+// top nav (Home, Menu, Orders, Rewards, Leaderboard, Marketplace) is deliberately
+// absent: the drawer is the account and the site's fine print, nothing else.
 const ITEMS = [
-  { to: '/hp-education', label: 'Holy Points', icon: Flame },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/referrals', label: 'Referrals', icon: Gift },
-  { to: '/streak', label: 'Streak', icon: CalendarCheck },
   { to: '/squads', label: 'Squads', icon: Users },
-  { to: '/marketplace', label: 'Marketplace', icon: Store },
-  { to: '/events', label: 'Events', icon: Ticket },
-  { to: '/profile', label: 'Profile & Settings', icon: UserCog },
-  { to: '/notification-preferences', label: 'Notification Preferences', icon: BellRing },
+  { to: '/profile', label: 'Profile and settings', icon: UserCog },
+  { to: '/notification-preferences', label: 'Notification preferences', icon: BellRing },
   { to: '/our-story', label: 'Our Story', icon: BookOpen },
   { to: '/faq', label: 'FAQ', icon: HelpCircle },
-  { to: '/terms', label: 'Terms & Privacy', icon: FileText },
+  { to: '/terms', label: 'Terms', icon: FileText },
+  { to: '/contact', label: 'Contact', icon: MessageCircle },
 ];
 
 export default function ProfileMenuContent({
@@ -111,7 +108,7 @@ export default function ProfileMenuContent({
 
       {/* ── Navigation list ── */}
       <nav className="px-2 py-2">
-        {ITEMS.filter((item) => item.to !== '/marketplace' || isFeatureEnabled('marketplace_general')).filter((item) => item.to !== '/squads' || isFeatureEnabled('squad_orders')).map((item) => {
+        {ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isActive(item);
           return (
@@ -128,7 +125,10 @@ export default function ProfileMenuContent({
             </button>
           );
         })}
-        <div className="px-4 py-3"><ContactActions /></div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 px-4 py-2">
+          <InstallChip />
+          <TourButton onNavigate={onNavigate} onClose={onClose} />
+        </div>
       </nav>
 
       <div className="px-2 pb-2">
@@ -143,5 +143,27 @@ export default function ProfileMenuContent({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Replay point for the four-step tour: a quiet text row, not a nav destination. */
+function TourButton({ onNavigate, onClose }: { onNavigate?: (to: string) => void; onClose?: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        requestGuidedTour();
+        onClose?.();
+        if (onNavigate) onNavigate(window.location.pathname);
+        else navigate(window.location.pathname);
+        // Nudge the tour component, which watches auth + storage on mount.
+        window.dispatchEvent(new Event('hg:tour-requested'));
+      }}
+      className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[11px] font-bold text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+    >
+      <Compass className="h-3 w-3 text-primary" aria-hidden="true" />
+      Replay the tour
+    </button>
   );
 }

@@ -7,6 +7,7 @@ import { msg } from '@/lib/messages';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import NotificationItem from '@/components/notifications/NotificationItem';
 import NotificationsSkeleton from '@/components/skeletons/NotificationsSkeleton';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import MascotStandee from '@/components/mascot/MascotStandee';
 
 export default function Notifications() {
@@ -39,34 +40,37 @@ export default function Notifications() {
 
   return (
     <div className="space-y-4 animate-fade-in max-w-xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate(-1)}
-            className="p-2 -ml-2 rounded-full hover:bg-secondary active:scale-95 transition"
-            aria-label="Back"
-          >
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <div className="flex items-center gap-2">
-            <h1 className="font-heading font-extrabold text-2xl text-foreground">Notifications</h1>
+      <ScreenHeader
+        eyebrow="Your updates"
+        title={
+          <span className="flex items-center gap-2">
+            Notifications
             {unreadCount > 0 && (
               <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[10px] font-extrabold flex items-center justify-center">
                 {unreadCount}
               </span>
             )}
-          </div>
-        </div>
-        <div className="flex gap-1.5">
+          </span>
+        }
+        back={
+          <button
+            onClick={() => navigate(-1)}
+            className="-ml-1 flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-secondary active:scale-95 transition"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        }
+        action={
           <button
             onClick={() => navigate('/notification-preferences')}
-            className="p-2 rounded-full bg-card border border-border active:scale-95 transition"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-card active:scale-95 transition"
             aria-label="Notification settings"
           >
             <Settings className="w-4 h-4 text-muted-foreground" />
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {failed && <div role="alert" className="rounded-xl border border-border p-3 text-sm flex items-center justify-between gap-3"><span>{msg('FE_NOTIFICATIONS_SYNC_FAILED', 'Notifications could not sync. Please retry.')}</span><button onClick={() => setAttempt(value => value + 1)} className="rounded-full border p-2" aria-label={msg('FE_LOOKUP_RETRY', 'Retry')}><RefreshCw className="w-4 h-4" /></button></div>}
       {loading ? (

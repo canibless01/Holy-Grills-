@@ -4,7 +4,7 @@ import AmbassadorMealDiscounts from '@/components/AmbassadorMealDiscounts';
 import GiftCampaignCard from '@/components/GiftCampaignCard';
 import { formatNaira } from '@/lib/hgUtils';
 import { useState, useEffect } from 'react';
-import { Flame, Lock, Gift, Target, X, Check, History, Sparkles, Crown, Zap, Clock, ChevronRight, Award, Download } from 'lucide-react';
+import { Flame, Lock, Gift, Target, X, Check, History, Crown, Zap, Clock, ChevronRight, Award, Download } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
@@ -28,6 +28,9 @@ import { msg, useMessages } from '@/lib/messages';
 import { localStore } from '@/lib/storage';
 import { useCampus } from '@/lib/campusContext';
 import { useResumeEffect } from '@/hooks/useResumeEffect';
+import Leaderboard from '@/pages/Leaderboard';
+import HpBalanceChip from '@/components/HpBalanceChip';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 const CATEGORY_LABELS = { food: 'Food', discount: 'Wallet', experience: 'Experience' };
 
@@ -72,7 +75,13 @@ export default function Rewards() {
   const { campusId } = useCampus();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(() => searchParams.get('tab') === 'challenges' ? 'challenges' : 'redeem');
+  // Three tabs, one job each: earn them, spend them, compete for them.
+  const [tab, setTab] = useState(() => {
+    const requested = searchParams.get('tab');
+    if (requested === 'leaderboard' || requested === 'compete') return 'leaderboard';
+    if (requested === 'spend' || requested === 'redeem' || requested === 'history' || requested === 'redeemed') return 'spend';
+    return 'earn';
+  });
   const [rewards, setRewards] = useState([]);
   const [redemptions, setRedemptions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -135,8 +144,7 @@ export default function Rewards() {
   };
 
   useEffect(() => {
-    if (tab === 'history') loadHistory();
-    if (tab === 'redeemed') loadRedemptions();
+    if (tab === 'spend') { loadHistory(); loadRedemptions(); }
   }, [tab]);
 
   const handleFlashRedeem = async (reward) => {
@@ -207,22 +215,15 @@ export default function Rewards() {
   const tierOverall = getTierOverallProgress(hpBalance?.hp_earned_120day ?? 0);
 
   const tabs = [
-    { id: 'dashboard', label: 'My Rewards', icon: Sparkles },
-    { id: 'redeem', label: 'Redeem', icon: Gift },
-    { id: 'challenges', label: 'Challenges', icon: Target },
-    { id: 'redeemed', label: 'Redeemed', icon: Download },
-    { id: 'history', label: 'History', icon: History },
+    { id: 'earn', label: 'Earn', icon: Target },
+    { id: 'spend', label: 'Spend', icon: Gift },
+    { id: 'leaderboard', label: 'Leaderboard', icon: Crown },
   ];
 
   return (
     <div className="space-y-5 animate-fade-in">
       {loadError && <div role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm flex items-center justify-between gap-3"><span>Rewards or tier details could not be loaded.</span><button className="font-bold text-primary" onClick={() => setReload(value => value + 1)}>Retry</button></div>}
-      {/* Page header */}
-      <div>
-        <span className="hg-eyebrow">Holy Points</span>
-        <h1 className="font-heading font-bold text-xl text-foreground mt-0.5 flex items-center gap-1.5">Rewards 🔥</h1>
-        <p className="text-sm text-muted-foreground mt-1">Free sides, spins and drops.</p>
-      </div>
+      <ScreenHeader eyebrow="Holy Points" title="Rewards" subtitle="Free sides, spins and drops." />
 
       {/* HP balance bar */}
       <Link to="/hp-education" className="flex items-center gap-3 rounded-2xl bg-foreground p-4 text-white active:scale-[0.99] transition-transform">
@@ -231,10 +232,7 @@ export default function Rewards() {
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-wide text-white/60">Holy Points</div>
-          <div className="flex items-baseline gap-2">
-            <span className="font-heading font-extrabold text-2xl text-white tabular-nums">{hpActive}</span>
-            {hpPending > 0 && <span className="text-xs font-bold text-accent/80">+{hpPending} pending</span>}
-          </div>
+          <div className="mt-1"><HpBalanceChip active={hpActive} pending={hpPending} tone="dark" /></div>
         </div>
         <ChevronRight className="w-4 h-4 text-white/60 shrink-0" />
       </Link>
@@ -295,24 +293,27 @@ export default function Rewards() {
         );
       })()}
 
-      {/* Tab switcher */}
-      <div className="flex gap-1 p-1 rounded-full bg-secondary overflow-x-auto scrollbar-hide">
+      {/* Tab switcher: a fixed three-column grid, so nothing can be clipped off
+          the edge of a narrow phone the way the old scrolling row was. */}
+      <div role="tablist" aria-label="Rewards" className="grid grid-cols-3 gap-1 p-1 rounded-full bg-secondary">
         {tabs.map((t) => (
           <button
             key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`shrink-0 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex min-w-0 items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] font-bold transition-all sm:gap-1.5 sm:text-xs ${
               tab === t.id ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground'
             }`}
           >
-            <t.icon className="w-3.5 h-3.5" />
-            {t.label}
+            <t.icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t.label}</span>
           </button>
         ))}
       </div>
 
       {/* Dashboard tab */}
-      {tab === 'dashboard' && (
+      {tab === 'spend' && (
         <div className="space-y-3">
           {freeSidesReleased && <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
             <div className="flex items-center gap-2 mb-1">
@@ -367,7 +368,7 @@ export default function Rewards() {
             </div>
           </div>}
 
-          {spinReleased && exclusiveStatus?.history?.length > 0 && <section className="rounded-2xl border border-border bg-card p-4 shadow-card" aria-label={msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}>
+          {spinReleased && exclusiveStatus?.history?.length > 0 && <section className="rounded-2xl bg-card border border-border p-4 shadow-card" aria-label={msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}>
             <h3 className="font-bold text-sm mb-2">{msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}</h3>
             <div className="space-y-2">{exclusiveStatus.history.map((receipt) => <div key={receipt.id} className="rounded-xl bg-secondary/40 p-3 flex items-center justify-between gap-2">
               <div><p className="font-semibold text-sm">{receipt.prize_name}</p><p className="text-xs text-muted-foreground">{new Date(receipt.created_at).toLocaleDateString()}</p></div>
@@ -377,21 +378,12 @@ export default function Rewards() {
 
           <GraduationClaimButton onClaimed={refreshHp} />
 
-          {hallReleased && <Link to="/hall-of-fame" className="block rounded-2xl bg-accent/10 border border-accent/20 p-4 active:scale-[0.99] transition-transform shadow-card">
-            <div className="flex items-center gap-3">
-              <Crown className="w-5 h-5 text-accent shrink-0" />
-              <div className="flex-1">
-                <div className="font-bold text-sm text-foreground">Hall of Fame</div>
-                <div className="text-xs text-muted-foreground">Stay on top, month after month.</div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </div>
-          </Link>}
+
         </div>
       )}
 
       {/* Redeem tab */}
-      {tab === 'redeem' && (
+      {tab === 'spend' && (
         <div className="space-y-3">
           <AmbassadorMealDiscounts />
           <GiftCampaignCard onClaimed={async () => { await refreshHp(); setFreeSideCredits(await liveApi.rewards.getFreeSideCredits()); }} />
@@ -491,7 +483,7 @@ export default function Rewards() {
       )}
 
       {/* Challenges tab */}
-      {tab === 'challenges' && (
+      {tab === 'earn' && (
         <div className="space-y-3">
           <h3 className="font-heading font-bold text-sm text-foreground">Small missions. Real prizes.</h3>
           {/* App install + push bonuses — permanent home under Challenges */}
@@ -549,7 +541,21 @@ export default function Rewards() {
                     </div>
                   );
                 })}
-                {completed.length > 0 && <details className="rounded-2xl border border-border bg-card p-4"><summary className="cursor-pointer text-xs font-bold text-muted-foreground">{msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}</summary><div className="space-y-2 mt-3">{completed.map(ch => <div key={ch.id} className="flex items-center justify-between gap-3 text-xs"><span>{ch.title || ch.name}</span><span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span></div>)}</div></details>}
+                {completed.length > 0 && (
+                  <details className="rounded-xl border border-border bg-card px-3 py-2">
+                    <summary className="cursor-pointer text-[11px] font-bold text-muted-foreground">
+                      {msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}
+                    </summary>
+                    <div className="mt-2 space-y-1.5">
+                      {completed.map(ch => (
+                        <div key={ch.id} className="flex items-center justify-between gap-3 text-xs">
+                          <span>{ch.title || ch.name}</span>
+                          <span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
               </>
             );
           })()}
@@ -557,7 +563,7 @@ export default function Rewards() {
       )}
 
       {/* Redeemed tab */}
-      {tab === 'redeemed' && (
+      {tab === 'spend' && (
         <div className="space-y-2">
           {redemptions.length === 0 ? (
             <div className="text-center py-12 rounded-2xl border-2 border-dashed border-border">
@@ -589,7 +595,7 @@ export default function Rewards() {
       )}
 
       {/* History tab */}
-      {tab === 'history' && (
+      {tab === 'spend' && (
         <div className="space-y-4">
           <h3 className="font-heading font-bold text-sm text-foreground">Your HP story</h3>
           <div>
@@ -628,6 +634,23 @@ export default function Rewards() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Compete tab: the leaderboard lives here now, podium and filters intact. */}
+      {tab === 'leaderboard' && (
+        <div className="space-y-4">
+          <Leaderboard embedded />
+          {hallReleased && <Link to="/hall-of-fame" className="block rounded-2xl bg-accent/10 border border-accent/20 p-4 active:scale-[0.99] transition-transform shadow-card">
+            <div className="flex items-center gap-3">
+              <Crown className="w-5 h-5 text-accent shrink-0" />
+              <div className="flex-1">
+                <div className="font-bold text-sm text-foreground">Hall of Fame</div>
+                <div className="text-xs text-muted-foreground">Stay on top, month after month.</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </Link>}
         </div>
       )}
 

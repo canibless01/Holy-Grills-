@@ -8,6 +8,7 @@ import { orderLockMaxReschedules } from '@/lib/appConfig';
 import { toast } from '@/components/ui/use-toast';
 import { fadeUp, staggerContainer } from '@/lib/animationPresets';
 import MascotStandee from '@/components/mascot/MascotStandee';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import { msg, useMessages } from '@/lib/messages';
 import { watDateKey, watCalendarDay, watDaysUntil } from '@/lib/watCalendar';
 
@@ -105,11 +106,7 @@ export default function OrderLocks() {
   if (error) {
     return (
       <div className="space-y-4 animate-fade-in">
-        <div>
-          <span className="hg-eyebrow">Lock in a reward</span>
-          <h1 className="font-heading font-bold text-xl text-foreground mt-0.5">Order Locks</h1>
-          <p className="text-sm text-muted-foreground mt-1">Plan it. Claim it.</p>
-        </div>
+        <ScreenHeader eyebrow="Lock in a reward" title="Order Locks" subtitle="Plan it. Claim it." />
         <div className="text-center py-12 space-y-3">
           <MascotStandee mascot="worried" className="w-28 h-28 mx-auto" alt="Could not load order locks" />
           <p className="text-sm text-muted-foreground">{error}</p>
@@ -127,17 +124,16 @@ export default function OrderLocks() {
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="hg-eyebrow">Lock in a reward</span>
-          <h1 className="font-heading font-bold text-xl text-foreground mt-0.5">Order Locks 🔒</h1>
-          <p className="text-sm text-muted-foreground mt-1">Pick a date. We bring the reward.</p>
-          <p className="text-xs text-muted-foreground/80 mt-1">Order that day and it applies automatically. Plans change, so you can reschedule.</p>
-        </div>
-        <motion.button whileTap={{ scale: 0.95 }} onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-cta text-white text-xs font-bold shadow-glow">
-          <Lock className="w-3.5 h-3.5" /> New Lock
-        </motion.button>
-      </div>
+      <ScreenHeader
+        eyebrow="Lock in a reward"
+        title="Order Locks"
+        subtitle="Pick a date. It applies when you order."
+        action={
+          <motion.button whileTap={{ scale: 0.95 }} onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 rounded-full bg-gradient-cta px-3.5 py-2.5 text-xs font-bold text-white shadow-glow">
+            <Lock className="w-3.5 h-3.5" /> New
+          </motion.button>
+        }
+      />
 
       {/* Education */}
       <div className="rounded-2xl bg-primary/5 border border-primary/20 p-4">

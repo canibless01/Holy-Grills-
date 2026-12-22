@@ -1,4 +1,5 @@
 import { useCampus } from '@/lib/campusContext';
+import { usePromptTurn, PROMPT_PRIORITY } from '@/lib/promptQueue';
 import { msg } from '@/lib/messages';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -32,6 +33,8 @@ export default function PromoFlyerPopup() {
   const { campusId } = useCampus();
   const [section, setSection] = useState(null);
   const [open, setOpen] = useState(false);
+  // A flyer is the least urgent thing on screen: it yields to everything.
+  const holdsFloor = usePromptTurn('promo', PROMPT_PRIORITY.promo, open);
 
   useEffect(() => {
     let cancelled = false;
@@ -106,7 +109,7 @@ export default function PromoFlyerPopup() {
 
   return (
     <AnimatePresence>
-      {open && section && (
+      {open && section && holdsFloor && (
         <motion.div
           role="dialog" aria-modal="true" aria-label={section.title || msg('FE_STOREFRONT_PROMO', 'Promo')}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

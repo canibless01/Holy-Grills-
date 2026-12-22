@@ -31,6 +31,8 @@ interface SeoBusiness {
   address?: Record<string, unknown>;
   profileUrl?: string;
   mapUrl?: string;
+  /** The brand's own profiles (TikTok today). They join `sameAs` with the Google listing. */
+  socials?: string[];
 }
 
 export const restaurantJsonLd = () => {
@@ -49,7 +51,9 @@ export const restaurantJsonLd = () => {
     url: APP_CONFIG.domain,
     description: b.description || APP_CONFIG.seo.defaultDescription,
     hasMenu: `${APP_CONFIG.domain}/menu`,
-    ...(b.profileUrl ? { sameAs: [b.profileUrl] } : {}),
+    ...((b.profileUrl || b.mapUrl || b.socials?.length)
+      ? { sameAs: [b.profileUrl, b.mapUrl, ...(b.socials || [])].filter(Boolean) }
+      : {}),
     ...(b.mapUrl ? { hasMap: b.mapUrl } : {}),
     ...(logo ? { logo } : {}),
     ...(image ? { image } : {}),

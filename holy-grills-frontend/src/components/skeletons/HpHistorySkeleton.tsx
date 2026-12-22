@@ -13,7 +13,7 @@ export default function HpHistorySkeleton() {
       </div>
       <div className="space-y-1.5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
+          <div key={i} className="flex items-center gap-3 bg-card border border-border">
             <Skeleton className="h-9 w-9 rounded-full shrink-0" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-3.5 w-2/3" />

@@ -440,6 +440,18 @@
   .hg-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: hsl(var(--primary)); }
   .hg-body { font-size: 0.875rem; font-weight: 400; color: hsl(var(--foreground)); }
   .hg-caption { font-size: 0.75rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
+
+  /* The page header, and only the header. The wash is a hierarchy device: the
+     screen opens on one warm strip, and the cards below it stay plain paper so
+     they read as content. It is used by ScreenHeader and by nothing else. */
+  .hg-header {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid hsl(var(--primary) / 0.18);
+    background-image: linear-gradient(135deg, hsl(var(--primary) / 0.14) 0%, hsl(var(--accent) / 0.08) 55%, hsl(var(--card)) 100%);
+    padding: 0.7rem 0.85rem;
+  }
 }
 
 @layer utilities {
@@ -595,5 +607,18 @@
   @keyframes gold-shimmer {
     0%, 100% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
+  }
+
+  /* Public marquee band — one slow, steady scroll of the five platform parts.
+     Paused entirely for visitors who ask for reduced motion. */
+  @keyframes hg-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .hg-marquee {
+    animation: hg-marquee 34s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hg-marquee { animation: none; }
   }
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useId, useRef } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { ArrowRight, Mail, Lock, User, Phone, Calendar, Gift, ChevronDown, AlertCircle, Info, Eye, EyeOff, BookOpen, GraduationCap, MapPin, Search } from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
+import { requestGuidedTour } from '@/lib/guidedTour';
 import { liveApi } from '@/lib/liveApi';
 import { msg } from '@/lib/messages';
 import { getStoredCampusId } from '@/lib/campusContext';
@@ -13,7 +14,7 @@ import AuthField from '@/components/auth/AuthField';
 import { haptic } from '@/lib/haptic';
 
 const ROLE_HOME = { admin: '/admin', super_admin: '/admin', kitchen: '/kitchen', rider: '/rider', student: '/' };
-const STUDENT_HOME = '/';
+const STUDENT_HOME = '/dashboard';
 
 export default function Register() {
   const [searchParams] = useSearchParams();
@@ -146,13 +147,18 @@ export default function Register() {
         academic_level: (() => { const l = academicLevels.find((x) => x.id === form.academic_level_id); return l ? (l.value || l.name || l.label || l.level) : undefined; })(),
         referred_by_code: form.referred_by || undefined,
       });
+      // The tour is armed as soon as the account exists, not when a session
+      // comes back with it. If email confirmation is on, the flag waits in
+      // storage and the tour opens on the first signed-in screen after login.
+      const role = data?.role || data?.user?.role || 'student';
+      const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);
+      if (!isStaff) requestGuidedTour();
+
       // Supabase email confirmation is OFF — if session exists, navigate to home
       const hasSession = data?.session || data?.access_token;
       if (hasSession) {
         haptic('success');
         toast({ title: msg('FE_REGISTER_SUCCESS_TITLE', "You're in ❤️‍🔥"), description: msg('FE_REGISTER_SUCCESS_BODY', 'Welcome to Holy Grills.') });
-        const role = data?.role || data?.user?.role || 'student';
-        const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);
         if (isNativeApp()) await flushNativeSession();
         window.location.href = isStaff ? (ROLE_HOME[role] || '/admin') : (guestOrderReturn || giftReturn || STUDENT_HOME);
         return;

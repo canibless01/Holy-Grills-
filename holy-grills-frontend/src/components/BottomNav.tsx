@@ -1,14 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home, Menu, LayoutDashboard, ClipboardList, Award } from 'lucide-react';
+import { Menu, LayoutDashboard, ClipboardList, Award } from 'lucide-react';
 import { useScrollNav } from '@/hooks/useScrollNav';
 
+// Four destinations — dashboard first. The guest homepage is not a signed-in tab.
 const navItems = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/menu', label: 'Menu', icon: Menu },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/orders', label: 'Orders', icon: ClipboardList },
-  { to: '/rewards', label: 'Rewards', icon: Award },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, tour: 'dashboard' },
+  { to: '/menu', label: 'Menu', icon: Menu, tour: 'menu' },
+  { to: '/rewards', label: 'Rewards', icon: Award, tour: 'rewards' },
+  { to: '/orders', label: 'Orders', icon: ClipboardList, tour: 'orders' },
 ];
 
 /**
@@ -34,6 +34,7 @@ export default function BottomNav() {
             <Link
               key={item.to}
               to={item.to}
+              data-tour={item.tour}
               aria-current={isActive ? 'page' : undefined}
               className="flex-1 flex flex-col items-center justify-center gap-1 py-1 rounded-2xl transition-transform duration-200 active:scale-95"
             >

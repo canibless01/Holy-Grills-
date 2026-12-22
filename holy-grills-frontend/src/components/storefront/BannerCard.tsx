@@ -65,7 +65,7 @@ export default function BannerCard({
   return (
     <Element
       {...buttonProps}
-      className={`group relative block w-full overflow-hidden rounded-2xl border border-border bg-card text-left ${
+      className={`group relative block w-full overflow-hidden rounded-2xl bg-card border border-border text-left ${
         clickable ? 'transition-transform duration-200 active:scale-[0.995]' : ''
       } ${className}`}
       style={style}
