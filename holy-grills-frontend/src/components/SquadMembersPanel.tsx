@@ -66,7 +66,7 @@ export default function SquadMembersPanel({ orderId, initialMembers, delivered }
   };
 
   return (
-    <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
+    <div className="rounded-2xl hg-panel p-4 shadow-card">
       <div className="flex items-center gap-2 mb-3">
         <Users className="w-4 h-4 text-primary" />
         <h3 className="font-bold text-sm text-foreground">Squad Members</h3>

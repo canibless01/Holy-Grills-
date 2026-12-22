@@ -237,7 +237,7 @@ export default function PublicHome() {
           the pop-up has been dismissed. Campus-specific content (today's kitchen
           status) appears as soon as one is picked. */}
       {!campusId && (
-        <section aria-label="Choose your campus" className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card">
+        <section aria-label="Choose your campus" className="flex items-center gap-3 rounded-2xl hg-panel px-4 py-3 shadow-card">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
             <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>

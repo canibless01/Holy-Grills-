@@ -24,6 +24,6 @@ export default function CateringStatus() {
     {!isAuthenticated && <label className="block space-y-2"><span>{msg('FE_CATERING_RECEIPT_EMAIL', 'Email used for this request')}</span><input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full rounded-xl border border-border p-3" /></label>}
     {error && <p>{msg('FE_PLATFORM_LOAD_FAILED', "We couldn't load this page. Please try again.")}</p>}
     <button onClick={load} disabled={busy || (!isAuthenticated && !email)} className="rounded-xl bg-primary text-white font-bold px-4 py-2 disabled:opacity-50">{error ? msg('FE_PLATFORM_RETRY', 'Retry') : msg('FE_CATERING_LOAD_RECEIPT', 'View request')}</button>
-    {receipt && <div className="rounded-2xl bg-card border border-border p-4 space-y-3"><h2 className="font-heading font-bold">{receipt.event_name}</h2><p>{formatDate(receipt.event_date)}</p><p className="capitalize">{receipt.status.replaceAll('_', ' ')}</p><p>{receipt.expected_guests}</p>{receipt.quoted_amount !== null && <p>{formatNaira(receipt.quoted_amount)}</p>}</div>}
+    {receipt && <div className="rounded-2xl hg-panel p-4 space-y-3"><h2 className="font-heading font-bold">{receipt.event_name}</h2><p>{formatDate(receipt.event_date)}</p><p className="capitalize">{receipt.status.replaceAll('_', ' ')}</p><p>{receipt.expected_guests}</p>{receipt.quoted_amount !== null && <p>{formatNaira(receipt.quoted_amount)}</p>}</div>}
   </div>;
 }

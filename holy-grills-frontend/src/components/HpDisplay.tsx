@@ -1,6 +1,5 @@
 import { Flame } from 'lucide-react';
 import { getTierProgress } from '@/lib/hgUtils';
-import FlameMark from '@/components/FlameMark';
 import TierIcon from '@/components/TierIcon';
 
 export default function HpDisplay({ hpBalance, compact = false }) {
@@ -19,11 +18,9 @@ export default function HpDisplay({ hpBalance, compact = false }) {
   }
 
   return (
-    <div className="rounded-2xl bg-gradient-dark p-5 text-white overflow-hidden relative">
-      {/* Flame decoration */}
-      <FlameMark className="absolute -right-4 -top-4 w-20 h-20 opacity-10" />
+    <div className="rounded-2xl bg-gradient-dark px-4 py-4 text-white overflow-hidden relative">
 
-      <div className="mb-4 flex items-start justify-between gap-3 relative">
+      <div className="mb-3 flex items-start justify-between gap-3 relative">
         <div className="text-xs font-bold uppercase tracking-[0.14em] text-accent">Holy Points</div>
         <div className="text-right shrink-0">
           <TierIcon slug={tierInfo.current.slug} tier={tierInfo.current} className="w-8 h-8 text-3xl ml-auto" />
@@ -34,17 +31,17 @@ export default function HpDisplay({ hpBalance, compact = false }) {
 
       {/* The two figures are the point of the page, so they are set as figures on
           the panel itself rather than tucked into a chip. */}
-      <div className="mb-4 grid max-w-xs grid-cols-2 gap-3">
+      <div className="mb-3 grid max-w-xs grid-cols-2 gap-3">
         <div>
           <div className="flex items-baseline gap-1.5">
-            <span className="font-heading text-5xl font-extrabold leading-none tabular-nums text-white">{hpBalance.active ?? 0}</span>
+            <span className="font-heading text-4xl font-extrabold leading-none tabular-nums text-white">{hpBalance.active ?? 0}</span>
             <span className="text-sm font-bold text-white/60">HP</span>
           </div>
           <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">Active</div>
         </div>
         <div className="border-l border-white/15 pl-3">
           <div className="flex items-baseline gap-1.5">
-            <span className={`font-heading text-5xl font-extrabold leading-none tabular-nums ${(hpBalance.pending ?? 0) > 0 ? 'text-accent' : 'text-white/40'}`}>{hpBalance.pending ?? 0}</span>
+            <span className={`font-heading text-4xl font-extrabold leading-none tabular-nums ${(hpBalance.pending ?? 0) > 0 ? 'text-accent' : 'text-white/40'}`}>{hpBalance.pending ?? 0}</span>
             <span className="text-sm font-bold text-white/60">HP</span>
           </div>
           <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/60">Pending</div>

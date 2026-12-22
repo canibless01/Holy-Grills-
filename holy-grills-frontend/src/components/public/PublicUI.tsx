@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { MASCOTS } from '@/lib/mascots';
 import BrandFlame from '@/components/BrandFlame';
 import type { PublicImage } from '@/config/publicImages';
@@ -24,7 +24,7 @@ import type { PublicImage } from '@/config/publicImages';
  */
 
 const tone = {
-  solid: 'bg-card border border-border',
+  solid: 'hg-panel',
   soft: 'bg-muted/40 border border-border',
   dark: 'bg-gradient-dark text-beige-soft border border-white/10',
   fire: 'bg-gradient-cta text-white border border-white/15',
@@ -264,7 +264,7 @@ export function ActionLink({
 }: { to: string; children: ReactNode; variant?: 'primary' | 'outline' | 'dark' | 'ghost'; className?: string }) {
   const styles = {
     primary: 'bg-gradient-cta text-white shadow-glow',
-    outline: 'border border-border bg-card text-foreground',
+    outline: 'hg-panel text-foreground',
     dark: 'bg-foreground text-background',
     ghost: 'text-primary',
   }[variant];
@@ -306,7 +306,7 @@ export function Steps({ steps }: { steps: string[] }) {
   return (
     <ol className="grid gap-2 sm:grid-cols-2">
       {steps.map((step, index) => (
-        <li key={step} className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
+        <li key={step} className="flex items-start gap-2.5 rounded-xl hg-panel px-3.5 py-2.5">
           <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-extrabold tabular-nums text-primary">
             {index + 1}
           </span>
@@ -322,7 +322,7 @@ export function QandA({ items }: { items: [string, string][] }) {
   return (
     <dl className="grid gap-2 sm:grid-cols-2">
       {items.map(([question, answer]) => (
-        <div key={question} className="rounded-xl border border-border bg-card p-3.5">
+        <div key={question} className="rounded-xl hg-panel p-3.5">
           <dt className="text-sm font-bold text-foreground">{question}</dt>
           <dd className="mt-1 text-xs leading-relaxed text-muted-foreground">{answer}</dd>
         </div>

@@ -177,7 +177,7 @@ export default function FAQ() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search the FAQs..."
-          className="w-full pl-11 pr-4 py-3 rounded-full bg-card border border-border text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-colors"
+          className="w-full pl-11 pr-4 py-3 rounded-full hg-panel text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-colors"
         />
       </div>
 
@@ -189,7 +189,7 @@ export default function FAQ() {
             <button
               key={c}
               onClick={() => { setCategory(c); setQuery(''); }}
-              className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${isActive ? 'bg-gradient-cta text-white' : 'bg-card border border-border text-foreground'}`}
+              className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${isActive ? 'bg-gradient-cta text-white' : 'hg-panel text-foreground'}`}
             >
               {c}
             </button>
@@ -205,7 +205,7 @@ export default function FAQ() {
         {list.map((f, i) => {
           const isOpen = open === i;
           return (
-            <div key={f.q} className="rounded-2xl bg-card border border-border overflow-hidden">
+            <div key={f.q} className="rounded-2xl hg-panel overflow-hidden">
               {/* The answer is ALWAYS in the document. Collapsing hides it with
                   the `hidden` attribute instead of unmounting it, so search
                   engines and assistive technology can read every answer without

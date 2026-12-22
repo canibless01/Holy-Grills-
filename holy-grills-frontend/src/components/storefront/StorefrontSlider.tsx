@@ -99,7 +99,7 @@ export default function StorefrontSlider({ sectionType, variant = 'poster', eyeb
         <Header eyebrow={eyebrow} headline={headline} subline={subline} />
         <div className="flex gap-3 overflow-hidden">
           {[0, 1, 2].map((i) => (
-            <div key={i} className={`rounded-2xl bg-card border border-border animate-pulse ${v.cardClass}`} style={{ aspectRatio: spec.aspect, maxWidth: v.maxW }} />
+            <div key={i} className={`rounded-2xl hg-panel animate-pulse ${v.cardClass}`} style={{ aspectRatio: spec.aspect, maxWidth: v.maxW }} />
           ))}
         </div>
       </section>

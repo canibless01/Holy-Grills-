@@ -184,7 +184,7 @@ export default function HolyPoints() {
         </div>
 
         {/* HP transfer, the one part most people do not know about. */}
-        <section id="transfer" aria-labelledby="transfer-heading" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <section id="transfer" aria-labelledby="transfer-heading" className="rounded-2xl hg-panel p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Send className="h-4 w-4 text-primary" aria-hidden="true" />
             <h2 id="transfer-heading" className="font-heading text-base font-extrabold text-foreground">You can send HP to another student</h2>

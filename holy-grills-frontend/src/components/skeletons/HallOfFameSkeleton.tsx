@@ -10,7 +10,7 @@ export default function HallOfFameSkeleton() {
       </div>
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-2xl bg-card border border-border p-4">
+          <div key={i} className="rounded-2xl hg-panel p-4">
             <div className="flex items-center gap-3">
               <Skeleton className="w-12 h-12 rounded-full shrink-0" />
               <div className="flex-1 space-y-1.5">

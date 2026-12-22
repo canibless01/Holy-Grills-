@@ -84,7 +84,7 @@ export default function FoodOrdering() {
           {items.length > 0 ? (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {items.map((item) => (
-                <Link key={item.id} to={`/menu/${item.id}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
+                <Link key={item.id} to={`/menu/${item.id}`} className="group flex flex-col overflow-hidden rounded-2xl hg-panel">
                   <Thumb src={menuImage(item.image_url, 400)} alt={item.name} className="aspect-square" />
                   <div className="flex flex-1 flex-col p-3">
                     <p className="text-sm font-bold leading-snug text-foreground">{item.name}</p>

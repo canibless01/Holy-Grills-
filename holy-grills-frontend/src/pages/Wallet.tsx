@@ -120,7 +120,7 @@ export default function Wallet() {
       <ScreenHeader eyebrow="Your pocket" title="Wallet" subtitle="Fund once. Pay faster." />
 
       {fundingStatus && (
-        <div role="status" className="rounded-2xl border border-border bg-card p-4 space-y-2">
+        <div role="status" className="rounded-2xl hg-panel p-4 space-y-2">
           <p className="text-sm">{fundingStatus === 'pending'
             ? msg('FE_ORDER_PAYMENT_PENDING', 'Payment has not been confirmed. You can continue payment or check again.')
             : fundingStatus === 'review'

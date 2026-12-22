@@ -139,7 +139,7 @@ export default function OurFounder() {
           </ul>
         </section>
 
-        <section aria-labelledby="partners-heading" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <section aria-labelledby="partners-heading" className="rounded-2xl hg-panel p-4 sm:p-5">
           <h2 id="partners-heading" className="font-heading text-base font-extrabold text-foreground">Working with us</h2>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
             Catering, events and campus partnerships are handled by the team. Tell us what you have and we will tell you

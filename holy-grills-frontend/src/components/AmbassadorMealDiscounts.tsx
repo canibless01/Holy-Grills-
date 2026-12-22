@@ -23,7 +23,7 @@ export default function AmbassadorMealDiscounts() {
   }, [user?.id, retry]);
   if (!failed && !discounts.length) return null;
   return (
-    <section aria-label={msg('FE_AMBASSADOR_MEAL_DISCOUNTS', 'Your meal discounts')} className="rounded-2xl bg-card border border-border p-4 space-y-3">
+    <section aria-label={msg('FE_AMBASSADOR_MEAL_DISCOUNTS', 'Your meal discounts')} className="rounded-2xl hg-panel p-4 space-y-3">
       <h2 className="font-heading font-bold flex items-center gap-2"><Gift className="w-4 h-4 text-primary" />{msg('FE_AMBASSADOR_MEAL_DISCOUNTS', 'Your meal discounts')}</h2>
       {failed ? <p role="alert" className="text-sm text-destructive">{msg('FE_CHECKOUT_MEAL_FAILED', 'Your meal discounts could not be loaded.')}{' '}
         <button type="button" onClick={() => setRetry(value => value + 1)} className="underline">{msg('FE_LOOKUP_RETRY', 'Retry')}</button>

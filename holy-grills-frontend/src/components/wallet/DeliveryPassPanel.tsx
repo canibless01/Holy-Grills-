@@ -101,7 +101,7 @@ export default function DeliveryPassPanel({ callbackId, onPaid }: { callbackId?:
   const pendingExpired = pending && new Date(pending.expires_at).getTime() <= Date.now();
   const reloadSafe = () => { void reload().catch(failure => setError(failure.message)); };
   return <>
-    <section className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4">
+    <section className="flex items-center gap-3 rounded-2xl hg-panel p-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-brand-brown"><Truck className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1"><h2 className="font-heading text-base font-extrabold">{msg('FE_PASS_TITLE', 'Delivery pass')}</h2><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{active ? msg('FE_PASS_ACTIVE_UNTIL', 'Delivery covered until {date}', { date: passDate(until) }) : pending ? msg('FE_PASS_PENDING', 'Payment awaiting confirmation') : data?.available ? `${formatNaira(price)} ${msg('FE_PASS_MONTH', 'per month')}` : msg('FE_PASS_UNAVAILABLE', 'Currently unavailable')}</p></div>
       <button type="button" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-bold" onClick={() => setOpen(true)}>{active || pending ? msg('FE_PASS_MANAGE', 'Manage pass') : msg('FE_PASS_EXPLORE', 'See delivery pass')}<ArrowUpRight className="h-3.5 w-3.5" /></button>

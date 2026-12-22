@@ -147,7 +147,7 @@ export default function HpHistoryLedger() {
             const credit = positive && !isSpend;
             const { label, Icon } = prettyName(t);
             return (
-              <div key={t.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
+              <div key={t.id} className="flex items-center gap-3 hg-row">
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${credit ? 'tone-success' : 'tone-error'}`}>
                   <Icon className={`w-4 h-4 ${credit ? 'text-success' : 'text-destructive'}`} aria-hidden="true" />
                 </div>

@@ -257,7 +257,7 @@ export default function OrderDetail() {
       </motion.div>
 
       {/* Items */}
-      <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
+      <div className="rounded-2xl hg-panel p-4 shadow-card">
         <h3 className="font-bold text-sm text-foreground mb-3">Items Ordered</h3>
         <div className="space-y-2">
           {(order.order_items || []).map((item, i) => (
@@ -290,7 +290,7 @@ export default function OrderDetail() {
       )}
 
       {/* Order Details */}
-      <div className="rounded-2xl bg-card border border-border p-4 space-y-3 shadow-card">
+      <div className="rounded-2xl hg-panel p-4 space-y-3 shadow-card">
         <div className="flex items-center gap-3 text-sm">
           <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
           <div><div className="text-xs text-muted-foreground">{isScheduled ? 'Scheduled for' : 'Placed'}</div><div className="font-semibold text-foreground">{formatDateTime(isScheduled ? (order.scheduled_for || order.scheduled_date || order.created_at) : order.created_at)}</div></div>
@@ -342,7 +342,7 @@ export default function OrderDetail() {
 
       {/* Rider Info */}
       {order.delivery_batch && (
-        <div className="rounded-2xl bg-card border border-border p-4 space-y-3 shadow-card">
+        <div className="rounded-2xl hg-panel p-4 space-y-3 shadow-card">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
               <Bike className="w-5 h-5 text-muted-foreground" />
@@ -394,11 +394,11 @@ export default function OrderDetail() {
           </button>
         )}
         {canReorder && (
-          <button onClick={handleReorder} className="flex-1 py-3 rounded-xl bg-card border border-border text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors">
+          <button onClick={handleReorder} className="flex-1 py-3 rounded-xl hg-panel text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors">
             <RefreshCw className="w-4 h-4" /> Reorder
           </button>
         )}
-        <button onClick={() => setShowShare(true)} className="flex-1 py-3 rounded-xl bg-card border border-border text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors">
+        <button onClick={() => setShowShare(true)} className="flex-1 py-3 rounded-xl hg-panel text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors">
           <Share2 className="w-4 h-4" /> Share
         </button>
         {user?.role === 'student' && !order.user_id && resolveClaimToken() && ['paid', 'partially_refunded', 'refunded'].includes(order.payment_status) && (

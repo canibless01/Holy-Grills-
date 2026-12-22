@@ -12,6 +12,7 @@ import CountUp from '@/components/CountUp';
 import MascotStandee from '@/components/mascot/MascotStandee';
 import ModalPortal from '@/components/ModalPortal';
 import TierIcon from '@/components/TierIcon';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import { triggerMascotCelebration } from '@/lib/mascots';
 import { playSound } from '@/lib/soundManager';
 import { msg, useMessages } from '@/lib/messages';
@@ -141,28 +142,27 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
   const recoverSpin = !!(user?.id && localStore.getItem(`hg_exclusive_spin_intent:${user.id}`));
   const spinEarned = spinCount > 0 || recoverSpin;
 
+  const periodAction = (
+    <div className="flex items-center gap-2 shrink-0">
+      {period === 'weekly' && (
+        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary/5 border border-primary/20">
+          <Clock className="w-3.5 h-3.5 text-primary" />
+          <span className="text-[10px] font-bold text-primary">Resets in {countdown.days}d {countdown.hours}h</span>
+        </div>
+      )}
+      <button onClick={() => setShowPrizesModal(true)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-secondary text-foreground text-[10px] font-bold">
+        <Info className="w-3.5 h-3.5" /> Prizes
+      </button>
+    </div>
+  );
+
   return (
     <div className={embedded ? 'space-y-4' : 'space-y-5 animate-fade-in'}>
-      <div className={`flex items-start justify-between gap-3 ${embedded ? 'justify-end' : ''}`}>
-        {!embedded && (
-        <div>
-          <span className="hg-eyebrow">Who is showing up</span>
-          <h1 className="font-heading font-bold text-xl text-foreground mt-0.5 flex items-center gap-1.5">Leaderboard 🏆</h1>
-          <p className="text-sm text-muted-foreground mt-1">Top spots win real rewards.</p>
-        </div>
-        )}
-        <div className="flex items-center gap-2 shrink-0">
-          {period === 'weekly' && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/20">
-              <Clock className="w-3.5 h-3.5 text-primary" />
-              <span className="text-[10px] font-bold text-primary">Resets in {countdown.days}d {countdown.hours}h</span>
-            </div>
-          )}
-          <button onClick={() => setShowPrizesModal(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary text-foreground text-[10px] font-bold">
-            <Info className="w-3.5 h-3.5" /> Prizes
-          </button>
-        </div>
-      </div>
+      {embedded ? (
+        <div className="flex justify-end">{periodAction}</div>
+      ) : (
+        <ScreenHeader eyebrow="Who is showing up" title="Leaderboard" subtitle="Top spots win real rewards." action={periodAction} />
+      )}
 
       {error && (
         <div className="rounded-2xl tone-error border border-destructive/30 p-4 flex items-center justify-between gap-3">
@@ -323,7 +323,7 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.04, duration: 0.3 }}
-                      className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-card"
+                      className="flex items-center gap-3 p-3 rounded-2xl hg-panel shadow-card"
                     >
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs tabular-nums ${squad.rank <= 3 ? 'bg-gradient-cta text-white' : 'bg-secondary text-foreground'}`}>{squad.rank}</div>
                       <div className="flex-1 min-w-0">

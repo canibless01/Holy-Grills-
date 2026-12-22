@@ -56,7 +56,7 @@ export default function Skeleton({
  */
 export function CardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('rounded-xl bg-card border border-border p-4 space-y-3', className)}>
+    <div className={cn('rounded-xl hg-panel p-4 space-y-3', className)}>
       <Skeleton height="h-4" width="w-3/4" rounded="md" />
       <Skeleton height="h-3" width="w-full" rounded="md" />
       <Skeleton height="h-3" width="w-5/6" rounded="md" />
@@ -71,7 +71,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
   return (
     <div className={cn('space-y-2', className)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border">
+        <div key={i} className="flex items-center gap-3 p-3 rounded-lg hg-panel">
           <Skeleton height="h-10 w-10" rounded="full" />
           <div className="flex-1 space-y-2">
             <Skeleton height="h-3" width="w-3/4" rounded="md" />
@@ -88,7 +88,7 @@ export function ListSkeleton({ count = 3, className }: { count?: number; classNa
  */
 export function StatSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5', className)}>
+    <div className={cn('flex flex-col items-start gap-1 rounded-xl hg-panel px-2.5 py-2.5', className)}>
       <Skeleton height="h-3 w-3" rounded="full" />
       <Skeleton height="h-4 w-12" rounded="md" />
       <Skeleton height="h-2 w-16" rounded="md" />

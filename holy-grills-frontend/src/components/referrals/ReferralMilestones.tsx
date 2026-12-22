@@ -44,7 +44,7 @@ export default function ReferralMilestones({ referredCount = 0 }) {
   const percent = Math.min(100, passedCenter + withinGap * (nextCenter - passedCenter));
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
+    <section className="rounded-2xl hg-panel p-4 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="font-heading text-sm font-extrabold text-foreground">Milestone path</h2>
         <span className="text-[11px] font-bold text-muted-foreground tabular-nums">{referredCount} referred</span>
@@ -72,7 +72,7 @@ export default function ReferralMilestones({ referredCount = 0 }) {
                       ? 'border-success bg-success text-white'
                       : isNext
                         ? 'border-primary bg-card text-primary'
-                        : 'border-border bg-card text-muted-foreground'
+                        : 'hg-panel text-muted-foreground'
                   }`}
                   aria-hidden="true"
                 >

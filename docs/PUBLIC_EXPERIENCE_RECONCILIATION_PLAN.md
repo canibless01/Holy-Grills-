@@ -1367,3 +1367,71 @@ and the public card shapes now apply to a signed-in reader on those routes too.
 | `npm run build` | pass (`/tmp/build-ui41.log`) |
 | HP panel and milestone rail at 360 and 1440 | figures legible, rail fill on the dot centres |
 | Zero, twelve and sixty five referrals | empty, past ten, past fifty |
+
+## 24. Round 12b: one surface, and a header that stays small
+
+Two notes from the owner: the new panels should be uniform across every page,
+and the header rectangles were too big, with the Referrals back arrow sitting on
+its own line above the text and eating a fifth of the screen.
+
+### The surface
+
+The warm brand wash was being re-typed by hand into individual cards, which is
+how white cards drifted back in page after page. It now lives in two classes in
+`src/index.css` and nothing else:
+
+| Class | Where it is used |
+| --- | --- |
+| `.hg-panel` | every content panel: white paper, a brand wash down the left edge, a warm shoulder, one shadow |
+| `.hg-row` | a row inside a panel: the same wash, lighter, so a list does not read as a stack of cards |
+
+Every customer-facing surface that still used `bg-card border border-border` now
+uses one of those two, in 105 files. Admin, the team workspace, kitchen and rider
+desks were left alone on purpose: they are dense operational screens, not the
+student app.
+
+### The header
+
+`ScreenHeader` is now the only header shape, used by Dashboard, Wallet, HP
+education, Orders, Profile, Referrals, Rewards, Streak, Squads, Events, Events
+leaderboard, Addresses, Order Locks, Notifications, Notification Preferences and
+Hall of Fame (which keeps its dark hero at the new compact height).
+
+- The back control sits **inline with the eyebrow and title**, not on a row of
+  its own.
+- The title is one size, 19px, everywhere. The subtitle is one line at 12px.
+- The shape is a 1rem corner with 0.7rem padding, so the header is a strip, not
+  a block.
+
+### Measured, not guessed
+
+A throwaway harness rendered every real header shape at 360 and again at 390 and
+measured each one in the browser:
+
+| Header | Height |
+| --- | --- |
+| Referrals, Wallet, HP education, Dashboard, Orders, Squads, Order Locks, Events, Leaderboard, Streak, Addresses, Rewards | 82px |
+| Notifications, Preferences | 63px |
+
+Nothing is over 92px, and the tallest phone header is under 10% of a 844px
+screen. Before this change the Referrals header stacked three rows and ran close
+to 140px.
+
+### Also in this pass
+
+- The flame watermark inside the HP panel is gone. The figures and the tier mark
+  are the only decoration the panel gets.
+- Notification preferences and notifications both wear the same header as every
+  other page, rather than a 24px title next to a back arrow.
+- The Order Locks header lost its third explanatory line; it lives in the page
+  body where it belongs.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` on src | clean |
+| `npm run build` | pass (`/tmp/build-ui43.log`) |
+| Header audit, 360 and 390 | tallest 82px, back control inline, no stacked arrow |
+| Surface pass | no `bg-card border border-border` left outside admin, team, kitchen or rider |

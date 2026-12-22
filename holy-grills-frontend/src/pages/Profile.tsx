@@ -133,7 +133,7 @@ export default function Profile() {
   if (!user) return <LoadingSpinner label={msg('FE_PROFILE_LOADING', 'Loading profile…')} />;
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2.5">
+      <div className="flex items-center justify-between gap-3 rounded-2xl hg-panel px-4 py-2.5">
         <span className="text-xs text-muted-foreground">{msg('FE_INSTALL_PROFILE_ACTION', 'Install Holy Grills on this device')}</span>
         <InstallChip />
       </div>
@@ -230,7 +230,7 @@ export default function Profile() {
       </fieldset>
 
       {/* Info */}
-      <div className="rounded-2xl bg-card border border-border p-4 space-y-3">
+      <div className="rounded-2xl hg-panel p-4 space-y-3">
         <div className="flex items-center gap-3 text-sm">
           <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
           <span className="text-foreground truncate">{user?.email}</span>
@@ -262,7 +262,7 @@ export default function Profile() {
       </div>
 
       {/* Sound Toggle */}
-      <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border">
+      <div className="flex items-center gap-3 p-3.5 rounded-2xl hg-panel">
         <div className="w-9 h-9 rounded-full bg-primary/5 flex items-center justify-center">
           {soundOn ? <Volume2 className="w-5 h-5 text-primary" /> : <VolumeX className="w-5 h-5 text-muted-foreground" />}
         </div>
@@ -286,7 +286,7 @@ export default function Profile() {
         </button>
         <button
           onClick={() => setShowDelete(true)}
-          className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border hover:shadow-sm transition"
+          className="w-full flex items-center gap-3 p-3.5 rounded-2xl hg-panel hover:shadow-sm transition"
         >
           <Trash2 className="w-5 h-5 text-muted-foreground" />
           <span className="flex-1 text-left text-sm font-medium text-muted-foreground">Delete Account</span>

@@ -7,6 +7,7 @@ import DeliveryLocationMap from '@/components/DeliveryLocationMap';
 import { useCampus } from '@/lib/campusContext';
 import AddressesSkeleton from '@/components/skeletons/AddressesSkeleton';
 import MascotStandee from '@/components/mascot/MascotStandee';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 const EMPTY_FORM = { label: '', type: 'on_campus', line1: '', hostel: '', city: 'Akure', state: 'Ondo', is_default: false, gate_id: '', location_id: '', lat: null, lng: null };
 
@@ -100,17 +101,21 @@ export default function Addresses() {
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <h1 className="font-heading font-extrabold text-2xl text-foreground">Addresses</h1>
-        <button onClick={() => { setShowForm(true); setEditing(null); setForm(EMPTY_FORM); setPin(null); }} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-cta text-white text-xs font-bold shadow-glow active:scale-[0.98] transition-transform">
-          <Plus className="w-4 h-4" /> Add
-        </button>
-      </div>
+      <ScreenHeader
+        eyebrow="Where food goes"
+        title="Addresses"
+        subtitle="Save the spots you order to."
+        action={
+          <button onClick={() => { setShowForm(true); setEditing(null); setForm(EMPTY_FORM); setPin(null); }} className="flex items-center gap-1.5 rounded-full bg-gradient-cta px-3.5 py-2.5 text-xs font-bold text-white shadow-glow active:scale-[0.98] transition-transform">
+            <Plus className="w-4 h-4" /> Add
+          </button>
+        }
+      />
 
       {/* Address List */}
       <div className="space-y-2.5">
         {addresses.map(addr => (
-          <div key={addr.id} className="rounded-2xl bg-card border border-border p-4 hover:shadow-md transition-all">
+          <div key={addr.id} className="rounded-2xl hg-panel p-4 hover:shadow-md transition-all">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                 <MapPin className="w-5 h-5 text-primary" />

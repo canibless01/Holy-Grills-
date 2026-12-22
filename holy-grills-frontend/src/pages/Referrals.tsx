@@ -89,7 +89,7 @@ export default function Referrals() {
         back={
           <button
             onClick={() => navigate('/dashboard')}
-            className="-ml-1 mb-1 flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-secondary active:scale-95 transition"
+            className="-ml-1 flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-secondary active:scale-95 transition"
             aria-label="Back to dashboard"
           >
             <ArrowLeft className="h-4 w-4" />

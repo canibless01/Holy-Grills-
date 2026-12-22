@@ -14,7 +14,7 @@ export default function StreakPwaBonus({ pwaStatus, onAction, busy, error, insta
   const completed = !!pwaStatus?.bonus_completed;
   const label = !pwaStatus ? 'Retry loading bonuses' : nextStep === 0 ? installed ? 'App installed — record install' : installAvailable ? 'Install app' : 'How to install' : nextStep === 1 ? pushSupported ? 'Enable push alerts' : 'Check push availability' : pwaStatus.bonus_configured === false ? 'Retry bonus availability' : 'Claim bonus';
   return (
-    <div className="rounded-3xl bg-card border border-border p-5 shadow-card">
+    <div className="rounded-3xl hg-panel p-5 shadow-card">
       <div className="flex items-center gap-2 mb-4">
         <Smartphone className="w-4 h-4 text-primary" />
         <h3 className="font-heading font-bold text-sm text-foreground">Install & Push Bonuses</h3>

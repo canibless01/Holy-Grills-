@@ -17,7 +17,7 @@ function CartSkeleton() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="flex gap-3 rounded-2xl bg-card border border-border p-3">
+        <div key={i} className="flex gap-3 rounded-2xl hg-panel p-3">
           <Skeleton className="w-16 h-16 rounded-xl shrink-0" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-2/3" />
@@ -131,7 +131,7 @@ export default function Cart() {
             Saved {savedCount > 0 && `(${savedCount})`}
           </button>
         </div>
-        <Link to="/wallet" className="flex items-center gap-2.5 rounded-2xl bg-card border border-border px-3 py-2 shadow-card hover:shadow-glow transition-shadow">
+        <Link to="/wallet" className="flex items-center gap-2.5 rounded-2xl hg-panel px-3 py-2 shadow-card hover:shadow-glow transition-shadow">
           <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
             <WalletIcon className="w-4 h-4 text-primary" />
           </div>
@@ -201,9 +201,9 @@ export default function Cart() {
                       {ci.is_unavailable && <p className="text-xs text-destructive mt-0.5">⚠️ No longer available</p>}
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-                          <button onClick={() => handleQty(ci.id, ci.quantity, -1)} className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center hover:border-primary/30 transition-colors"><Minus className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                          <button onClick={() => handleQty(ci.id, ci.quantity, -1)} className="w-7 h-7 rounded-lg hg-panel flex items-center justify-center hover:border-primary/30 transition-colors"><Minus className="w-3.5 h-3.5 text-muted-foreground" /></button>
                           <span className="font-bold text-foreground w-5 text-center text-sm">{ci.quantity}</span>
-                          <button onClick={() => handleQty(ci.id, ci.quantity, 1)} disabled={ci.is_unavailable} className="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center disabled:opacity-40 hover:border-primary/30 transition-colors"><Plus className="w-3.5 h-3.5 text-muted-foreground" /></button>
+                          <button onClick={() => handleQty(ci.id, ci.quantity, 1)} disabled={ci.is_unavailable} className="w-7 h-7 rounded-lg hg-panel flex items-center justify-center disabled:opacity-40 hover:border-primary/30 transition-colors"><Plus className="w-3.5 h-3.5 text-muted-foreground" /></button>
                         </div>
                         <div className="flex items-center gap-3">
                           <button onClick={() => handleSaveForLater(ci)} disabled={savingId === ci.id} className="text-muted-foreground hover:text-primary transition-colors" title="Save for later"><Heart className="w-4 h-4" /></button>
@@ -260,7 +260,7 @@ export default function Cart() {
               const name = mi.name || s.name || 'Saved item';
               const price = mi.price ?? s.price ?? 0;
               return (
-              <div key={s.id} className="rounded-2xl bg-card border border-border p-3 flex items-center gap-3 shadow-card">
+              <div key={s.id} className="rounded-2xl hg-panel p-3 flex items-center gap-3 shadow-card">
                 {mi.image_url ? (
                   <img src={mi.image_url} alt={name} className="w-12 h-12 rounded-xl object-cover shrink-0" />
                 ) : (

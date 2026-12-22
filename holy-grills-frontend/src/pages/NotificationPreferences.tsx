@@ -6,6 +6,7 @@ import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { toast } from '@/components/ui/use-toast';
 import PreferenceRow from '@/components/notifications/PreferenceRow';
 import PushPermissionBanner from '@/components/notifications/PushPermissionBanner';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import { msg, useMessages } from '@/lib/messages';
 
 export default function NotificationPreferences() {
@@ -82,16 +83,19 @@ export default function NotificationPreferences() {
 
   return (
     <div className="space-y-5 animate-fade-in max-w-xl mx-auto">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate('/profile')}
-          className="p-2 -ml-2 rounded-full hover:bg-secondary active:scale-95 transition"
-          aria-label={msg('FE_PREF_BACK', 'Back to profile')}
-        >
-          <ArrowLeft className="w-5 h-5 text-foreground" />
-        </button>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground">{msg('FE_PREF_TITLE', 'Preferences')}</h1>
-      </div>
+      <ScreenHeader
+        eyebrow="Stay in the loop"
+        title={msg('FE_PREF_TITLE', 'Preferences')}
+        back={
+          <button
+            onClick={() => navigate('/profile')}
+            className="-ml-1 flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-secondary active:scale-95 transition"
+            aria-label={msg('FE_PREF_BACK', 'Back to profile')}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        }
+      />
 
       <PushPermissionBanner enabled={prefs.push_enabled} onEnabled={() => setPrefs(previous => ({ ...previous, push_enabled: true }))} />
 

@@ -198,7 +198,7 @@ export default function InlineNotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-label="Notifications"
         title="Notifications"
-        className="relative w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-primary transition-colors shrink-0"
+        className="relative w-8 h-8 rounded-full hg-panel flex items-center justify-center text-muted-foreground hover:text-primary transition-colors shrink-0"
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (

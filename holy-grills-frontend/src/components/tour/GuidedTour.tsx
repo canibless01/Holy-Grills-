@@ -207,7 +207,7 @@ export default function GuidedTour() {
         />
 
         <div
-          className="absolute rounded-3xl border border-border bg-card p-4 shadow-card animate-slide-up"
+          className="absolute rounded-3xl hg-panel p-4 shadow-card animate-slide-up"
           style={{ top: bubbleTop, left: bubbleLeft, width: bubbleWidth }}
         >
           <div className="flex items-start justify-between gap-2">

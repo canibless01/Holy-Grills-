@@ -42,7 +42,7 @@ export default function KitchenHeader({ open, deliveryWindow = null, canManageSe
             {canManageSettings && <Link to="/admin?section=delivery" className="hidden sm:flex rounded-full bg-secondary px-3 py-2 text-xs font-bold">{msg('FE_KITCHEN_MANAGE_SCHEDULE', 'Manage ordering windows')}</Link>}
             <button
               onClick={toggleSound}
-              className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
+              className="w-8 h-8 rounded-full hg-panel flex items-center justify-center text-muted-foreground hover:text-primary transition-colors"
               aria-label="Toggle sound"
             >
               {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -50,10 +50,10 @@ export default function KitchenHeader({ open, deliveryWindow = null, canManageSe
             {/* One-icon panel switcher: admin → back to /admin; kitchen
                 staff → student page (also their mobile way back, since the
                 View Site pill starts at sm). */}
-            <PanelSwitcher className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-primary transition-colors" />
+            <PanelSwitcher className="w-8 h-8 rounded-full hg-panel flex items-center justify-center text-muted-foreground hover:text-primary transition-colors" />
             <Link
               to="/"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full bg-card border border-border text-xs font-bold text-foreground hover:text-primary transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full hg-panel text-xs font-bold text-foreground hover:text-primary transition-colors"
             >
               View Site <ExternalLink className="w-3.5 h-3.5" />
             </Link>

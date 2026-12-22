@@ -59,7 +59,7 @@ export default function AuthField({
           autoComplete={autoComplete}
           min={min}
           max={max}
-          className={`w-full ${Icon ? 'pl-10' : 'pl-4'} ${trailing ? 'pr-11' : 'pr-4'} py-3 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition`}
+          className={`w-full ${Icon ? 'pl-10' : 'pl-4'} ${trailing ? 'pr-11' : 'pr-4'} py-3 rounded-xl hg-panel text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition`}
         />
         {trailing && (
           <div className="absolute right-2.5 top-1/2 -translate-y-1/2">{trailing}</div>

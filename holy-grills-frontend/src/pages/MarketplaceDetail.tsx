@@ -71,7 +71,7 @@ export default function MarketplaceDetail() {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-card border border-border p-4 text-center shadow-card">
+        <div className="rounded-2xl hg-panel p-4 text-center shadow-card">
           <Wallet className="w-5 h-5 text-success mx-auto mb-1.5" />
           <div className="font-heading font-bold text-lg text-foreground tabular-nums">{formatNaira(cashPrice)}</div>
           <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Cash</div>

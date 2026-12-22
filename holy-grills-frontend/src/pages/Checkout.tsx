@@ -1312,7 +1312,7 @@ export default function Checkout() {
       {rewardOnly && <p className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm">{msg('FE_CHECKOUT_REWARD_ONLY', 'Your redeemed reward is free. Review the delivery fee below. Items already in your cart will stay saved.')}</p>}
 
       {/* Order summary */}
-      <div className="rounded-2xl bg-card border border-border p-4 space-y-1.5 text-sm shadow-card">
+      <div className="rounded-2xl hg-panel p-4 space-y-1.5 text-sm shadow-card">
         <div className="font-heading font-bold text-base text-foreground mb-2">Order Summary</div>
         <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="font-semibold text-foreground">{formatNaira(subtotal)}</span></div>
         {promoDiscount > 0 && <div className="flex justify-between text-success"><span>Promo ({promoResult?.code})</span><span>-{formatNaira(promoDiscount)}</span></div>}

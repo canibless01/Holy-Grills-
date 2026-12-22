@@ -48,8 +48,8 @@ export default function TestimonialSlider({ testimonials = [], intervalMs = 5500
   const visible = Array.from({ length: Math.min(perView, testimonials.length) }, (_, k) => testimonials[(i + k) % testimonials.length]);
 
   const cardClass = compact
-    ? 'rounded-menu bg-card border border-border shadow-card p-4 sm:p-5 h-full'
-    : 'rounded-menu bg-card border border-border shadow-card p-5 sm:p-6 h-full';
+    ? 'rounded-menu hg-panel shadow-card p-4 sm:p-5 h-full'
+    : 'rounded-menu hg-panel shadow-card p-5 sm:p-6 h-full';
   const textClass = compact
     ? 'font-medium text-xs sm:text-sm text-foreground italic leading-relaxed'
     : 'font-medium text-sm sm:text-base text-foreground italic leading-relaxed';
@@ -114,7 +114,7 @@ export default function TestimonialSlider({ testimonials = [], intervalMs = 5500
       </motion.div>
 
       <div className="flex items-center justify-center gap-4 mt-4">
-        <button onClick={prev} aria-label={msg('FE_STOREFRONT_PREVIOUS_REVIEW', 'Previous testimonial')} className="w-9 h-9 rounded-lg bg-card border border-border hover:border-primary/30 hover:text-primary text-muted-foreground flex items-center justify-center transition-colors">
+        <button onClick={prev} aria-label={msg('FE_STOREFRONT_PREVIOUS_REVIEW', 'Previous testimonial')} className="w-9 h-9 rounded-lg hg-panel hover:border-primary/30 hover:text-primary text-muted-foreground flex items-center justify-center transition-colors">
           <ChevronLeft className="w-4 h-4" />
         </button>
         <div className="flex items-center gap-1.5">
@@ -127,7 +127,7 @@ export default function TestimonialSlider({ testimonials = [], intervalMs = 5500
             />
           ))}
         </div>
-        <button onClick={next} aria-label={msg('FE_STOREFRONT_NEXT_REVIEW', 'Next testimonial')} className="w-9 h-9 rounded-lg bg-card border border-border hover:border-primary/30 hover:text-primary text-muted-foreground flex items-center justify-center transition-colors">
+        <button onClick={next} aria-label={msg('FE_STOREFRONT_NEXT_REVIEW', 'Next testimonial')} className="w-9 h-9 rounded-lg hg-panel hover:border-primary/30 hover:text-primary text-muted-foreground flex items-center justify-center transition-colors">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

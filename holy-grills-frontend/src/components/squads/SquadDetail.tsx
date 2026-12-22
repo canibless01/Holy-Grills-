@@ -95,7 +95,7 @@ export default function SquadDetail({ squadId, currentUserId, onBack }) {
       </div>
 
       {/* Roster */}
-      <div className="rounded-2xl bg-card border border-border p-4">
+      <div className="rounded-2xl hg-panel p-4">
         <div className="flex items-center gap-2 mb-3">
           <Users className="w-4 h-4 text-primary" />
           <h3 className="font-heading font-bold text-sm text-foreground">Roster</h3>
@@ -143,7 +143,7 @@ export default function SquadDetail({ squadId, currentUserId, onBack }) {
       </div>
 
       {/* Order history */}
-      <div className="rounded-2xl bg-card border border-border p-4">
+      <div className="rounded-2xl hg-panel p-4">
         <h3 className="font-heading font-bold text-sm text-foreground mb-3">Squad order history</h3>
         {orders.length === 0 ? (
           <p className="text-xs text-muted-foreground py-4 text-center">No squad orders yet — tag an order to this squad at checkout.</p>

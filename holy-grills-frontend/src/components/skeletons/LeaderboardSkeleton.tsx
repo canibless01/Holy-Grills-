@@ -22,7 +22,7 @@ export default function LeaderboardSkeleton() {
       </div>
       <div className="space-y-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border">
+          <div key={i} className="flex items-center gap-3 p-3 rounded-2xl hg-panel">
             <Skeleton className="w-8 h-8 rounded-full shrink-0" />
             <Skeleton className="w-5 h-5 rounded-full shrink-0" />
             <Skeleton className="h-4 flex-1 max-w-[140px]" />

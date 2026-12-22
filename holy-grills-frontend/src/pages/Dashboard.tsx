@@ -12,6 +12,7 @@ import CountUp from '@/components/CountUp';
 import AmbassadorProgrammeCard from '@/components/AmbassadorProgrammeCard';
 import FlameMark from '@/components/FlameMark';
 import TierIcon from '@/components/TierIcon';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -106,9 +107,11 @@ export default function Dashboard() {
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Greeting */}
-      <div>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></h1>
-      </div>
+      <ScreenHeader
+        eyebrow="Home"
+        title={<span className="flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></span>}
+        subtitle="Your points, your streak, your next plate."
+      />
 
       {/* Login streak — auto/system-read, no button. Aligned to the backend's
           Mon–Sun week_progress so the flames reflect the days you actually logged in. */}

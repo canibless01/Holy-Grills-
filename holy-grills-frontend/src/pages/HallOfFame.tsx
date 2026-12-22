@@ -82,14 +82,14 @@ export default function HallOfFame() {
     <div className="space-y-5 animate-fade-in">
       {/* Hero strip — the page IS a trophy case, so it opens on the dark brand
           bed + living gold, the same materials as the Holy tier ring. */}
-      <div className="rounded-3xl bg-gradient-dark relative overflow-hidden shadow-card p-6 text-white">
+      <div className="rounded-2xl bg-gradient-dark relative overflow-hidden shadow-card px-4 py-3 text-white">
         <div className="absolute inset-0 tier-shimmer-holy opacity-[0.08] pointer-events-none" />
-        <div className="relative flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-cta flex items-center justify-center text-2xl shrink-0">🏅</div>
-          <div>
+        <div className="relative flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-cta flex items-center justify-center text-lg shrink-0">🏅</div>
+          <div className="min-w-0">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-accent block">Legends</span>
-            <h1 className="font-heading font-extrabold text-2xl leading-tight">Hall of Fame</h1>
-            <p className="text-xs text-white/70 mt-0.5">Month after month at the top. Tap a name to share their card.</p>
+            <h1 className="font-heading font-extrabold text-[19px] leading-tight">Hall of Fame</h1>
+            <p className="text-xs text-white/70">Tap a name to share their card.</p>
           </div>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function HallOfFame() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-card border border-border p-8 text-center shadow-card">
+        <div className="rounded-2xl hg-panel p-8 text-center shadow-card">
           <MascotStandee mascot="peace" className="w-28 h-28 mx-auto mb-2" alt="No Hall of Fame inductees yet" />
           <p className="text-sm font-semibold text-foreground">The first spot is open.</p>
         </div>

@@ -278,7 +278,7 @@ export default function ItemDetail() {
           <button
             onClick={handleSaveToggle}
             aria-label={saved ? 'Remove from favourites' : 'Save to favourites'}
-            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${saved ? 'bg-primary/10 text-primary' : 'bg-card border border-border text-muted-foreground hover:border-primary/30'}`}
+            className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center transition-all ${saved ? 'bg-primary/10 text-primary' : 'hg-panel text-muted-foreground hover:border-primary/30'}`}
           >
             <Heart className={`w-5 h-5 ${saved ? 'fill-primary' : ''}`} />
           </button>
@@ -319,7 +319,7 @@ export default function ItemDetail() {
               value={(selections[vg.id] || [])[0] || ''}
               disabled={item.is_sold_out}
               onChange={(event) => setSelections(previous => ({ ...previous, [vg.id]: event.target.value ? [event.target.value] : [] }))}
-              className="w-full rounded-xl border border-border bg-card px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
+              className="w-full rounded-xl hg-panel px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50"
             >
               <option value="" disabled={vg.is_required}>{msg('FE_ITEM_SELECT_SIDE', 'Select a side')}</option>
               {(vg.options || []).map(option => <option key={option.id} value={option.id} disabled={option.is_available === false || option.is_archived}>
@@ -396,7 +396,7 @@ export default function ItemDetail() {
           onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g., No onions, extra crispy..."
           disabled={item.is_sold_out}
-          className="w-full p-3 rounded-xl border border-border bg-card text-sm resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-50"
+          className="w-full p-3 rounded-xl hg-panel text-sm resize-none focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-50"
           rows={2}
         />
       </motion.div>
@@ -426,7 +426,7 @@ export default function ItemDetail() {
             <button
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               disabled={quantity <= 1 || item.is_sold_out}
-              className="w-9 h-9 rounded-lg bg-card border border-border flex items-center justify-center hover:border-primary/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-9 h-9 rounded-lg hg-panel flex items-center justify-center hover:border-primary/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Decrease quantity"
             >
               <Minus className="w-4 h-4 text-foreground" />
@@ -435,7 +435,7 @@ export default function ItemDetail() {
             <button
               onClick={() => setQuantity(quantity + 1)}
               disabled={item.is_sold_out}
-              className="w-9 h-9 rounded-lg bg-card border border-border flex items-center justify-center hover:border-primary/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-9 h-9 rounded-lg hg-panel flex items-center justify-center hover:border-primary/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Increase quantity"
             >
               <Plus className="w-4 h-4 text-foreground" />
@@ -447,7 +447,7 @@ export default function ItemDetail() {
             whileTap={{ scale: 0.97 }}
             onClick={handleAddToCart}
             disabled={item.is_sold_out || errors.length > 0 || adding}
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl bg-card border border-border text-foreground font-bold text-sm hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl hg-panel text-foreground font-bold text-sm hover:border-primary/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ShoppingCart className="w-4 h-4" />
             Add to Cart

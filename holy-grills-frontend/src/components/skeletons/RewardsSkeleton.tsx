@@ -11,7 +11,7 @@ export default function RewardsSkeleton() {
       </div>
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex gap-3 rounded-2xl bg-card border border-border p-3">
+          <div key={i} className="flex gap-3 rounded-2xl hg-panel p-3">
             <Skeleton className="w-16 h-16 rounded-xl shrink-0" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-2/3" />

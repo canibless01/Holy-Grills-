@@ -184,7 +184,7 @@ export default function AutoFundingPanel({ reference, planId, onPaid }: Props) {
   const renderPlan = (plan: AutoFundingPlan) => {
     const expanded = expandedPlan === plan.id;
     const progress = plan.stop_after ? Math.min(100, Math.max(0, plan.successful_payments / plan.stop_after * 100)) : null;
-    return <article key={plan.id} data-plan-id={plan.id} data-state={plan.state} className="overflow-hidden rounded-2xl border border-border bg-card">
+    return <article key={plan.id} data-plan-id={plan.id} data-state={plan.state} className="overflow-hidden rounded-2xl hg-panel">
       <button type="button" aria-expanded={expanded} aria-controls={`funding-plan-${plan.id}`} onClick={() => { setExpandedPlan(expanded ? null : plan.id); setConfirmStop(null); }} className="w-full p-4 text-left transition-colors hover:bg-background/60 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/30">
         <span className="flex items-start justify-between gap-3">
           <span className="min-w-0"><span className="block font-heading text-xl font-extrabold break-words">{formatNaira(plan.amount_kobo / 100)}</span><span className="mt-0.5 block text-xs text-muted-foreground">Every {plan.interval_days} {plan.interval_days === 1 ? 'day' : 'days'}</span></span>

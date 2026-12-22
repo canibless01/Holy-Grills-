@@ -239,7 +239,7 @@ export default function Rewards() {
 
       {/* Tier progress card with liquid-fill bar */}
       {tierInfo && (
-        <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
+        <div className="rounded-2xl hg-panel p-4 shadow-card">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <TierIcon slug={tierInfo.current.slug || tierInfo.current.id} tier={tierInfo.current} className="w-7 h-7 text-2xl" />
@@ -315,7 +315,7 @@ export default function Rewards() {
       {/* Dashboard tab */}
       {tab === 'spend' && (
         <div className="space-y-3">
-          {freeSidesReleased && <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
+          {freeSidesReleased && <div className="rounded-2xl hg-panel p-4 shadow-card">
             <div className="flex items-center gap-2 mb-1">
               <Gift className="w-4 h-4 text-primary" />
               <h3 className="font-bold text-sm text-foreground">Free Sides on Us</h3>
@@ -368,7 +368,7 @@ export default function Rewards() {
             </div>
           </div>}
 
-          {spinReleased && exclusiveStatus?.history?.length > 0 && <section className="rounded-2xl border border-border bg-card p-4 shadow-card" aria-label={msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}>
+          {spinReleased && exclusiveStatus?.history?.length > 0 && <section className="rounded-2xl hg-panel p-4 shadow-card" aria-label={msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}>
             <h3 className="font-bold text-sm mb-2">{msg('FE_SPIN_HISTORY_TITLE', 'Exclusive spin prizes')}</h3>
             <div className="space-y-2">{exclusiveStatus.history.map((receipt) => <div key={receipt.id} className="rounded-xl bg-secondary/40 p-3 flex items-center justify-between gap-2">
               <div><p className="font-semibold text-sm">{receipt.prize_name}</p><p className="text-xs text-muted-foreground">{new Date(receipt.created_at).toLocaleDateString()}</p></div>
@@ -506,7 +506,7 @@ export default function Rewards() {
                   const pct = Math.min(100, (progress / target) * 100);
                   const isSocial = !isCompleted && (ch.trigger_type === 'social_follow' || (`${ch.title || ch.name || ''} ${ch.slug || ''}`.toLowerCase().includes('social') && `${ch.title || ch.name || ''} ${ch.slug || ''}`.toLowerCase().includes('follow')));
                   return (
-                    <div key={ch.id} className="rounded-2xl bg-card border border-border p-4 shadow-card">
+                    <div key={ch.id} className="rounded-2xl hg-panel p-4 shadow-card">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <Target className="w-4 h-4 text-primary" />
@@ -541,7 +541,7 @@ export default function Rewards() {
                     </div>
                   );
                 })}
-                {completed.length > 0 && <details className="rounded-2xl border border-border bg-card p-4"><summary className="cursor-pointer text-xs font-bold text-muted-foreground">{msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}</summary><div className="space-y-2 mt-3">{completed.map(ch => <div key={ch.id} className="flex items-center justify-between gap-3 text-xs"><span>{ch.title || ch.name}</span><span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span></div>)}</div></details>}
+                {completed.length > 0 && <details className="rounded-2xl hg-panel p-4"><summary className="cursor-pointer text-xs font-bold text-muted-foreground">{msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}</summary><div className="space-y-2 mt-3">{completed.map(ch => <div key={ch.id} className="flex items-center justify-between gap-3 text-xs"><span>{ch.title || ch.name}</span><span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span></div>)}</div></details>}
               </>
             );
           })()}
@@ -557,7 +557,7 @@ export default function Rewards() {
               <p className="text-sm text-muted-foreground">Nothing redeemed yet.</p>
             </div>
           ) : redemptions.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border shadow-card">
+            <div key={r.id} className="flex items-center gap-3 p-3.5 rounded-2xl hg-panel shadow-card">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${r.status === 'fulfilled' ? 'tone-success' : (r.status === 'cancelled' || r.status === 'rejected') ? 'tone-error' : 'tone-warn'}`}>
                 {r.status === 'fulfilled' ? <Check className="w-5 h-5 text-success" /> : (r.status === 'cancelled' || r.status === 'rejected') ? <X className="w-5 h-5 text-destructive" /> : <Clock className="w-5 h-5 text-warn" />}
               </div>
@@ -591,7 +591,7 @@ export default function Rewards() {
             ) : (
               <div className="space-y-2">
                 {spinHistory.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between p-3 rounded-xl bg-card border border-border shadow-card">
+                  <div key={s.id} className="flex items-center justify-between p-3 rounded-xl hg-panel shadow-card">
                     <div>
                       <div className="text-sm font-semibold text-foreground">+{s.hp_won || 0} HP</div>
                       <div className="text-[10px] text-muted-foreground">{s.free_spin ? 'Free spin' : `Cost ${s.spin_cost_hp || 0} HP`} · {new Date(s.created_at || s.spun_at).toLocaleString()}</div>
@@ -609,7 +609,7 @@ export default function Rewards() {
             ) : (
               <div className="space-y-2">
                 {unlockHistory.map((u) => (
-                  <div key={u.id} className="flex items-center justify-between p-3 rounded-xl bg-card border border-border shadow-card">
+                  <div key={u.id} className="flex items-center justify-between p-3 rounded-xl hg-panel shadow-card">
                     <div>
                       <div className="text-sm font-semibold text-foreground">{u.reward_name || u.name || 'Reward unlocked'}</div>
                       <div className="text-[10px] text-muted-foreground">{new Date(u.created_at || u.unlocked_at).toLocaleString()}</div>

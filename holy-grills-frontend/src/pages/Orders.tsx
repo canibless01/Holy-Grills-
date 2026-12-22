@@ -124,7 +124,7 @@ export default function Orders() {
             onClick={() => setView(option.id)}
             aria-pressed={view === option.id}
             className={`rounded-2xl border p-3 text-left transition-all ${
-              view === option.id ? `${option.ring} bg-gradient-to-br ${option.from} to-transparent shadow-sm` : 'border-border bg-card'
+              view === option.id ? `${option.ring} bg-gradient-to-br ${option.from} to-transparent shadow-sm` : 'hg-panel'
             }`}
           >
             <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{option.label}</div>
@@ -151,7 +151,7 @@ export default function Orders() {
       )}
 
       {view === 'active' && liveActive.length === 0 && !loadError && (
-        <div className="rounded-2xl border border-border bg-card p-6 text-center">
+        <div className="rounded-2xl hg-panel p-6 text-center">
           <Package className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-foreground">Nothing on the way</p>
           <p className="text-xs text-muted-foreground">Every order has landed. The all orders view has your history.</p>
