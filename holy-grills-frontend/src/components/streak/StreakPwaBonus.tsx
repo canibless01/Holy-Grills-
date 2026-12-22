@@ -12,6 +12,9 @@ export default function StreakPwaBonus({ pwaStatus, onAction, busy, error, insta
   ];
   const nextStep = !pwaStatus?.pwa_install ? 0 : !pwaStatus?.push_subscribe ? 1 : 2;
   const completed = !!pwaStatus?.bonus_completed;
+  // Once every step is claimed the card has nothing left to say. It comes off
+  // the screen instead of sitting there with three ticks and a grey line.
+  if (completed) return null;
   const label = !pwaStatus ? 'Retry loading bonuses' : nextStep === 0 ? installed ? 'App installed — record install' : installAvailable ? 'Install app' : 'How to install' : nextStep === 1 ? pushSupported ? 'Enable push alerts' : 'Check push availability' : pwaStatus.bonus_configured === false ? 'Retry bonus availability' : 'Claim bonus';
   return (
     <div className="rounded-3xl bg-card border border-border p-5 shadow-card">

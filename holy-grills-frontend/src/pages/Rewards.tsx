@@ -541,7 +541,21 @@ export default function Rewards() {
                     </div>
                   );
                 })}
-                {completed.length > 0 && <details className="rounded-2xl bg-card border border-border p-4"><summary className="cursor-pointer text-xs font-bold text-muted-foreground">{msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}</summary><div className="space-y-2 mt-3">{completed.map(ch => <div key={ch.id} className="flex items-center justify-between gap-3 text-xs"><span>{ch.title || ch.name}</span><span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span></div>)}</div></details>}
+                {completed.length > 0 && (
+                  <details className="rounded-xl border border-border bg-card px-3 py-2">
+                    <summary className="cursor-pointer text-[11px] font-bold text-muted-foreground">
+                      {msg('FE_CHALLENGES_COMPLETED_HISTORY', 'Completed ({count})', { count: completed.length })}
+                    </summary>
+                    <div className="mt-2 space-y-1.5">
+                      {completed.map(ch => (
+                        <div key={ch.id} className="flex items-center justify-between gap-3 text-xs">
+                          <span>{ch.title || ch.name}</span>
+                          <span className="text-success font-bold">{msg('FE_CHALLENGES_CLAIMED_HP', '{hp} HP claimed', { hp: ch.hp_awarded ?? ch.hp_award ?? 0 })}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
               </>
             );
           })()}

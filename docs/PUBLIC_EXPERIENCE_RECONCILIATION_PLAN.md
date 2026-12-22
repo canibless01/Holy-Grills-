@@ -1475,3 +1475,52 @@ had hierarchy and the loading states looked dressed up.
 | `npm run build` | pass (`/tmp/build-ui45.log`) |
 | `.hg-panel` / `.hg-row` in built CSS | zero |
 | `.hg-header` in built CSS | present, used by `ScreenHeader` only |
+
+## 26. Round 12d: the payment wording, the first-run tour, and a rewards page that empties out
+
+### Checkout: wording only
+
+The white payment card said **Card**, with "Paystack secure payment" under it,
+which reads as "your card must be in your hand". The option was not changed in
+any other way: same radio list, same order, same three choices, same backend
+call. It now says:
+
+| Line | Was | Now |
+| --- | --- | --- |
+| Title | Card | **Pay with your bank** |
+| Subtext | Paystack secure payment | **Card, transfer, USSD or local bank on Paystack** |
+
+Nothing else on the checkout moved: the wallet and split rows are byte for byte
+what they were, and the guest note still reads as it did. An exploration into
+sending `channels` to Paystack was reverted in full, backend included, because
+the owner asked for a relabel and nothing more.
+
+### The tour arms itself at signup
+
+`Register` used to call `requestGuidedTour()` only when the auth call came back
+with a session. With email confirmation on there is no session at signup, so the
+flag was never set and a new account could reach its dashboard with no tour.
+The flag is now written for every student as soon as the account is created, so
+it waits in storage and opens on the first signed-in screen, whether that is the
+instant redirect after signup or the first login after confirming email. Staff
+roles are still excluded.
+
+### Rewards empties out as you finish
+
+- The **Install & Push Bonuses** card (install the app, allow notifications,
+  claim the bonus) renders nothing once all three are claimed. It used to stay on
+  the screen with three ticks and a grey "All bonuses claimed" line, which is
+  space spent on something finished.
+- Each challenge card already disappeared once claimed. The completed list under
+  it was a full card of its own; it is now a single small line, "Completed (n)",
+  that expands only if you want the history.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` on src | clean |
+| `npm run build` | pass (`/tmp/build-ui48.log`) |
+| Backend diff | none, reverted |
+| Checkout diff | two strings on the payment option |

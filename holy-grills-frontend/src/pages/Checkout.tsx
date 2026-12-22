@@ -1214,7 +1214,7 @@ export default function Checkout() {
         <div className="space-y-2">
           {[
             { id: 'wallet' as PaymentMethod, label: 'Wallet', icon: Wallet, desc: wallet ? `Balance: ${formatNaira(wallet.balance)}` : '', authOnly: true },
-            { id: 'card' as PaymentMethod, label: 'Card', icon: CreditCard, desc: 'Paystack secure payment' },
+            { id: 'card' as PaymentMethod, label: 'Pay with your bank', icon: CreditCard, desc: 'Card, transfer, USSD or local bank on Paystack' },
             { id: 'split' as PaymentMethod, label: 'Split (Wallet + Card)', icon: Split, desc: 'Pay part with wallet, rest with card', authOnly: true },
           ].filter((pm) => !pm.authOnly || isAuthenticated).map((pm) => {
             const Icon = pm.icon;
