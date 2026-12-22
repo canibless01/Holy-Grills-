@@ -22,7 +22,7 @@ export default function NewsletterUnsubscribe() {
       setError(failure.status === 400 ? invalid : (failure.message || msg('FE_NEWSLETTER_RETRY', 'Please try again in a moment.')));
     } finally { setBusy(false); }
   };
-  return <div className="max-w-md mx-auto rounded-2xl hg-panel p-6 space-y-4">
+  return <div className="max-w-md mx-auto rounded-2xl bg-card border border-border p-6 space-y-4">
     <Mail className="w-8 h-8 text-primary" />
     <h1 className="font-heading font-bold text-xl">{msg('FE_NEWSLETTER_PREFERENCES', 'Newsletter preferences')}</h1>
     <p className="text-sm text-muted-foreground" role={done ? 'status' : undefined}>

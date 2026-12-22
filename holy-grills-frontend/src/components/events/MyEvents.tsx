@@ -87,7 +87,7 @@ export default function MyEvents() {
       <button
         key={`${t.event_id}-${t.ticket_id}`}
         onClick={() => navigate(`/events/${t.event_id}`)}
-        className="w-full text-left rounded-2xl hg-panel p-3.5 flex items-center gap-3 hover:shadow-card transition-all active:scale-[0.99]"
+        className="w-full text-left rounded-2xl bg-card border border-border p-3.5 flex items-center gap-3 hover:shadow-card transition-all active:scale-[0.99]"
       >
         <div className="w-11 h-11 rounded-xl bg-gradient-cta/10 flex items-center justify-center shrink-0">
           {t.checked_in ? <Check className="w-5 h-5 text-success" /> : <Ticket className="w-5 h-5 text-primary" />}

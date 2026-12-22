@@ -7,7 +7,7 @@ export default function EventReleaseGate() {
   useFeatureFlags();
   useMessages();
   if (isFeatureEnabled('events', false)) return <Outlet />;
-  return <section className="rounded-3xl hg-panel p-8 text-center space-y-3">
+  return <section className="rounded-3xl bg-card border border-border p-8 text-center space-y-3">
     <CalendarDays className="w-10 h-10 text-primary mx-auto" />
     <h1 className="font-heading text-2xl font-bold">{msg('FE_EVENTS_COMING_SOON', 'Events are coming soon')}</h1>
     <p className="text-sm text-muted-foreground">{msg('FE_EVENTS_RELEASE_BODY', 'We are getting our events ready. Food ordering is open while we prepare.')}</p>

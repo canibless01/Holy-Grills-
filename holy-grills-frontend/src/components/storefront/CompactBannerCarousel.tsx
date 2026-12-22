@@ -52,7 +52,7 @@ export default function CompactBannerCarousel({ slides, spec = 'strip' }: { slid
   return (
     <section
       aria-label={msg('FE_COMPACT_BANNER_LABEL', 'Promotions')}
-      className="relative rounded-2xl overflow-hidden hg-panel"
+      className="relative rounded-2xl overflow-hidden bg-card border border-border"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}

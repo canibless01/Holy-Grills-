@@ -33,7 +33,7 @@ export default function DeliveryZonesInfo() {
         <div className="mt-2 space-y-1.5 animate-fade-in">
           {zones.length === 0 && <p className="text-xs text-muted-foreground">No delivery zones configured.</p>}
           {zones.map((z) => (
-            <div key={z.id} className="flex items-center justify-between p-2.5 rounded-xl hg-panel text-xs">
+            <div key={z.id} className="flex items-center justify-between p-2.5 rounded-xl bg-card border border-border text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <span className="font-semibold text-foreground truncate">{z.name}</span>

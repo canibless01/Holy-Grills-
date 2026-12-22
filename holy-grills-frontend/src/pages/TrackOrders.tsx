@@ -17,7 +17,7 @@ function TrackSkeleton() {
   return (
     <div className="space-y-4">
       {Array.from({ length: 2 }).map((_, i) => (
-        <div key={i} className="rounded-2xl hg-panel overflow-hidden">
+        <div key={i} className="rounded-2xl bg-card border border-border overflow-hidden">
           <div className="h-20 bg-muted animate-pulse" />
           <div className="p-4 space-y-3">
             <div className="h-6 bg-muted rounded animate-pulse" />
@@ -172,7 +172,7 @@ export default function TrackOrders() {
 
       {/* Guest lookup — order number + tracking code from the confirmation email */}
       {
-        <form onSubmit={handleLookup} className="rounded-2xl hg-panel p-4 space-y-3 shadow-card">
+        <form onSubmit={handleLookup} className="rounded-2xl bg-card border border-border p-4 space-y-3 shadow-card">
           <div className="flex items-center gap-2">
             <Mail className="w-4 h-4 text-primary" />
             <span className="text-sm font-bold text-foreground">Track a guest order</span>
@@ -232,7 +232,7 @@ export default function TrackOrders() {
             const isGuest = !!order.claim_token && !order.user_id;
             const href = `/orders/${order.id}${isGuest ? `?claim_token=${encodeURIComponent(order.claim_token)}` : ''}`;
             return (
-              <motion.div key={order.id} variants={fadeUp} className="rounded-2xl hg-panel overflow-hidden shadow-card hover:shadow-glow transition-shadow">
+              <motion.div key={order.id} variants={fadeUp} className="rounded-2xl bg-card border border-border overflow-hidden shadow-card hover:shadow-glow transition-shadow">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 bg-gradient-dark text-white">
                   <div>

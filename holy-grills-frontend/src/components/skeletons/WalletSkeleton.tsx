@@ -13,7 +13,7 @@ export default function WalletSkeleton() {
       <div className="space-y-2">
         <Skeleton className="h-5 w-28" />
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3 p-3 rounded-2xl hg-panel">
+          <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border">
             <Skeleton className="w-9 h-9 rounded-full shrink-0" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-3.5 w-2/3" />

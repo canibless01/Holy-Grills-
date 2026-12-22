@@ -189,7 +189,7 @@ export default function OrderConfirmation() {
       )}
 
       {/* Order Summary */}
-      <div className="text-left rounded-2xl hg-panel p-4 space-y-3 shadow-card">
+      <div className="text-left rounded-2xl bg-card border border-border p-4 space-y-3 shadow-card">
         <h3 className="font-bold text-sm text-foreground">Order Summary</h3>
         <div className="space-y-2">
           {(order.order_items || []).map((item, i) => (
@@ -214,7 +214,7 @@ export default function OrderConfirmation() {
       </div>
 
       {/* Order Details */}
-      <div className="text-left rounded-2xl hg-panel p-4 space-y-3 shadow-card">
+      <div className="text-left rounded-2xl bg-card border border-border p-4 space-y-3 shadow-card">
         <div className="flex items-center gap-3 text-sm">
           <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
           <div>
@@ -262,7 +262,7 @@ export default function OrderConfirmation() {
       </div>
 
       {/* Status Timeline */}
-      <div className="text-left rounded-2xl hg-panel p-4 shadow-card">
+      <div className="text-left rounded-2xl bg-card border border-border p-4 shadow-card">
         <h3 className="font-bold text-sm text-foreground mb-3">Order Status</h3>
         <div className="flex items-center gap-2">
           <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
@@ -284,13 +284,13 @@ export default function OrderConfirmation() {
         <div className="flex gap-2">
           <button
             onClick={() => navigate('/dashboard')}
-            className="flex-1 py-3 rounded-xl hg-panel text-foreground font-bold text-sm hover:border-primary/30 transition-colors"
+            className="flex-1 py-3 rounded-xl bg-card border border-border text-foreground font-bold text-sm hover:border-primary/30 transition-colors"
           >
             Go to Dashboard
           </button>
           {paid && <button
             onClick={() => setShareOpen(true)}
-            className="flex-1 py-3 rounded-xl hg-panel text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors"
+            className="flex-1 py-3 rounded-xl bg-card border border-border text-foreground font-bold text-sm flex items-center justify-center gap-1.5 hover:border-primary/30 transition-colors"
           >
             <Share2 className="w-4 h-4" />
             Share

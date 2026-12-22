@@ -323,7 +323,7 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.04, duration: 0.3 }}
-                      className="flex items-center gap-3 p-3 rounded-2xl hg-panel shadow-card"
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border shadow-card"
                     >
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs tabular-nums ${squad.rank <= 3 ? 'bg-gradient-cta text-white' : 'bg-secondary text-foreground'}`}>{squad.rank}</div>
                       <div className="flex-1 min-w-0">

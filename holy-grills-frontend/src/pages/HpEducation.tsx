@@ -87,7 +87,7 @@ export default function HpEducation() {
             <Link
               key={way.title}
               to={way.to}
-              className="group flex items-start gap-3 rounded-2xl border border-border/70 bg-gradient-to-br from-primary/[0.07] to-transparent p-3.5 transition-all hover:border-primary/30 hover:shadow-card"
+              className="group flex items-start gap-3 rounded-2xl bg-card border border-border p-3.5 transition-all hover:border-primary/30 hover:shadow-card"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
                 <way.icon className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +140,7 @@ export default function HpEducation() {
 
       <Link
         to="/rewards"
-        className="flex items-center gap-3 rounded-2xl border border-border/70 bg-gradient-to-r from-accent/15 via-transparent to-transparent p-4 transition-all hover:border-accent/40 hover:shadow-card"
+        className="flex items-center gap-3 rounded-2xl bg-card border border-border p-4 transition-all hover:border-accent/40 hover:shadow-card"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/20">
           <Gift className="h-5 w-5 text-accent-foreground" aria-hidden="true" />

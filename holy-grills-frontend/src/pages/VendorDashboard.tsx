@@ -84,7 +84,7 @@ export default function VendorDashboard() {
       {back}
 
       {error && (
-        <section className="rounded-2xl hg-panel p-4">
+        <section className="rounded-2xl bg-card border border-border p-4">
           <p role="alert" className="text-sm">{error}</p>
           <button onClick={() => void load()} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />{msg('FE_VENDOR_RETRY', 'Try again')}
@@ -95,7 +95,7 @@ export default function VendorDashboard() {
       {/* Said before anything else, because a seller who is not selling yet should
           know why the page is empty rather than think it is broken. */}
       {!error && !isVendor && (
-        <section className="rounded-2xl hg-panel p-4">
+        <section className="rounded-2xl bg-card border border-border p-4">
           <h1 className="font-heading text-base font-extrabold">{msg('FE_VENDOR_NOT_YET_TITLE', 'You are not selling yet')}</h1>
           <p className="mt-1 text-xs leading-snug text-muted-foreground">
             {msg('FE_VENDOR_NOT_YET_BODY', 'Send your details from the marketplace and an admin reviews them. Once approved, your item goes on sale here and orders will show up on this page.')}
@@ -109,21 +109,21 @@ export default function VendorDashboard() {
       {!error && isVendor && (
         <>
           <div className="grid grid-cols-3 gap-2">
-            <section className="rounded-2xl hg-panel p-3.5">
+            <section className="rounded-2xl bg-card border border-border p-3.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_VENDOR_ON_SALE', 'On sale')}</p>
               <p className="mt-1 font-heading text-xl font-extrabold tabular-nums">{listings.length}</p>
             </section>
-            <section className="rounded-2xl hg-panel p-3.5">
+            <section className="rounded-2xl bg-card border border-border p-3.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_VENDOR_ORDERS', 'Orders')}</p>
               <p className="mt-1 font-heading text-xl font-extrabold tabular-nums">{orders.length}</p>
             </section>
-            <section className="rounded-2xl hg-panel p-3.5">
+            <section className="rounded-2xl bg-card border border-border p-3.5">
               <p className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">{msg('FE_VENDOR_TO_FULFIL', 'Still to hand over')}</p>
               <p className="mt-1 font-heading text-xl font-extrabold tabular-nums">{orders.filter((o) => !o.is_fulfilled).length}</p>
             </section>
           </div>
 
-          <section className="rounded-2xl hg-panel p-3.5">
+          <section className="rounded-2xl bg-card border border-border p-3.5">
             <h2 className="flex items-center gap-1.5 font-heading text-sm font-extrabold">
               <Package className="h-4 w-4" aria-hidden="true" />{msg('FE_VENDOR_SHELF', 'Your shelf')}
             </h2>
@@ -141,7 +141,7 @@ export default function VendorDashboard() {
             </ul>
           </section>
 
-          <section className="rounded-2xl hg-panel p-3.5">
+          <section className="rounded-2xl bg-card border border-border p-3.5">
             <h2 className="flex items-center gap-1.5 font-heading text-sm font-extrabold">
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />{msg('FE_VENDOR_ORDERS_TITLE', 'Orders for you')}
             </h2>

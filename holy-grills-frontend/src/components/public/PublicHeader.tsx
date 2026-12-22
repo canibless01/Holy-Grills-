@@ -108,7 +108,7 @@ export default function PublicHeader() {
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${exploreOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {exploreOpen && (
-              <div id="public-explore-panel" className="absolute left-1/2 top-full mt-2 w-[20rem] -translate-x-1/2 overflow-hidden rounded-2xl hg-panel shadow-card">
+              <div id="public-explore-panel" className="absolute left-1/2 top-full mt-2 w-[20rem] -translate-x-1/2 overflow-hidden rounded-2xl bg-card border border-border shadow-card">
                 <ul className="p-1.5">
                   {EXPLORE_DESTINATIONS.map((item) => (
                     <li key={item.to}>

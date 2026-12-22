@@ -20,7 +20,7 @@ export default function MarketplaceSkeleton() {
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-2xl hg-panel p-3 space-y-2">
+          <div key={i} className="rounded-2xl bg-card border border-border p-3 space-y-2">
             <Skeleton className="h-24 w-full rounded-xl" />
             <Skeleton className="h-3.5 w-3/4" />
             <Skeleton className="h-3 w-1/2" />

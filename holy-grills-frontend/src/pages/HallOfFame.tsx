@@ -117,7 +117,7 @@ export default function HallOfFame() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl hg-panel p-8 text-center shadow-card">
+        <div className="rounded-2xl bg-card border border-border p-8 text-center shadow-card">
           <MascotStandee mascot="peace" className="w-28 h-28 mx-auto mb-2" alt="No Hall of Fame inductees yet" />
           <p className="text-sm font-semibold text-foreground">The first spot is open.</p>
         </div>

@@ -181,7 +181,7 @@ export default function Menu() {
           placeholder="Search the grill..."
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="w-full pl-11 pr-10 py-3 rounded-xl hg-panel text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          className="w-full pl-11 pr-10 py-3 rounded-xl bg-card border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
         />
         {searchInput && (
           <button onClick={() => setSearchInput('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" aria-label="Clear search">
@@ -194,7 +194,7 @@ export default function Menu() {
 
       {/* Squad shortcut */}
       {isAuthed && (
-        <Link to="/squads" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl hg-panel hover:border-primary/40 transition-colors">
+        <Link to="/squads" className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-card border border-border hover:border-primary/40 transition-colors">
           <Users className="w-4 h-4 text-primary shrink-0" />
           <span className="text-xs font-bold text-foreground">Manage your squads</span>
           <span className="text-[10px] font-medium text-muted-foreground hidden sm:inline">tag orders · split HP</span>

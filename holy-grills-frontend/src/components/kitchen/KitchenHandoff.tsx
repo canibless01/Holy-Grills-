@@ -60,8 +60,8 @@ export default function KitchenHandoff({ campusId = undefined, storeId = '' }: {
     } finally { guard.current = false; setBusy(null); }
   };
   return <div className="space-y-3">
-    <p className="rounded-xl hg-panel p-3 text-xs text-muted-foreground">{msg('FE_KITCHEN_HANDOFF_HELP', 'Assign a rider to a ready batch, check its items, then hand it over. The assigned rider confirms pickup in their rider screen; no admin confirmation is needed.')}</p>
-    {!!data?.batches?.length && <div className="rounded-xl hg-panel p-3 space-y-2">
+    <p className="rounded-xl bg-card border border-border p-3 text-xs text-muted-foreground">{msg('FE_KITCHEN_HANDOFF_HELP', 'Assign a rider to a ready batch, check its items, then hand it over. The assigned rider confirms pickup in their rider screen; no admin confirmation is needed.')}</p>
+    {!!data?.batches?.length && <div className="rounded-xl bg-card border border-border p-3 space-y-2">
       <label className="flex gap-2 text-sm"><input type="checkbox" disabled={!!busy} checked={chosen.length > 0 && data.batches.every((batch) => chosen.includes(batch.id))} onChange={(event) => setChosen(event.target.checked ? data.batches.map((batch) => batch.id) : [])} /> Select all batches</label>
       <label className="block text-sm">Rider for selected batches<select aria-label="Rider for selected batches" value={bulkRider} onChange={(event) => setBulkRider(event.target.value)} disabled={!!busy} className="mt-1 w-full rounded-lg border border-border bg-background p-2"><option value="">Choose a rider</option>{(data.riders || []).filter(rider => data.batches.filter(batch => chosen.includes(batch.id)).every(batch => !batch.store_id || (rider.store_ids || []).includes(batch.store_id))).map((rider) => <option key={rider.id} value={rider.id}>{rider.full_name}</option>)}</select></label>
       <button type="button" onClick={assignSelected} disabled={!!busy || !chosen.length || !bulkRider} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-40">{busy === 'bulk' ? 'Assigning…' : `Assign ${chosen.length} selected ${chosen.length === 1 ? 'batch' : 'batches'}`}</button>
@@ -72,7 +72,7 @@ export default function KitchenHandoff({ campusId = undefined, storeId = '' }: {
     {error && <button onClick={load} className="font-bold text-primary">{msg('FE_PLATFORM_RETRY', 'Retry')}</button>}
     {!data && !error && <p role="status">{msg('FE_LOOKUP_SEARCHING', 'Searching…')}</p>}
     {data?.batches?.length === 0 && <p className="py-8 text-center text-muted-foreground">{msg('FE_KITCHEN_HANDOFF_EMPTY', 'No ready batches awaiting handover.')}</p>}
-    {(data?.batches || []).map(batch => <section key={batch.id} className="rounded-2xl hg-panel p-4 space-y-3">
+    {(data?.batches || []).map(batch => <section key={batch.id} className="rounded-2xl bg-card border border-border p-4 space-y-3">
       <div className="flex items-center justify-between gap-2"><label className="flex items-center gap-2"><input type="checkbox" aria-label={`Select ${batch.zone || batch.id}`} disabled={!!busy} checked={chosen.includes(batch.id)} onChange={(event) => setChosen((current) => event.target.checked ? [...current, batch.id] : current.filter((id) => id !== batch.id))} /><strong>{batch.zone || msg('FE_BATCH_LABEL', 'Delivery batch')}</strong></label><span className="text-xs text-muted-foreground">{batch.delivery_date}</span></div>
       {batch.orders.map(order => <div key={order.id} className="border-b border-border pb-2 text-sm">
         <p className="font-semibold">{order.stop_label} · {order.customer_name || order.guest_name} · #{order.id.slice(0, 8).toUpperCase()}</p>

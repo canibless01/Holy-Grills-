@@ -1435,3 +1435,43 @@ to 140px.
 | `npm run build` | pass (`/tmp/build-ui43.log`) |
 | Header audit, 360 and 390 | tallest 82px, back control inline, no stacked arrow |
 | Surface pass | no `bg-card border border-border` left outside admin, team, kitchen or rider |
+
+## 25. Round 12c: the wash belongs to the header only
+
+The owner's correction: the gradient was meant for the **headers**, as the thing
+that separates the top of a screen from its content. Spreading it onto every
+card, every row and every skeleton made the whole app the same pink, so nothing
+had hierarchy and the loading states looked dressed up.
+
+### Reverted
+
+- `.hg-panel` and `.hg-row` are deleted from `src/index.css` and from every file
+  that used them. Nothing in `dist` carries either class.
+- All 207 uses across 105 files are back to plain paper: `bg-card border
+  border-border`, the exact combination those cards had before the pass. That
+  covers content cards, list rows, empty states, detail rows, the dashboards and
+  every skeleton, including the loading states the owner named.
+- The two Dashboard accents from round 12 (tier progress and Referral Wins) are
+  back to white cards as well. They were my addition, not a request.
+- On the HP education page, the "How you earn" tiles and the "Spend your HP"
+  link are back to plain cards, and the ambassador copy-link row is a plain row.
+
+### Kept, and why
+
+| Element | Treatment | Reason |
+| --- | --- | --- |
+| Screen headers | `.hg-header` warm wash | This is the hierarchy cue, and the only thing that uses it |
+| HP balance panel | dark tier gradient | The owner asked for the active and pending figures to sit on the big brown panel |
+| Wallet automatic funding | dark gradient action block | The owner asked for it to stop reading as a white card and look like an action |
+| Ambassador card header | dark gradient header | The owner asked for the ambassador card to lead with this month |
+| CTAs and primary buttons | gradient where they already had one | Unchanged from before this round |
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` on src | clean |
+| `npm run build` | pass (`/tmp/build-ui45.log`) |
+| `.hg-panel` / `.hg-row` in built CSS | zero |
+| `.hg-header` in built CSS | present, used by `ScreenHeader` only |

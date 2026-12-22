@@ -125,7 +125,7 @@ export default function OurEcosystem() {
                   key={part.key}
                   to={part.to}
                   style={{ left: `${spot.left}%`, top: `${spot.top}%` }}
-                  className="group absolute w-[172px] -translate-x-1/2 -translate-y-1/2 rounded-2xl hg-panel p-3 transition-transform hover:-translate-y-[calc(50%+2px)] hover:border-primary/40"
+                  className="group absolute w-[172px] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-card border border-border p-3 transition-transform hover:-translate-y-[calc(50%+2px)] hover:border-primary/40"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <part.icon className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -145,7 +145,7 @@ export default function OurEcosystem() {
             {PARTS.map((part) => (
               <li key={part.key} className="relative">
                 <span className="absolute -left-[27px] top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-primary/50 bg-card" aria-hidden="true" />
-                <Link to={part.to} className="block rounded-2xl hg-panel p-4">
+                <Link to={part.to} className="block rounded-2xl bg-card border border-border p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 text-sm font-extrabold text-foreground">
                       <part.icon className="h-4 w-4 text-primary" aria-hidden="true" /> {part.title}
@@ -162,7 +162,7 @@ export default function OurEcosystem() {
 
         {/* Each part in full, as editorial rows rather than a card grid. */}
         <Section eyebrow="Part by part" title="What each piece actually does" sub="Statuses are real: LIVE means usable today.">
-          <div className="divide-y divide-border overflow-hidden rounded-2xl hg-panel">
+          <div className="divide-y divide-border overflow-hidden rounded-2xl bg-card border border-border">
             {PARTS.map((part) => (
               <Link key={part.key} to={part.to} className="group flex flex-col gap-2 p-4 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-4">
                 <div className="flex items-center gap-2 sm:w-44 sm:shrink-0">
@@ -190,7 +190,7 @@ export default function OurEcosystem() {
         <Section eyebrow="How it compounds" title="Discover → participate → benefit → return">
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {LOOP.map((stage, index) => (
-              <div key={stage.step} className="relative rounded-2xl hg-panel p-4">
+              <div key={stage.step} className="relative rounded-2xl bg-card border border-border p-4">
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary/60 tabular-nums">0{index + 1}</span>
                 <p className="mt-0.5 text-sm font-extrabold text-foreground">{stage.step}</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{stage.body}</p>

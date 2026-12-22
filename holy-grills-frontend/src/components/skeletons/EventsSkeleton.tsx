@@ -20,7 +20,7 @@ export default function EventsSkeleton() {
       </div>
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-2xl hg-panel overflow-hidden">
+          <div key={i} className="rounded-2xl bg-card border border-border overflow-hidden">
             <Skeleton className="h-32 w-full" />
             <div className="p-3 space-y-2">
               <Skeleton className="h-4 w-2/3" />

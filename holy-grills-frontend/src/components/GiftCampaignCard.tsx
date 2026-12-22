@@ -31,7 +31,7 @@ export default function GiftCampaignCard({ onClaimed }) {
   if (!data?.campaign && !data?.history?.length) return null;
   const claimed = data.history?.find(row => row.result_snapshot?.campaign_id === data.campaign?.id);
   const campaign = claimed ? { ...data.campaign, name: claimed.prize_name, benefits: claimed.result_snapshot.benefits } : data.campaign;
-  return <section className="rounded-2xl hg-panel p-4 space-y-3">
+  return <section className="rounded-2xl bg-card border border-border p-4 space-y-3">
     {campaign && <><h3 className="text-sm font-bold">{campaign.name}</h3><div className="flex flex-wrap gap-2">{campaign.benefits.map(benefit => <span key={benefit.kind} className="rounded-xl bg-secondary px-2 py-1 text-xs">{benefit.label}</span>)}</div>
       <button disabled={busy || !!claimed} onClick={claim} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{claimed ? msg('FE_GIFT_ALREADY_CLAIMED', 'Claimed') : busy ? msg('FE_ONBOARDING_SAVING', 'Saving…') : msg('FE_GIFT_CLAIM', 'Claim gifts')}</button>
     </>}

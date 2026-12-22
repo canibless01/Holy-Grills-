@@ -33,7 +33,7 @@ export default function ReferralStats({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className="rounded-2xl hg-panel p-3 text-center"
+            className="rounded-2xl bg-card border border-border p-3 text-center"
           >
             <Icon className={`w-5 h-5 mx-auto mb-1 ${t.accent}`} />
             {loading ? (

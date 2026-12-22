@@ -81,7 +81,7 @@ export default function AmbassadorProgrammeCard() {
         <button
           type="button"
           onClick={copy}
-          className="flex w-full items-center gap-2 rounded-2xl border border-border bg-gradient-to-r from-primary/[0.07] to-transparent px-3 py-2.5 text-left transition-colors hover:border-primary/40"
+          className="flex w-full items-center gap-2 rounded-2xl border border-border bg-secondary/40 px-3 py-2.5 text-left transition-colors hover:border-primary/40"
         >
           <span className="min-w-0 flex-1 truncate text-xs text-foreground">{data.tracking_link}</span>
           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-extrabold text-primary">

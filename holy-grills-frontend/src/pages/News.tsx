@@ -55,7 +55,7 @@ export default function News() {
 
         {/* Featured story */}
         {lead && (
-          <article className="group relative overflow-hidden rounded-3xl hg-panel">
+          <article className="group relative overflow-hidden rounded-3xl bg-card border border-border">
             <Link to={`/news/${lead.slug}`} className="grid sm:grid-cols-12">
               <div className="relative sm:col-span-7">
                 <Thumb src={newsImage(0).src} alt="" className="h-52 w-full sm:h-full" />
@@ -126,7 +126,7 @@ export default function News() {
 
           {/* Side rail */}
           <aside className="space-y-4 lg:col-span-4">
-            <div className="rounded-2xl hg-panel p-4">
+            <div className="rounded-2xl bg-card border border-border p-4">
               <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Sections</p>
               <ul className="mt-2 space-y-1.5">
                 {categories.map((category) => (
@@ -156,7 +156,7 @@ export default function News() {
               </div>
             </div>
 
-            <div className="rounded-2xl hg-panel p-4">
+            <div className="rounded-2xl bg-card border border-border p-4">
               <p className="text-sm font-bold text-foreground">Something happening on campus?</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Tell us about it and we will see if it belongs here.</p>
               <Link to="/contact" className="mt-2 inline-flex text-xs font-bold text-primary">Get in touch →</Link>

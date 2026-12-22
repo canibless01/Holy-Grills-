@@ -103,7 +103,7 @@ export default function ExploreMarketplace() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="Your email"
-                className="min-w-0 flex-1 rounded-full hg-panel px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="min-w-0 flex-1 rounded-full bg-card border border-border px-4 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
               <button type="submit" disabled={busy} className="shrink-0 rounded-full bg-gradient-cta px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Notify me'}

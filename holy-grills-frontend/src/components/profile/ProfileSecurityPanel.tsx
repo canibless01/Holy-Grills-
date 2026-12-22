@@ -68,7 +68,7 @@ export default function ProfileSecurityPanel() {
   };
 
   return (
-    <div className="rounded-2xl hg-panel overflow-hidden">
+    <div className="rounded-2xl bg-card border border-border overflow-hidden">
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <ShieldCheck className="w-4 h-4 text-primary" />
         <span className="text-[11px] font-bold uppercase tracking-wide text-primary">Security & Account</span>
@@ -93,7 +93,7 @@ export default function ProfileSecurityPanel() {
                 onChange={(e) => setPw({ ...pw, current: e.target.value })}
                 placeholder="Current password"
                 autoComplete="current-password"
-                className="w-full pl-3 pr-10 py-2.5 rounded-xl hg-panel text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
+                className="w-full pl-3 pr-10 py-2.5 rounded-xl bg-card border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
               />
               <button type="button" onClick={() => setShowCur((v) => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground p-1">
                 {showCur ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -106,7 +106,7 @@ export default function ProfileSecurityPanel() {
                 onChange={(e) => setPw({ ...pw, next: e.target.value })}
                 placeholder="New password (min 8)"
                 autoComplete="new-password"
-                className="w-full pl-3 pr-10 py-2.5 rounded-xl hg-panel text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
+                className="w-full pl-3 pr-10 py-2.5 rounded-xl bg-card border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
               />
               <button type="button" onClick={() => setShowNew((v) => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground p-1">
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -118,7 +118,7 @@ export default function ProfileSecurityPanel() {
               onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
               placeholder="Confirm new password"
               autoComplete="new-password"
-              className="w-full pl-3 pr-3 py-2.5 rounded-xl hg-panel text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
+              className="w-full pl-3 pr-3 py-2.5 rounded-xl bg-card border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition"
             />
             {pwError && (
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-destructive/10 border border-destructive/20">

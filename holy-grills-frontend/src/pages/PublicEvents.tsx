@@ -90,7 +90,7 @@ export default function PublicEvents() {
         </Section>
 
         <Section eyebrow="Holy Points" title="Pay less for the same seat">
-          <div className="grid gap-3 rounded-2xl hg-panel p-4 sm:grid-cols-12 sm:items-center">
+          <div className="grid gap-3 rounded-2xl bg-card border border-border p-4 sm:grid-cols-12 sm:items-center">
             <div className="sm:col-span-8">
               <p className="text-sm leading-relaxed text-foreground">
                 On a paid event that enables it, your HP can come off the ticket price. You choose it at registration, 

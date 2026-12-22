@@ -83,7 +83,7 @@ export default function SquadOrderSection({ value, onChange }) {
         <select
           value={value?.squad_id || ''}
           onChange={(e) => handleSelect(e.target.value)}
-          className="w-full px-3.5 py-3 rounded-xl hg-panel text-sm text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition appearance-none"
+          className="w-full px-3.5 py-3 rounded-xl bg-card border border-border text-sm text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition appearance-none"
         >
           <option value="">No squad — regular order</option>
           {squads.map((s) => (
@@ -133,7 +133,7 @@ export default function SquadOrderSection({ value, onChange }) {
                 placeholder="walkon@campus.edu.ng"
                 className="flex-1 px-3 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
-              <button onClick={addExtra} className="px-3 py-2.5 rounded-xl hg-panel text-primary hover:border-primary/40 transition-colors shrink-0" aria-label="Add extra member">
+              <button onClick={addExtra} className="px-3 py-2.5 rounded-xl bg-card border border-border text-primary hover:border-primary/40 transition-colors shrink-0" aria-label="Add extra member">
                 <Plus className="w-4 h-4" />
               </button>
             </div>

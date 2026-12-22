@@ -55,7 +55,7 @@ export default function EarlySupportersSlider({ eyebrow = 'Since day one', headl
         <Header eyebrow={eyebrow} headline={headline} subline={subline} />
         <div className="flex gap-3 overflow-hidden">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="rounded-2xl hg-panel animate-pulse w-[150px] sm:w-[calc((100%-2rem)/3)]" style={{ height: 200 }} />
+            <div key={i} className="rounded-2xl bg-card border border-border animate-pulse w-[150px] sm:w-[calc((100%-2rem)/3)]" style={{ height: 200 }} />
           ))}
         </div>
       </section>
@@ -94,7 +94,7 @@ export default function EarlySupportersSlider({ eyebrow = 'Since day one', headl
               className="shrink-0 snap-start w-[150px] sm:w-[calc((100%-2rem)/3)]"
               style={{ scrollSnapAlign: 'start' }}
             >
-              <div className="rounded-2xl hg-panel overflow-hidden">
+              <div className="rounded-2xl bg-card border border-border overflow-hidden">
                 <div className="relative aspect-square bg-secondary overflow-hidden">
                   {photo ? (
                     <img src={photo} alt={name} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 w-full h-full object-cover" />

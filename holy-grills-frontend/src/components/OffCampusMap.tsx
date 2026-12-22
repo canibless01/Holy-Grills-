@@ -158,7 +158,7 @@ export default function OffCampusMap({ gates = [], pin, onPinChange, onGateSelec
       <Search aria-hidden className="absolute left-3 top-3.5 w-4 h-4 text-muted-foreground" />
       <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search a place, area or landmark…" aria-label="Search delivery location" className="w-full border border-border rounded-2xl py-3 pl-10 pr-3 bg-card" />
       {searching && <p role="status" className="text-xs p-2">Searching…</p>}
-      {suggestions.length > 0 && <ul className="absolute z-30 w-full hg-panel rounded-xl shadow-lg max-h-60 overflow-auto">
+      {suggestions.length > 0 && <ul className="absolute z-30 w-full bg-card border border-border rounded-xl shadow-lg max-h-60 overflow-auto">
         {suggestions.map((suggestion, index) => <li key={index}><button type="button" onClick={() => choose(suggestion)} className="w-full text-left p-3 text-sm hover:bg-muted">{suggestion.placePrediction?.text?.toString()}</button></li>)}
       </ul>}
       {searchError && <p role="status" className="text-xs text-destructive mt-1">{searchError}</p>}

@@ -40,7 +40,7 @@ export default function EventCard({ event, onClick }: { event: any; onClick: () 
   return (
     <button
       onClick={onClick}
-      className="group flex w-full items-stretch gap-0 overflow-hidden rounded-2xl hg-panel text-left transition hover:border-primary/30 hover:shadow-card active:scale-[0.995]"
+      className="group flex w-full items-stretch gap-0 overflow-hidden rounded-2xl bg-card border border-border text-left transition hover:border-primary/30 hover:shadow-card active:scale-[0.995]"
     >
       {/* Date block: the first thing anyone looks for. */}
       <span className="flex w-14 shrink-0 flex-col items-center justify-center gap-0.5 border-r border-border bg-secondary/50 py-3">

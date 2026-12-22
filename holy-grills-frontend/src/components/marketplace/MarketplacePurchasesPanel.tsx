@@ -41,7 +41,7 @@ export default function MarketplacePurchasesPanel({ purchases, loading, error = 
   };
 
   return (
-    <div className="rounded-3xl hg-panel p-4 shadow-card space-y-2">
+    <div className="rounded-3xl bg-card border border-border p-4 shadow-card space-y-2">
       <h3 className="font-bold text-sm text-foreground mb-2">My Purchases</h3>
       {loading ? (
         <p className="text-xs text-muted-foreground text-center py-3">Loading…</p>
@@ -64,7 +64,7 @@ export default function MarketplacePurchasesPanel({ purchases, loading, error = 
                 {code && <div className="font-mono font-bold text-sm text-primary mt-0.5">{code}</div>}
               </div>
               {p.status === 'completed' && (
-                <button onClick={() => setReporting(p)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-full hg-panel text-[10px] font-bold text-foreground shrink-0">
+                <button onClick={() => setReporting(p)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-card border border-border text-[10px] font-bold text-foreground shrink-0">
                   <Flag className="w-3 h-3" /> Report
                 </button>
               )}

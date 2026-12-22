@@ -441,25 +441,9 @@
   .hg-body { font-size: 0.875rem; font-weight: 400; color: hsl(var(--foreground)); }
   .hg-caption { font-size: 0.75rem; font-weight: 400; color: hsl(var(--muted-foreground)); }
 
-  /* ─── One surface for every signed-in panel ────────────────────────────────
-     A flat white card with a grey hairline made every screen read the same, and
-     the warm brand tint was being re-typed by hand from page to page, so it
-     drifted. Every content panel now carries this one wash: paper card, a
-     whisper of brand at the top-left corner, accent at the shoulder. Padding
-     and radius utilities still win where a panel needs its own, because they
-     sit in a later layer. ─── */
-  .hg-panel {
-    position: relative;
-    border-radius: 1rem;
-    border: 1px solid hsl(var(--primary) / 0.14);
-    background-color: hsl(var(--card));
-    background-image:
-      linear-gradient(90deg, hsl(var(--primary) / 0.11) 0%, hsl(var(--primary) / 0.03) 18%, transparent 34%),
-      radial-gradient(70% 90% at 0% 0%, hsl(var(--accent) / 0.12) 0%, transparent 62%);
-    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05), 0 10px 26px -20px hsl(var(--primary) / 0.5);
-  }
-  /* The page header. Same wash on every signed-in screen, whether the header is
-     built from ScreenHeader or from a page's own layout with a back button. */
+  /* The page header, and only the header. The wash is a hierarchy device: the
+     screen opens on one warm strip, and the cards below it stay plain paper so
+     they read as content. It is used by ScreenHeader and by nothing else. */
   .hg-header {
     position: relative;
     overflow: hidden;
@@ -467,16 +451,6 @@
     border: 1px solid hsl(var(--primary) / 0.18);
     background-image: linear-gradient(135deg, hsl(var(--primary) / 0.14) 0%, hsl(var(--accent) / 0.08) 55%, hsl(var(--card)) 100%);
     padding: 0.7rem 0.85rem;
-  }
-  /* Rows inside a panel: lighter, so a list does not read as a stack of cards. */
-  .hg-row {
-    position: relative;
-    overflow: hidden;
-    border-radius: 0.875rem;
-    border: 1px solid hsl(var(--primary) / 0.10);
-    background-color: hsl(var(--secondary) / 0.55);
-    background-image: linear-gradient(100deg, hsl(var(--primary) / 0.08) 0%, transparent 58%);
-    padding: 0.75rem;
   }
 }
 

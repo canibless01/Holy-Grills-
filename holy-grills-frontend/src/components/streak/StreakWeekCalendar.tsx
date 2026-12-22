@@ -4,7 +4,7 @@ export default function StreakWeekCalendar({ week, completedThisWeek, cycleDays,
   const pct = Math.min(100, (completedThisWeek / cycleDays) * 100);
 
   return (
-    <div className="rounded-3xl hg-panel p-5 shadow-card">
+    <div className="rounded-3xl bg-card border border-border p-5 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">This Week</span>
         <span className="text-xs font-semibold text-foreground tabular-nums">{completedThisWeek}/{cycleDays} done · {missedThisWeek}/{allowedMisses} missed</span>

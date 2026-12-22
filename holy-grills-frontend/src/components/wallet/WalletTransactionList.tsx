@@ -79,7 +79,7 @@ export default function WalletTransactionList({ walletTxns, hpTxns, activeTab, o
       {loading ? (
         <div className="space-y-2">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 p-3 rounded-2xl hg-panel">
+            <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border">
               <div className="w-10 h-10 rounded-full bg-muted animate-pulse" />
               <div className="flex-1 space-y-1.5">
                 <div className="h-3 w-24 rounded bg-muted animate-pulse" />
@@ -98,7 +98,7 @@ export default function WalletTransactionList({ walletTxns, hpTxns, activeTab, o
       ) : (
         <div className="space-y-2">
           {filtered.map((tx) => (
-            <div key={`${tx.kind}-${tx.id}`} className="flex items-center gap-3 p-3.5 rounded-2xl hg-panel transition-all hover:shadow-card">
+            <div key={`${tx.kind}-${tx.id}`} className="flex items-center gap-3 p-3.5 rounded-2xl bg-card border border-border transition-all hover:shadow-card">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 tx.isCredit ? 'bg-success/10' : 'bg-destructive/10'
               }`}>

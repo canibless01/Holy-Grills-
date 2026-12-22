@@ -49,7 +49,7 @@ export default function SquadOrderButton({ itemCount, value, onChange }) {
     <div className="space-y-3">
       <button
         onClick={handleClick}
-        className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border hg-press transition-all ${eligible ? 'border-transparent bg-brand-brown shadow-card' : 'hg-panel'}`}
+        className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border hg-press transition-all ${eligible ? 'border-transparent bg-brand-brown shadow-card' : 'bg-card border border-border'}`}
       >
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${eligible ? 'bg-white/20' : 'bg-primary/10'}`}>
           <Users className={`w-5 h-5 ${eligible ? 'text-white' : 'text-primary'}`} />

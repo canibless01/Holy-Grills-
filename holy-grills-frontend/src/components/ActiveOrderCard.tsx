@@ -35,7 +35,7 @@ export default function ActiveOrderCard() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-start gap-1 rounded-xl hg-panel px-2.5 py-2.5">
+      <div className="flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5">
         <Skeleton height="h-3.5 w-3.5" rounded="full" animate={false} />
         <Skeleton height="h-4 w-12" rounded="md" />
         <Skeleton height="h-2 w-16" rounded="md" />
@@ -47,7 +47,7 @@ export default function ActiveOrderCard() {
   const to = active ? '/track-orders' : '/menu';
 
   return (
-    <Link to={to} className="flex flex-col items-start gap-1 rounded-xl hg-panel px-2.5 py-2.5 hover:border-primary/40 transition">
+    <Link to={to} className="flex flex-col items-start gap-1 rounded-xl bg-card border border-border px-2.5 py-2.5 hover:border-primary/40 transition">
       <Package className="w-3.5 h-3.5 text-primary" />
       <div className="font-heading font-extrabold text-base text-foreground leading-none truncate w-full">
         {active ? (ORDER_STATUS_LABELS[active.status] || 'Active') : 'No order'}

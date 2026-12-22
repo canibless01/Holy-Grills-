@@ -108,7 +108,7 @@ export default function TierDetail() {
 
       {/* Availability — progress bar makes it feel interactive + informative */}
       {cap != null && (
-        <div className="rounded-2xl hg-panel p-4 shadow-card space-y-2">
+        <div className="rounded-2xl bg-card border border-border p-4 shadow-card space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-muted-foreground" /> {sold} sold</span>
             <span className={`font-bold ${soldOut ? 'text-destructive' : 'text-success'}`}>{avail != null ? `${avail} left` : ''}</span>
@@ -126,7 +126,7 @@ export default function TierDetail() {
 
       {/* Associated event */}
       {event && (
-        <Link to={`/events/${event.id}`} className="block rounded-2xl hg-panel p-4 shadow-card hover:border-primary/40 hover:shadow-glow transition-all group">
+        <Link to={`/events/${event.id}`} className="block rounded-2xl bg-card border border-border p-4 shadow-card hover:border-primary/40 hover:shadow-glow transition-all group">
           <div className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Part of</div>
           <div className="font-bold text-sm text-foreground">{event.title}</div>
           <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground"><Calendar className="w-3 h-3" /> {formatDateTime(event.starts_at)}</div>

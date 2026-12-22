@@ -171,7 +171,7 @@ export default function Login() {
         {/* Remember me + forgot password */}
         <div className="flex items-center justify-between gap-3">
           <label className="flex items-center gap-2 cursor-pointer select-none min-w-0">
-            <span className={`w-4 h-4 shrink-0 rounded-[6px] border flex items-center justify-center transition-all ${remember ? 'bg-primary border-primary' : 'hg-panel'}`}>
+            <span className={`w-4 h-4 shrink-0 rounded-[6px] border flex items-center justify-center transition-all ${remember ? 'bg-primary border-primary' : 'bg-card border border-border'}`}>
               {remember && <Check className="w-3 h-3 text-white" />}
             </span>
             <input type="checkbox" name="remember" checked={remember} onChange={(e) => onRememberChange(e.target.checked)} className="sr-only" />

@@ -106,7 +106,7 @@ function WebPushSoftPrompt() {
 
   if (!show || !holdsFloor || gateOpen || isLoading || AUTH_PAGES.has(pathname) || !isPushSupported() || Notification.permission === 'denied') return null;
   return (
-    <section role="dialog" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl hg-panel p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
+    <section role="dialog" aria-labelledby={titleId} className="fixed bottom-28 left-4 right-4 z-50 rounded-2xl bg-card border border-border p-4 shadow-xl md:bottom-5 md:left-auto md:w-96">
       <button type="button" onClick={dismiss} disabled={busy} className="absolute right-3 top-3 rounded-full p-1 hover:bg-muted disabled:opacity-50" aria-label={msg('FE_PUSH_SOFT_DISMISS', 'Dismiss')}><X className="h-4 w-4" /></button>
       <div className="flex items-start gap-3 pr-5">
         <div className="rounded-xl bg-primary/10 p-2.5"><Bell className="h-5 w-5 text-primary" /></div>

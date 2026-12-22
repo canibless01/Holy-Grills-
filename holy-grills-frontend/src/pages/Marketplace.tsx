@@ -86,7 +86,7 @@ export default function Marketplace() {
     return true;
   });
 
-  if (!showMarketplaceUI()) return <div className="rounded-2xl hg-panel p-6 text-sm text-muted-foreground">{msg('FE_MARKETPLACE_RELEASE_CLOSED', 'The marketplace is not available yet. Please check back later.')}</div>;
+  if (!showMarketplaceUI()) return <div className="rounded-2xl bg-card border border-border p-6 text-sm text-muted-foreground">{msg('FE_MARKETPLACE_RELEASE_CLOSED', 'The marketplace is not available yet. Please check back later.')}</div>;
   if (loading) return <MarketplaceSkeleton />;
 
   return (
@@ -100,10 +100,10 @@ export default function Marketplace() {
           <p className="text-sm text-muted-foreground mt-0.5">Buy with HP and cash.</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={loadPurchases} className="flex items-center gap-1 px-3 py-2 rounded-full hg-panel text-foreground text-xs font-bold transition-all active:scale-95">
+          <button onClick={loadPurchases} className="flex items-center gap-1 px-3 py-2 rounded-full bg-card border border-border text-foreground text-xs font-bold transition-all active:scale-95">
             <Ticket className="w-3.5 h-3.5" /> My Purchases
           </button>
-          <Link to="/vendor" className="flex items-center gap-1 px-3 py-2 rounded-full hg-panel text-foreground text-xs font-bold transition-all active:scale-95">
+          <Link to="/vendor" className="flex items-center gap-1 px-3 py-2 rounded-full bg-card border border-border text-foreground text-xs font-bold transition-all active:scale-95">
             <Store className="w-3.5 h-3.5" /> {msg('FE_MARKET_MY_SHOP', 'My shop')}
           </Link>
           <button onClick={() => setShowSell(true)} className="flex items-center gap-1 px-3 py-2 rounded-full bg-gradient-cta text-white text-xs font-bold transition-all active:scale-95">
@@ -116,7 +116,7 @@ export default function Marketplace() {
         <MarketplacePurchasesPanel purchases={purchases} loading={loadingPurchases} error={purchaseError} onRefresh={loadPurchases} />
       )}
 
-      {listingError && <div role="alert" className="rounded-2xl hg-panel p-4 text-sm">
+      {listingError && <div role="alert" className="rounded-2xl bg-card border border-border p-4 text-sm">
         {msg('REFERENCE_DATA_UNAVAILABLE', 'This list is temporarily unavailable. Please try again.')}
         <button type="button" onClick={loadListings} className="ml-2 underline text-primary">{msg('FE_PLATFORM_RETRY', 'Retry')}</button>
       </div>}
@@ -127,7 +127,7 @@ export default function Marketplace() {
           placeholder="Search marketplace…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-11 pr-10 py-3.5 rounded-2xl hg-panel text-sm focus:outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20 transition-all"
+          className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-card border border-border text-sm focus:outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/20 transition-all"
         />
         {search && <button onClick={() => setSearch('')} className="absolute right-3.5 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-muted-foreground" /></button>}
       </div>

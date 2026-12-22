@@ -129,7 +129,7 @@ export default function OurStory() {
       {/* The story card */}
       <motion.div
         {...fade()}
-        className="rounded-3xl hg-panel p-6 space-y-4 text-sm text-muted-foreground leading-relaxed max-w-2xl mx-auto mt-6"
+        className="rounded-3xl bg-card border border-border p-6 space-y-4 text-sm text-muted-foreground leading-relaxed max-w-2xl mx-auto mt-6"
       >
         <p>
           A table, an umbrella and a grill outside Adeboye Hostel at FUTA, Akure. Our first physical testing began in July 2025. We carried everything out, grilled, then carried it all home. In early 2026, Holy Grills moved into its online chapter.
@@ -160,7 +160,7 @@ export default function OurStory() {
           <motion.div
             key={c.title}
             {...fade(i * 0.05)}
-            className="shrink-0 snap-start w-[78%] sm:w-[60%] md:w-auto rounded-2xl hg-panel p-5"
+            className="shrink-0 snap-start w-[78%] sm:w-[60%] md:w-auto rounded-2xl bg-card border border-border p-5"
           >
             <div className="font-heading font-bold text-base text-foreground mb-1.5">{c.title}</div>
             <p className="text-xs text-muted-foreground leading-relaxed">{c.body}</p>
@@ -192,7 +192,7 @@ export default function OurStory() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           {METHOD_POINTS.map((p, i) => (
-            <motion.div key={p.title} {...fade(i * 0.05)} className="rounded-2xl hg-panel p-4">
+            <motion.div key={p.title} {...fade(i * 0.05)} className="rounded-2xl bg-card border border-border p-4">
               <div className="font-heading font-bold text-sm text-foreground mb-1">{p.title}</div>
               <p className="text-xs text-muted-foreground leading-relaxed">{p.body}</p>
             </motion.div>
@@ -211,7 +211,7 @@ export default function OurStory() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {PILLARS.map((p, i) => (
-            <motion.div key={p.label} {...fade(i * 0.05)} className="rounded-2xl hg-panel p-4">
+            <motion.div key={p.label} {...fade(i * 0.05)} className="rounded-2xl bg-card border border-border p-4">
               <div className="font-heading font-extrabold text-base text-primary mb-1">{p.label}</div>
               <p className="text-xs text-muted-foreground leading-relaxed">{p.body}</p>
             </motion.div>
@@ -236,18 +236,18 @@ export default function OurStory() {
           <p className="text-xs text-muted-foreground mt-0.5">One mission. One vision.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="rounded-2xl hg-panel p-5">
+          <div className="rounded-2xl bg-card border border-border p-5">
             <div className="font-heading font-bold text-sm text-foreground mb-1.5">Our Mission</div>
             <p className="text-xs text-muted-foreground leading-relaxed">{APP_CONFIG.brand.mission}</p>
           </div>
-          <div className="rounded-2xl hg-panel p-5">
+          <div className="rounded-2xl bg-card border border-border p-5">
             <div className="font-heading font-bold text-sm text-foreground mb-1.5">Our Vision</div>
             <p className="text-xs text-muted-foreground leading-relaxed">{APP_CONFIG.brand.vision}</p>
           </div>
         </div>
       </motion.section>
 
-      <section className="mt-9 rounded-2xl hg-panel p-5 space-y-3">
+      <section className="mt-9 rounded-2xl bg-card border border-border p-5 space-y-3">
         <h2 className="font-heading font-bold text-lg">Find Holy Grills around campus</h2>
         <p className="text-sm text-muted-foreground">We are starting at FUTA in Akure, Ondo State. Find our business on Google, read student reviews or share your own experience.</p>
         <div className="flex flex-wrap gap-4 text-sm font-bold text-primary">

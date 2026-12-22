@@ -159,7 +159,7 @@ export default function TermsPrivacy() {
                 <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">{active.intro}</p>
               )}
               {active.sections.map((s) => (
-                <div key={`${tab}-${s.n}`} id={`sec-${tab}-${s.n}`} className="rounded-2xl hg-panel p-5 scroll-mt-4">
+                <div key={`${tab}-${s.n}`} id={`sec-${tab}-${s.n}`} className="rounded-2xl bg-card border border-border p-5 scroll-mt-4">
                   <div className="flex items-baseline gap-2.5 mb-2">
                     <span className="font-heading font-extrabold text-primary text-sm">{s.n}</span>
                     <h3 className="font-heading font-bold text-base text-foreground">{s.title}</h3>

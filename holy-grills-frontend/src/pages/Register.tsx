@@ -325,7 +325,7 @@ function SelectField({ icon: Icon, label, value, onChange, placeholder, children
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <input type="search" aria-label={searchLabel} placeholder={searchLabel} value={searchValue} disabled={disabled}
           onChange={(event) => onSearchChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
-          className="w-full pl-10 pr-3 py-2 rounded-xl hg-panel text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50" />
+          className="w-full pl-10 pr-3 py-2 rounded-xl bg-card border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50" />
       </div>}
       {onSearchChange && searchValue?.trim() && noMatches && <p role="status" className="text-xs text-muted-foreground mb-1.5">{msg('FE_REGISTER_SEARCH_EMPTY', 'No matches. Clear your search to browse all options.')}</p>}
       <div className="relative">
@@ -334,7 +334,7 @@ function SelectField({ icon: Icon, label, value, onChange, placeholder, children
           disabled={disabled}
           value={value}
           onChange={onChange}
-          className="w-full pl-10 pr-9 py-3 rounded-xl hg-panel text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition appearance-none"
+          className="w-full pl-10 pr-9 py-3 rounded-xl bg-card border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition appearance-none"
         >
           <option value="">{placeholder}</option>
           {children}

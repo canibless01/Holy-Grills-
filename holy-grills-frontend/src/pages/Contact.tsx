@@ -48,7 +48,7 @@ export default function Contact() {
               aria-pressed={active}
               onClick={() => setParams(option.id === 'general' ? {} : { topic: option.id }, { replace: true })}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                active ? 'bg-foreground text-background' : 'hg-panel text-foreground'
+                active ? 'bg-foreground text-background' : 'bg-card border border-border text-foreground'
               }`}
             >
               {option.chip}
@@ -57,7 +57,7 @@ export default function Contact() {
         })}
       </div>
 
-      <div className="space-y-3 rounded-2xl hg-panel p-5">
+      <div className="space-y-3 rounded-2xl bg-card border border-border p-5">
         {contact.loading ? (
           <p role="status" className="text-sm text-muted-foreground">Getting the number.</p>
         ) : whatsappHref ? (
@@ -101,7 +101,7 @@ export default function Contact() {
       </div>
 
       {(campus?.name || contact.address) && (
-        <div className="space-y-2 rounded-2xl hg-panel p-5 text-sm">
+        <div className="space-y-2 rounded-2xl bg-card border border-border p-5 text-sm">
           {campus?.name && <p className="font-bold text-foreground">{campus.name} campus</p>}
           {contact.address && (
             <p className="flex items-start gap-2 text-muted-foreground">
@@ -123,7 +123,7 @@ export default function Contact() {
       )}
 
       {Object.keys(contact.socialLinks || {}).length > 0 && (
-        <div className="rounded-2xl hg-panel p-5">
+        <div className="rounded-2xl bg-card border border-border p-5">
           <p className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Elsewhere</p>
           <SocialLinks links={contact.socialLinks} />
         </div>

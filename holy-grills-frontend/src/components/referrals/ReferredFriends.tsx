@@ -21,7 +21,7 @@ function FriendRow({ friend, index }) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.04 }}
-      className="flex items-center gap-3 p-3 rounded-2xl hg-panel"
+      className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border"
     >
       <div
         className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
@@ -68,7 +68,7 @@ export default function ReferredFriends({ friends = [], loading }) {
       {loading ? (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3 p-3 rounded-2xl hg-panel">
+            <div key={i} className="flex items-center gap-3 p-3 rounded-2xl bg-card border border-border">
               <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
               <div className="flex-1 space-y-1.5">
                 <div className="h-3.5 w-28 rounded bg-secondary animate-pulse" />

@@ -39,7 +39,7 @@ export default function RiderOrderCard({ order, onAction, onCall, onNavigate, ac
 
   return (
     <>
-      <div className="rounded-2xl hg-panel shadow-card overflow-hidden">
+      <div className="rounded-2xl bg-card border border-border shadow-card overflow-hidden">
         {/* Rank + customer header */}
         <div className="flex items-center gap-3 p-3.5 pb-2.5">
           <div className="w-9 h-9 rounded-full bg-gradient-cta flex items-center justify-center text-white text-sm font-extrabold shrink-0">

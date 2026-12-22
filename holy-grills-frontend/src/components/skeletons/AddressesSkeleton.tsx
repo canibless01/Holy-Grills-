@@ -10,7 +10,7 @@ export default function AddressesSkeleton() {
       </div>
       <div className="space-y-2.5">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="flex items-start gap-3 rounded-2xl hg-panel p-4">
+          <div key={i} className="flex items-start gap-3 rounded-2xl bg-card border border-border p-4">
             <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-4 w-32" />

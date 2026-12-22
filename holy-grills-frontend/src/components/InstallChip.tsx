@@ -33,7 +33,7 @@ export default function InstallChip({ className = '' }: { className?: string }) 
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full hg-panel px-3 py-1.5 text-[11px] font-bold text-foreground hover:border-primary/40 transition-colors ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full bg-card border border-border px-3 py-1.5 text-[11px] font-bold text-foreground hover:border-primary/40 transition-colors ${className}`}
     >
       <Download className="h-3 w-3 text-primary" aria-hidden="true" />
       {msg('FE_INSTALL_ACTION', 'Install')}

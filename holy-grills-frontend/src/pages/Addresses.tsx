@@ -115,7 +115,7 @@ export default function Addresses() {
       {/* Address List */}
       <div className="space-y-2.5">
         {addresses.map(addr => (
-          <div key={addr.id} className="rounded-2xl hg-panel p-4 hover:shadow-md transition-all">
+          <div key={addr.id} className="rounded-2xl bg-card border border-border p-4 hover:shadow-md transition-all">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                 <MapPin className="w-5 h-5 text-primary" />

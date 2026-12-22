@@ -51,7 +51,7 @@ export default function Squads() {
             <button
               key={s.id}
               onClick={() => setSelectedId(s.id)}
-              className="w-full flex items-center gap-3 p-4 rounded-2xl hg-panel hover:border-primary/40 active:scale-[0.99] transition-all text-left"
+              className="w-full flex items-center gap-3 p-4 rounded-2xl bg-card border border-border hover:border-primary/40 active:scale-[0.99] transition-all text-left"
             >
               <div className="w-11 h-11 rounded-xl bg-gradient-dark flex items-center justify-center shrink-0">
                 <Users className="w-5 h-5 text-white" />

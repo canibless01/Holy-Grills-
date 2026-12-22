@@ -163,7 +163,7 @@ export default function EventDetail() {
   };
 
   if (loading) return <EventDetailSkeleton />;
-  if (loadError) return <div role="alert" className="mx-auto max-w-md rounded-3xl hg-panel p-8 text-center space-y-4"><p>{msg('FE_EVENT_LOAD_FAILED', 'The event could not be loaded. Check your connection and try again.')}</p><button type="button" onClick={()=>setRetry(value=>value+1)} className="min-h-12 rounded-full bg-primary px-6 py-3 font-bold text-white">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>;
+  if (loadError) return <div role="alert" className="mx-auto max-w-md rounded-3xl bg-card border border-border p-8 text-center space-y-4"><p>{msg('FE_EVENT_LOAD_FAILED', 'The event could not be loaded. Check your connection and try again.')}</p><button type="button" onClick={()=>setRetry(value=>value+1)} className="min-h-12 rounded-full bg-primary px-6 py-3 font-bold text-white">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>;
   if (!event) return (
     <div className="text-center py-16">
       <Calendar className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
@@ -200,11 +200,11 @@ export default function EventDetail() {
 
       {/* Meta pills — date + location, wrap cleanly, no empty slots */}
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hg-panel text-xs font-semibold text-foreground shadow-card">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-foreground shadow-card">
           <Calendar className="w-3.5 h-3.5 text-primary shrink-0" /> {formatDateTime(event.starts_at)}
         </span>
         {event.location && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full hg-panel text-xs font-semibold text-foreground shadow-card max-w-full">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border text-xs font-semibold text-foreground shadow-card max-w-full">
             <MapPin className="w-3.5 h-3.5 text-primary shrink-0" /> <span className="truncate">{event.location}</span>
           </span>
         )}
@@ -221,18 +221,18 @@ export default function EventDetail() {
           </span>
         )}
         {(event.capacity || event.max_attendees) && (
-          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full hg-panel text-xs font-bold text-foreground shadow-card">
+          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-card border border-border text-xs font-bold text-foreground shadow-card">
             <Users className="w-3.5 h-3.5 text-muted-foreground" /> {event.checkin_count ?? 0}/{event.capacity || event.max_attendees} checked in
           </span>
         )}
-        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full hg-panel text-xs font-bold text-foreground shadow-card">
+        <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-card border border-border text-xs font-bold text-foreground shadow-card">
           <Ticket className="w-3.5 h-3.5 text-muted-foreground" /> {isFree ? 'Free entry' : formatNaira(effPrice)}
         </span>
       </div>
 
       {event.metadata?.lifecycle_status === 'rescheduled' && <div className="rounded-2xl border border-primary/20 bg-secondary p-4 text-sm"><p className="font-bold">{msg('FE_EVENT_RESCHEDULED', 'Event rescheduled')}</p><p>{event.metadata.change_reason}</p><p className="mt-1 text-xs">{msg('FE_EVENT_TICKET_STILL_VALID', 'Your existing ticket remains valid for the date and venue shown above.')}</p></div>}
       {event.description && (
-        <div className="rounded-2xl hg-panel p-4 shadow-card">
+        <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
           <h3 className="font-bold text-sm text-foreground mb-2">About this event</h3>
           <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">{event.description}</p>
         </div>
@@ -247,11 +247,11 @@ export default function EventDetail() {
         </div>
       </div>}
 
-      {!ticket && ticketLookup==='error' && <div role="alert" className="rounded-2xl hg-panel p-5 text-center space-y-3"><p>{msg('FE_EVENT_OWNED_TICKETS_FAILED','Your existing tickets could not be checked. Retry before starting another registration.')}</p><button className="min-h-11 rounded-full bg-primary px-5 py-2 font-bold text-white" onClick={()=>setRetry(v=>v+1)}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}
-      {tiersError && <div role="alert" className="rounded-2xl hg-panel p-5 text-center space-y-3"><p>{msg('FE_EVENT_TIERS_FAILED','Ticket options could not be loaded. Please retry before registering.')}</p><button className="min-h-11 rounded-full bg-primary px-5 py-2 font-bold text-white" onClick={()=>setRetry(v=>v+1)}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}
+      {!ticket && ticketLookup==='error' && <div role="alert" className="rounded-2xl bg-card border border-border p-5 text-center space-y-3"><p>{msg('FE_EVENT_OWNED_TICKETS_FAILED','Your existing tickets could not be checked. Retry before starting another registration.')}</p><button className="min-h-11 rounded-full bg-primary px-5 py-2 font-bold text-white" onClick={()=>setRetry(v=>v+1)}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}
+      {tiersError && <div role="alert" className="rounded-2xl bg-card border border-border p-5 text-center space-y-3"><p>{msg('FE_EVENT_TIERS_FAILED','Ticket options could not be loaded. Please retry before registering.')}</p><button className="min-h-11 rounded-full bg-primary px-5 py-2 font-bold text-white" onClick={()=>setRetry(v=>v+1)}>{msg('FE_PLATFORM_RETRY','Retry')}</button></div>}
       {tiers.some(t=>Number(t.price_naira_full??t.price_naira??0)===0) && tiers.some(t=>Number(t.price_naira_full??t.price_naira??0)>0) && <p className="rounded-xl bg-secondary p-4 text-sm">{msg('FE_EVENT_SUPPORT_HELP','Admission is free. Choose a free ticket, or select an optional paid support tier when you register.')}</p>}
       {tiers.length > 0 && event.metadata?.lifecycle_status !== 'cancelled' && (
-        <div className="rounded-2xl hg-panel p-4 shadow-card">
+        <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
           <h3 className="font-bold text-sm text-foreground mb-3">Ticket Tiers</h3>
           <div className="space-y-2">
             {tiers.map((t) => {
@@ -301,7 +301,7 @@ export default function EventDetail() {
         </div>
       )}
 
-      {event.metadata?.lifecycle_status === 'cancelled' ? <div className="space-y-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-5"><h3 className="font-heading font-bold text-destructive">{msg('FE_EVENT_CANCELLED', 'Event cancelled')}</h3><p className="text-sm">{event.metadata.change_reason}</p><p className="text-xs leading-relaxed">{msg('FE_EVENT_PUBLIC_CANCEL_POLICY', 'Unused paid tickets receive a refund of the ticket amount paid; separately charged payment-provider fees are excluded. Account purchases return to the Holy Grills wallet with spent HP restored; guest credits wait for a verified account linked to the ticket email. Checked-in tickets are excluded. Contact support with your ticket ID if you need help.')}</p><Link to="/contact" className="inline-flex rounded-full bg-secondary px-4 py-2 text-sm font-bold">{msg('FE_EVENT_CONTACT', 'Contact support')}</Link></div> : ['refund_pending', 'refunded'].includes(ticket?.payment_status) ? <div className="rounded-2xl hg-panel p-4"><p className="font-bold">{msg('FE_EVENT_REFUND_RECORDED', 'Ticket refund recorded')}</p><p className="mt-2 text-sm text-muted-foreground">{msg('FE_EVENT_REFUND_RETURN_HELP', 'This payment did not issue an entry ticket. Check the event update for refund details.')}</p>{!isAuthenticated && <div className="mt-3 space-y-3"><p className="text-sm">{msg('FE_EVENT_REFUND_LINK_ACCOUNT','Create and verify an account with your ticket email. Contact support to confirm your refund status.')}</p><Link to="/signup" state={{from:window.location.pathname}} className="inline-flex rounded-full bg-primary px-5 py-2 text-sm font-bold text-white">{msg('FE_EVENT_CREATE_ACCOUNT','Create an account')}</Link></div>}</div> : event.checked_in ? (
+      {event.metadata?.lifecycle_status === 'cancelled' ? <div className="space-y-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-5"><h3 className="font-heading font-bold text-destructive">{msg('FE_EVENT_CANCELLED', 'Event cancelled')}</h3><p className="text-sm">{event.metadata.change_reason}</p><p className="text-xs leading-relaxed">{msg('FE_EVENT_PUBLIC_CANCEL_POLICY', 'Unused paid tickets receive a refund of the ticket amount paid; separately charged payment-provider fees are excluded. Account purchases return to the Holy Grills wallet with spent HP restored; guest credits wait for a verified account linked to the ticket email. Checked-in tickets are excluded. Contact support with your ticket ID if you need help.')}</p><Link to="/contact" className="inline-flex rounded-full bg-secondary px-4 py-2 text-sm font-bold">{msg('FE_EVENT_CONTACT', 'Contact support')}</Link></div> : ['refund_pending', 'refunded'].includes(ticket?.payment_status) ? <div className="rounded-2xl bg-card border border-border p-4"><p className="font-bold">{msg('FE_EVENT_REFUND_RECORDED', 'Ticket refund recorded')}</p><p className="mt-2 text-sm text-muted-foreground">{msg('FE_EVENT_REFUND_RETURN_HELP', 'This payment did not issue an entry ticket. Check the event update for refund details.')}</p>{!isAuthenticated && <div className="mt-3 space-y-3"><p className="text-sm">{msg('FE_EVENT_REFUND_LINK_ACCOUNT','Create and verify an account with your ticket email. Contact support to confirm your refund status.')}</p><Link to="/signup" state={{from:window.location.pathname}} className="inline-flex rounded-full bg-primary px-5 py-2 text-sm font-bold text-white">{msg('FE_EVENT_CREATE_ACCOUNT','Create an account')}</Link></div>}</div> : event.checked_in ? (
         <div className="rounded-2xl bg-success/10 border border-success/20 p-4 flex items-center gap-3">
           <Check className="w-6 h-6 text-success shrink-0" />
           <div>
@@ -364,7 +364,7 @@ export default function EventDetail() {
         </button>
       )}
 
-      {event.metadata?.lifecycle_status !== 'cancelled' && <section className="space-y-3 rounded-2xl hg-panel p-4"><button disabled={tiersLoading || tiersError} onClick={() => setGroupOpen(true)} className="min-h-12 w-full rounded-full border border-primary/30 bg-primary/5 px-5 py-3 text-sm font-bold text-primary disabled:opacity-50">{msg('FE_EVENT_GROUP_TITLE', 'Book for a group')}</button>{groupHistoryError && <div role="alert" className="text-sm"><p>{msg('FE_EVENT_GROUP_HISTORY_FAILED', 'Your previous group bookings could not be loaded. Retry before starting another booking.')}</p><button type="button" onClick={() => setGroupHistoryRetry(value => value + 1)} className="min-h-10 font-bold text-primary underline">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}{groupBookings.map(booking => <Link key={booking.id} to={`/events/${event.id}/group/${booking.id}`} className="block rounded-xl bg-secondary p-3 text-sm font-semibold">{msg('FE_EVENT_GROUP_RESUME', 'Open group booking')} · {formatNaira(booking.total)}</Link>)}</section>}
+      {event.metadata?.lifecycle_status !== 'cancelled' && <section className="space-y-3 rounded-2xl bg-card border border-border p-4"><button disabled={tiersLoading || tiersError} onClick={() => setGroupOpen(true)} className="min-h-12 w-full rounded-full border border-primary/30 bg-primary/5 px-5 py-3 text-sm font-bold text-primary disabled:opacity-50">{msg('FE_EVENT_GROUP_TITLE', 'Book for a group')}</button>{groupHistoryError && <div role="alert" className="text-sm"><p>{msg('FE_EVENT_GROUP_HISTORY_FAILED', 'Your previous group bookings could not be loaded. Retry before starting another booking.')}</p><button type="button" onClick={() => setGroupHistoryRetry(value => value + 1)} className="min-h-10 font-bold text-primary underline">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}{groupBookings.map(booking => <Link key={booking.id} to={`/events/${event.id}/group/${booking.id}`} className="block rounded-xl bg-secondary p-3 text-sm font-semibold">{msg('FE_EVENT_GROUP_RESUME', 'Open group booking')} · {formatNaira(booking.total)}</Link>)}</section>}
       {groupOpen && <GroupRegisterModal event={event} tiers={tiers} user={isAuthenticated ? user : null} onClose={() => setGroupOpen(false)} />}
 
       {showRegister && event.metadata?.lifecycle_status !== 'cancelled' && (
