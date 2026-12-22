@@ -49,7 +49,6 @@ const Orders = lazy(() => import('@/pages/Orders'));
 const OrderDetail = lazy(() => import('@/pages/OrderDetail'));
 const TrackOrders = lazy(() => import('@/pages/TrackOrders'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
-const Home = lazy(() => import('@/pages/Home'));
 const HpEducation = lazy(() => import('@/pages/HpEducation'));
 const Rewards = lazy(() => import('@/pages/Rewards'));
 const Leaderboard = lazy(() => import('@/pages/Leaderboard'));
@@ -153,10 +152,6 @@ const AppRoutes = () => {
         {/* Authenticated student routes */}
         <Route element={<RequireAuth />}>
           <Route path="/dashboard" element={<Dashboard />} />
-          {/* The original customer homepage, kept whole and moved behind the
-              session. It is not in any navigation; the dashboard is the landing
-              screen. Deep links and older bookmarks to /home still resolve. */}
-          <Route path="/home" element={<Home />} />
           <Route path="/hp-education" element={<HpEducation />} />
           <Route path="/rewards" element={<Rewards />} />
           <Route path="/wallet" element={<Wallet />} />

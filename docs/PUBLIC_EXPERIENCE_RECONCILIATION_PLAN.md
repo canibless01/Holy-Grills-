@@ -1678,3 +1678,62 @@ or the router.
 | `/home` | authenticated route only, absent from sitemap, disallowed in robots |
 | `/menu`, `/events`, `/food`, `/explore/events` | all live, all self-canonical, no redirects |
 | `vercel.json` | synchronised to 52 SPA route families, no redirect rules |
+
+## 29. Round 15: the second homepage is gone
+
+The owner's question was whether the relocated customer homepage was still
+needed. The honest answer was "mostly not, but it is not literally identical",
+so here is the check that was done before deleting it.
+
+### What the old customer homepage had that the guest homepage does not
+
+| Block | Where it still lives |
+| --- | --- |
+| Active order status card | Orders (Active tab) and Track Orders |
+| HP balance and rank tiles | Dashboard stat grid and Leaderboard |
+| Featured items rail | Menu, the full catalogue |
+| Kitchen status | Dashboard, and the guest homepage once a campus is picked |
+| Streak | Dashboard streak card, and `/streak` |
+| Newsletter signup | The guest homepage and the footer |
+| Testimonials, storefront, supporters, catering | The guest homepage |
+
+Everything else on it was the same content as the guest homepage, which is what
+the owner saw. With the boxes above covered by dedicated pages, the page was not
+carrying unique work.
+
+### Deleted
+
+- `src/pages/Home.tsx`, the customer homepage itself.
+- The `/home` route and its lazy import. No route, no redirect and no host entry
+  points at it; `vercel.json` is back to 51 SPA route families and a fresh static
+  server answers `/home` with a real 404.
+- `src/components/ActiveOrderCard.tsx` and `src/components/GiftCampaignTeaser.tsx`,
+  which were only ever rendered by that page. Order tracking is on Orders and
+  Track Orders, and the gift campaign card is on Rewards.
+- The `Disallow: /home` line in `robots.txt`, since the path no longer exists.
+
+`/` remains the guest homepage for visitors and the pre-render, a signed-in
+customer is redirected to `/dashboard`, and the signed-in logo goes straight to
+`/dashboard`. There is now exactly one homepage, one landing screen, and no third
+public URL for either.
+
+### The gate was tightened, not loosened
+
+`scripts/test-home-routing.mjs` now fails the build if `/home` reappears as a
+route, if `src/pages/Home.tsx` comes back, if the dashboard stops being the
+signed-in landing, if the logo stops pointing at it, if the root stops rendering
+`RootRoute`, or if stale `/home` entries return to `robots.txt`, `vercel.json`,
+the sitemap or the built HTML.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` | clean |
+| `npm run build` | pass (`/tmp/build-ui53.log`), routing gate included |
+| `npm run smoke` | PASS |
+| `/home` | 404 from a freshly started server |
+| `/` | 200, guest homepage, canonical root |
+| `/menu`, `/events`, `/food` | 200, unchanged |
+| sitemap | no `/home` entry |
