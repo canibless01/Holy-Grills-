@@ -31,3 +31,6 @@ Disallow: /order-locks
 Disallow: /dashboard
 
 Sitemap: https://holygrills.online/sitemap.xml
+
+# A plain summary of the brand and its public pages, for assistants and crawlers:
+# https://holygrills.online/llms.txt

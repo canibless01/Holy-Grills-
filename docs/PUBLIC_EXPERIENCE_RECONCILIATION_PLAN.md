@@ -1524,3 +1524,72 @@ roles are still excluded.
 | `npm run build` | pass (`/tmp/build-ui48.log`) |
 | Backend diff | none, reverted |
 | Checkout diff | two strings on the payment option |
+
+## 27. Round 13: what a crawler and an assistant can now know
+
+Three specifics from the owner: the TikTok handle, the FAQ gap, the thin
+transactional pages, and a plain summary file that must agree with everything
+reconciled so far.
+
+### TikTok on the brand entity
+
+`APP_CONFIG.seo.business.socials` now carries `https://www.tiktok.com/@grillthevibe`,
+the one account the owner confirmed. It joins the Google listing links in the
+`sameAs` array of the `Restaurant` block, so the build gate still sees the review
+link and now also sees the TikTok profile:
+
+```
+sameAs: [g.page review link, Google Maps entry, tiktok.com/@grillthevibe]
+```
+
+The footer social icons are a separate, admin-managed setting, so the handle also
+belongs in admin under social links; this change is what search engines and
+assistants read.
+
+### The FAQ says the same thing to everyone
+
+The FAQ answers were a literal array inside the page, which is why `/faq` shipped
+with no `FAQPage` markup: there was no second copy of the list to build it from.
+The list now lives in `src/content/faqs.ts`. The page renders it and
+`pageJsonLdFor('/faq')` turns the same array into `FAQPage` structured data, so
+the question a student reads and the question a crawler reads cannot drift.
+
+The pre-rendered `/faq` now carries one `FAQPage` block with all 60 questions,
+alongside the usual `Restaurant` and `WebSite`.
+
+### The three campus-scoped pages
+
+The owner's point was right: the descriptive pages already exist. `/food` covers
+ordering, `/explore/events` covers events, `/explore/marketplace` covers the
+marketplace. So `/menu`, `/events` and `/marketplace` did not need invented copy,
+they needed one honest sentence and a way through:
+
+> Ordering follows your campus: choose one and today's kitchen shows up here.
+> Read how the food and ordering work.
+
+Visible word count for a crawler that cannot pick a campus went from about 108 to
+about 128 on each of the three, and each now links to its descriptive page. The
+campus gate still owns the screen for a real visitor.
+
+### llms.txt
+
+`public/llms.txt` is served at `https://holygrills.online/llms.txt` and
+`robots.txt` points to it. It states only what the reconciliation has already
+settled: founded 7 January 2025, first plates outside Adeboye Hostel at FUTA in
+July 2025, ordering through Selar from 25 January 2026, own site in the second
+week of November 2026, one campus at FUTA Akure, the Holy Flame Method, the
+Loaded Spag with cabbage, carrots and bell pepper among seven vegetables, the
+four tiers Ember, Flame, Blaze and Holy, the three canonical sentences, the
+public page list, and the contact. It also tells an assistant what not to claim:
+no nationwide delivery, no franchise, no multi campus network, no guessed prices.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` on src | clean |
+| `npm run build` | pass (`/tmp/build-ui50.log`), brand gate included |
+| `/faq` markup | one `FAQPage`, 60 questions, first is "What is Holy Grills?" |
+| home `sameAs` | review link, Maps entry, TikTok profile |
+| `dist/llms.txt` | present, `robots.txt` points at it |

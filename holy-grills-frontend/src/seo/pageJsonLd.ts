@@ -14,6 +14,7 @@
  * each per page. Adding a page here only adds that page's own blocks.
  */
 import { NEWS_POSTS, findNewsPost } from '@/content/newsPosts';
+import FAQS from '@/content/faqs';
 import APP_CONFIG from '@/config/app.config';
 import FOUNDER from '@/config/founder';
 import { EXPLORE_DESTINATIONS } from '@/config/publicNav';
@@ -69,6 +70,22 @@ export function trailFor(path: string): Crumb[] {
  * single-item breadcrumb is invented for them.
  */
 export function pageJsonLdFor(path: string): JsonLdBlock[] {
+  // The FAQ answers on the page are the FAQ answers in the markup, word for
+  // word, because both read the same list. This is the block an assistant is
+  // most likely to quote, so it must never drift from what a student reads.
+  if (path === '/faq') {
+    return [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: FAQS.map((entry) => ({
+          '@type': 'Question',
+          name: entry.q,
+          acceptedAnswer: { '@type': 'Answer', text: entry.a },
+        })),
+      },
+    ];
+  }
   if (!TRAILS[path] && !path.startsWith('/news/')) return [];
   const trail = trailFor(path);
   const blocks: JsonLdBlock[] = [breadcrumbJsonLd(trail)];

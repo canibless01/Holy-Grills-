@@ -81,6 +81,9 @@ export const APP_CONFIG = {
         "Holy Grills is a student ecosystem built around food, friendship and campus participation at the Federal University of Technology Akure (FUTA), Ondo State, Nigeria. Our signature Loaded Spag brings together spaghetti, beef, plantain and seven vegetables, including cabbage, carrots and bell pepper. Flame-grilled favourites, Holy Points, squads and campus events keep students coming back. Started at FUTA with one grill and two friends, now a team. Food is the entry point. Participation is the point.",
       profileUrl: 'https://g.page/r/CT3sD6yYtneQECA',
       mapUrl: 'https://www.google.com/maps?cid=10409989830528199741',
+      // The brand's own accounts, supplied by the owner. They ride along in
+      // `sameAs` so a crawler ties the profiles to the same business identity.
+      socials: ['https://www.tiktok.com/@grillthevibe'],
       logo: '/icons/icon.svg',
       image: '',
       servesCuisine: ['Grilled Chicken', 'Fast Food', 'Nigerian'],

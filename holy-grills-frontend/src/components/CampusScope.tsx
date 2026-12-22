@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useCampus } from '@/lib/campusContext';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 
@@ -25,6 +25,29 @@ const ACTION_BY_PATH = {
   '/events': 'see campus events',
   '/marketplace': 'open the marketplace',
   '/leaderboard': 'view the leaderboard',
+};
+
+// One honest line under the heading, pointing at the page that actually
+// describes this part of the brand: /food, /explore/events and
+// /explore/marketplace. A crawler that cannot pick a campus still gets real
+// sentences about what the route is, and a guest who dismissed the gate has
+// somewhere to read before choosing.
+const ABOUT_BY_PATH: Record<string, { line: string; to: string; label: string }> = {
+  '/menu': {
+    line: 'Ordering follows your campus: choose one and today\'s kitchen shows up here.',
+    to: '/food',
+    label: 'Read how the food and ordering work',
+  },
+  '/events': {
+    line: 'Events are listed per campus, since each one is hosted with that campus.',
+    to: '/explore/events',
+    label: 'Read how events and gatherings work',
+  },
+  '/marketplace': {
+    line: 'The marketplace is campus scoped as well, so the stalls you see are your own.',
+    to: '/explore/marketplace',
+    label: 'Read what the marketplace is',
+  },
 };
 
 // What the build-time pre-render writes into the HTML for these routes, so the
@@ -92,6 +115,14 @@ export default function CampusScope() {
       >
         Choose your campus
       </button>
+      {ABOUT_BY_PATH[base] && (
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+          {ABOUT_BY_PATH[base].line}{' '}
+          <Link to={ABOUT_BY_PATH[base].to} className="font-bold text-primary underline">
+            {ABOUT_BY_PATH[base].label}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
