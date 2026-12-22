@@ -195,6 +195,14 @@
       "dest": "/app-shell.html"
     },
     {
+      "src": "/home",
+      "dest": "/app-shell.html"
+    },
+    {
+      "src": "/home/(.*)",
+      "dest": "/app-shell.html"
+    },
+    {
       "src": "/hp-education",
       "dest": "/app-shell.html"
     },

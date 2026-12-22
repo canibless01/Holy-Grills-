@@ -30,7 +30,6 @@ import ModalPortal from '@/components/ModalPortal';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
 import { msg } from '@/lib/messages';
 import { useCurrentRank } from '@/hooks/useCurrentRank';
-import PublicHome from '@/pages/PublicHome';
 
 const HOLY_POINTS_FEATURES = [
   { icon: Flame, title: 'Earn on orders', body: 'Every plate counts.', to: '/menu' },
@@ -344,21 +343,14 @@ function CustomerHome() {
 }
 
 /**
- * Home — the route entry point.
+ * Home — the original customer homepage, now behind the session at `/home`.
  *
- * The homepage is the one route both experiences share, so it renders the public
- * flow for visitors and the customer flow for signed-in users. Nothing else is
- * forked: every other route keeps a single implementation.
+ * It used to be the root, forked on authentication: visitors got the public
+ * homepage and customers got this. The fork is gone. `/` is the public homepage
+ * for everyone who is not signed in, and this component is the customer view,
+ * reachable only with a session. It is not in any navigation, because the
+ * dashboard is the landing screen, but nothing in it was removed.
  */
 export default function Home() {
-  const { isAuthenticated } = useHolyGrill();
-  if (!isAuthenticated) {
-    return (
-      <>
-        <SEO />
-        <PublicHome />
-      </>
-    );
-  }
   return <CustomerHome />;
 }

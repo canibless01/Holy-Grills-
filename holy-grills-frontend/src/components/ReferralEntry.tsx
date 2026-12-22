@@ -2,7 +2,7 @@ import { startTransition, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { isAuthenticated } from '@/lib/apiClient';
 import { isHydratingPrerender } from '@/lib/hydrationMode';
-import Home from '@/pages/Home';
+import PublicHome from '@/pages/PublicHome';
 
 /** Old shared links remain usable; new links go directly to /register. */
 export default function ReferralEntry() {
@@ -19,5 +19,7 @@ export default function ReferralEntry() {
     if (target) startTransition(() => navigate(target, { replace: true }));
   }, [target, navigate]);
   if (target && !isHydratingPrerender()) return null;
-  return <Home />;
+  // An unknown or spent code falls back to the public homepage, never to the
+  // signed-in customer view.
+  return <PublicHome />;
 }

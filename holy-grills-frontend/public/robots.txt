@@ -29,6 +29,7 @@ Disallow: /streak
 Disallow: /hall-of-fame
 Disallow: /order-locks
 Disallow: /dashboard
+Disallow: /home
 
 Sitemap: https://holygrills.online/sitemap.xml
 
