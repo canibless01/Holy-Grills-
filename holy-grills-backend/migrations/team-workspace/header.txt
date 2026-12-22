@@ -1,0 +1,28 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- HOLY GRILLS · TEAM WORKSPACE — COMPLETE SCHEMA, ONE FILE
+-- ════════════════════════════════════════════════════════════════════════════
+--
+-- Paste this WHOLE file into the Supabase SQL editor and run it once. It is
+-- every part of the team workspace, in order, with nothing left out.
+--
+-- Paste all of it, not a selection: the parts build on each other, and the
+-- editor's "run selection" would only run the part you highlighted.
+--
+-- Safe to run twice, and safe to run on a database that already has an older
+-- version: every function is CREATE OR REPLACE, every trigger is dropped and
+-- recreated, every column is ADD COLUMN IF NOT EXISTS. It never drops a table
+-- and never deletes a row.
+--
+-- Verified on PostgreSQL 16, run twice from empty, with no errors on either run.
+--
+-- What it creates, in five parts:
+--   1. the workspace itself      — people, roles, weeks, entries, settings
+--   2. a settings row per campus — so a fresh campus is not read-only
+--   3. reminders and nudges      — the "who has not logged" half
+--   4. daily ticks               — a tap a day, late reasons, the day scoreboard
+--   5. the daily alarm           — one a day, at a time each member picks
+--
+-- Everything is granted to service_role only; nothing is exposed to anon or
+-- authenticated, so the API is the only door.
+-- ════════════════════════════════════════════════════════════════════════════
+

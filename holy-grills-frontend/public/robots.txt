@@ -1,0 +1,36 @@
+User-agent: *
+Allow: /
+
+# Public company, ecosystem and ordering pages are indexable on purpose:
+#   /  /menu  /food  /holy-points  /events  /about  /our-story  /our-founder
+#   /our-ecosystem  /businesses  /explore  /explore/marketplace  /faq  /news
+# The sitemap below is generated from the routes the build actually pre-renders.
+
+# Private / account-only areas — never indexed.
+Disallow: /admin
+Disallow: /kitchen
+Disallow: /rider
+Disallow: /event-manager
+Disallow: /community-manager
+Disallow: /vendor
+Disallow: /team
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-confirmation
+Disallow: /wallet
+Disallow: /profile
+Disallow: /addresses
+Disallow: /notifications
+Disallow: /notification-preferences
+Disallow: /referrals
+Disallow: /squads
+Disallow: /streak
+Disallow: /hall-of-fame
+Disallow: /order-locks
+Disallow: /dashboard
+
+Sitemap: https://holygrills.online/sitemap.xml
+
+# A plain summary of the brand and its public pages, for assistants and crawlers:
+# https://holygrills.online/llms.txt
