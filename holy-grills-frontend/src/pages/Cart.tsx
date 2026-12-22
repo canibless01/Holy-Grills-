@@ -168,14 +168,17 @@ export default function Cart() {
               </div>
             )}
 
-            {/* HP preview: one quiet line, not a second CTA. */}
+            {/* HP Preview */}
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary"
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-gradient-cta text-white shadow-glow"
             >
-              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              You&rsquo;ll earn {cart.hp_earn_preview} HP on this order
+              <Flame className="w-5 h-5 text-white shrink-0 animate-flame-flicker" />
+              <div className="flex-1">
+                <span className="font-bold text-sm">You'll earn {cart.hp_earn_preview} HP</span>
+                <span className="text-xs text-white/80"> on this order</span>
+              </div>
             </motion.div>
 
             {/* Items */}

@@ -4,6 +4,32 @@ Status: **plan only, nothing implemented.** This is the change set Option B need
 before any of it is written, so it can be reviewed and sequenced rather than
 discovered halfway through.
 
+## In plain terms
+
+Signup asks eleven things before the account exists. Four of them (school or
+faculty, department, level, birthday) are not needed to create an account and
+not needed to cook a plate; they are needed later, for cohorts, the leaderboard
+and the birthday gift.
+
+The proposal is to ask for the six that matter at signup (name, email, phone,
+campus, password, referral code) and collect the other four on a "finish your
+profile" screen once the person is inside. Nothing is thrown away and nothing is
+guessed: a flag on the profile records whether the four have been answered, so
+the app knows the difference between "not asked yet" and "left blank".
+
+What changes: the register form, a new four-field screen, a dashboard card that
+nudges until it is done, a column in the admin user list, and the export and
+birthday job learning to handle a blank. If the owner wants the data before the
+first order, checkout can refuse with a typed error that opens the same screen.
+
+How complex: this is a medium change, not a small one. The form and the new
+screen are a day's work. The migration is small (make three or four columns
+nullable, add the flag, backfill existing rows). The real work, and the risk, is
+in everything that quietly assumes the columns are filled: admin lists,
+analytics denominators, CSV export, the birthday job, leaderboard cohort views.
+Budget a week including a pass through each of those, and keep it behind a flag
+until a week of real signups shows no null-related errors.
+
 ## What is there today
 
 `/register` asks for eleven things before an account exists:

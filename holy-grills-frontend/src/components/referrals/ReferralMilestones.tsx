@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Flame, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 // The 6 live production referral-milestone tiers (confirmed in Supabase via
 // milestones rows, trigger_type='referral_count'). No student-facing endpoint
@@ -66,10 +66,7 @@ export default function ReferralMilestones({ referredCount = 0 }) {
                 <span className={`mt-1.5 text-[10px] font-bold tabular-nums ${reached ? 'text-foreground' : isNext ? 'text-primary' : 'text-muted-foreground'}`}>
                   {milestone.count}
                 </span>
-                <span className="flex items-center gap-0.5 text-[9px] text-muted-foreground tabular-nums">
-                  <Flame className="h-2.5 w-2.5 text-primary/70" aria-hidden="true" />
-                  {milestone.hp}
-                </span>
+                <span className="text-[9px] text-muted-foreground tabular-nums">{milestone.hp} HP</span>
               </li>
             );
           })}

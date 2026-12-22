@@ -31,10 +31,10 @@ import { useScrollNav } from '@/hooks/useScrollNav';
  * profile menu rather than competing for header space.
  */
 const NAV_LINKS = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/menu', label: 'Menu' },
-  { to: '/rewards', label: 'Rewards' },
-  { to: '/orders', label: 'Orders' },
+  { to: '/dashboard', label: 'Dashboard', tour: 'dashboard' },
+  { to: '/menu', label: 'Menu', tour: 'menu' },
+  { to: '/rewards', label: 'Rewards', tour: 'rewards' },
+  { to: '/orders', label: 'Orders', tour: 'orders' },
 ];
 
 export default function TopNav() {
@@ -109,6 +109,7 @@ export default function TopNav() {
               <Link
                 key={link.to}
                 to={link.to}
+                data-tour={link.tour}
                 className={`relative whitespace-nowrap px-2.5 lg:px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors ${
                   active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 }`}

@@ -1225,3 +1225,64 @@ The signed-in screens could not be captured against the static preview, which ha
 no backend and no session; the component preview above used a temporary route
 that was removed before this commit. Anything that needs live data (reward rows,
 order counts, leaderboard entries) still needs a pass on a connected build.
+
+---
+
+## 22. Corrections after review
+
+### The tour is a coach mark, not a card
+
+It used to be a sheet in the middle of the screen describing a place it was not
+pointing at. Now the screen dims and the control being described stays lit, with
+the bubble beside it: the Menu tab, the Dashboard tab, the Rewards tab, the
+Orders tab. The lit control is found by `data-tour` on the tab bar entry and on
+the matching top-nav link, so the light lands on the thing the person will
+actually tap, and moves on each Next. If a control is not on screen (a wide
+screen where the tab bar does not exist and the link is not rendered), the bubble
+falls back to the middle rather than pointing at nothing. Position is re-measured
+on scroll, resize and a slow poll, so it survives the tab bar sliding in.
+
+`GuideTour` also stopped using a flame icon for its Rewards step; it uses the
+gift glyph.
+
+### Flame glyphs out of the HP surfaces
+
+The HP balance chip and the referral milestone rail were both using the outline
+flame glyph the owner has banned. The chip is now words only, "325 active + 365
+pending", which is also the cleanest way to say it. The milestone rail prints
+"150 HP" under each node. The cart's HP box is reverted to the original block,
+unchanged from before this round.
+
+### Cart reverted
+
+The shrunken HP pill is gone; the original gradient block is back exactly as it
+was. The Subtotal/Total merge stays, since that was a separate instruction.
+
+### Dashboard, landing page, tab name
+
+- The Recent Orders block is gone from the dashboard. The order-lock prompt
+  still reads the same order fetch, so nothing else changed there.
+- Signing in lands on `/dashboard`, for both the login form and the register
+  form, instead of the signed-out home that is no longer in the tab bar.
+- The third Rewards tab is called **Leaderboard**, not Compete. `/rewards?tab=leaderboard`
+  is the canonical link; `?tab=compete` still resolves, so older links keep working.
+
+### The Android banner and the campus ask on the logged-out home
+
+- `AndroidDownloadCard`, the soft banner that already sat on the signed-in home,
+  now sits under the hero on the public home too. Android links to the APK, iOS
+  opens the Add to Home Screen instructions, desktop renders nothing.
+- The campus picker already opened as a pop-up on the public landing. Underneath
+  it there is now a quiet strip for guests with no campus ("Choose your campus ·
+  One tap, and today's kitchen shows up here"), so the choice survives dismissing
+  the pop-up, and today's kitchen status appears as soon as a campus is picked.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `npm run build` | pass (`/tmp/build-ui40.log`) |
+| Spotlight at 390 and 1440 | screen dimmed, target lit, bubble placed beside it |
+| Public home, Android UA | the download banner renders under the hero |
+| Public home, no campus | the campus strip renders under the banner |

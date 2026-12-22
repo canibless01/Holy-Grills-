@@ -1,5 +1,3 @@
-import { Flame } from 'lucide-react';
-
 /**
  * HpBalanceChip — the one way a Holy Points balance is shown.
  *
@@ -35,7 +33,6 @@ export default function HpBalanceChip({
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums ${skin} ${className}`}
     >
-      <Flame className={`h-3 w-3 shrink-0 ${tone === 'dark' ? 'text-accent' : 'text-primary'}`} aria-hidden="true" />
       <span className="whitespace-nowrap">
         {activeValue} active
         {pendingValue > 0 && (

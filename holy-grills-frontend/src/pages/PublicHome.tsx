@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, ShoppingBag, Users } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Gift, Loader2, Mail, MapPin, ShoppingBag, Users } from 'lucide-react';
 import { PublicHero } from '@/components/public/PublicHero';
 import { CTAStrip, Thumb } from '@/components/public/PublicUI';
 import HeroCarousel from '@/components/HeroCarousel';
@@ -11,6 +11,7 @@ import StorefrontSlider from '@/components/storefront/StorefrontSlider';
 import TestimonialSlider from '@/components/TestimonialSlider';
 import EarlySupportersSlider from '@/components/storefront/EarlySupportersSlider';
 import CateringCard from '@/components/CateringCard';
+import AndroidDownloadCard from '@/components/android/AndroidDownloadCard';
 import { useCampus } from '@/lib/campusContext';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { useStorefrontContent } from '@/hooks/useStorefrontContent';
@@ -224,7 +225,35 @@ export default function PublicHome() {
     >
       <PublicHero />
 
+      {/* Android / iOS install strip: the same soft banner the signed-in home
+          carries. On Android it links to the APK, on iOS it opens the Add to
+          Home Screen instructions, and it renders nothing on desktop. */}
+      <AndroidDownloadCard />
+
       {campusId && <KitchenStatusBox />}
+
+      {/* Guests without a campus get the picker as a pop-up on landing and this
+          quiet strip underneath it, so the choice is still one tap away after
+          the pop-up has been dismissed. Campus-specific content (today's kitchen
+          status) appears as soon as one is picked. */}
+      {!campusId && (
+        <section aria-label="Choose your campus" className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-card">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-foreground">Choose your campus</p>
+            <p className="text-xs text-muted-foreground">One tap, and today&rsquo;s kitchen shows up here.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openGate('continue', 'prompt')}
+            className="shrink-0 rounded-full bg-gradient-cta px-3.5 py-2 text-xs font-bold text-white shadow-glow"
+          >
+            Pick campus
+          </button>
+        </section>
+      )}
 
       {/* Menu rail: three static categories with their own photos, rotating on a phone. */}
       <section aria-labelledby="menu-heading">

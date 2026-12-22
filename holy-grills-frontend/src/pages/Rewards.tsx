@@ -77,7 +77,7 @@ export default function Rewards() {
   // Three tabs, one job each: earn them, spend them, compete for them.
   const [tab, setTab] = useState(() => {
     const requested = searchParams.get('tab');
-    if (requested === 'compete' || requested === 'leaderboard') return 'compete';
+    if (requested === 'leaderboard' || requested === 'compete') return 'leaderboard';
     if (requested === 'spend' || requested === 'redeem' || requested === 'history' || requested === 'redeemed') return 'spend';
     return 'earn';
   });
@@ -216,7 +216,7 @@ export default function Rewards() {
   const tabs = [
     { id: 'earn', label: 'Earn', icon: Target },
     { id: 'spend', label: 'Spend', icon: Gift },
-    { id: 'compete', label: 'Compete', icon: Crown },
+    { id: 'leaderboard', label: 'Leaderboard', icon: Crown },
   ];
 
   return (
@@ -628,7 +628,7 @@ export default function Rewards() {
       )}
 
       {/* Compete tab: the leaderboard lives here now, podium and filters intact. */}
-      {tab === 'compete' && (
+      {tab === 'leaderboard' && (
         <div className="space-y-4">
           <Leaderboard embedded />
           {hallReleased && <Link to="/hall-of-fame" className="block rounded-2xl bg-accent/10 border border-accent/20 p-4 active:scale-[0.99] transition-transform shadow-card">

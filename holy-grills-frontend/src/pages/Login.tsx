@@ -10,8 +10,8 @@ import AuthField from '@/components/auth/AuthField';
 import { haptic } from '@/lib/haptic';
 
 // Role-based login — after POST /api/auth/login the user's role routes them:
-// admin/super_admin → /admin, kitchen → /kitchen, rider → /rider, student → /.
-const ROLE_HOME = { admin: '/admin', super_admin: '/admin', community_manager: '/admin', event_organizer: '/event-manager', kitchen: '/kitchen', rider: '/rider', student: '/' };
+// admin/super_admin → /admin, kitchen → /kitchen, rider → /rider, student → /dashboard.
+const ROLE_HOME = { admin: '/admin', super_admin: '/admin', community_manager: '/admin', event_organizer: '/event-manager', kitchen: '/kitchen', rider: '/rider', student: '/dashboard' };
 
 const loginDestination = (role, from, teamMember = false) => {
   const isStaff = ['admin', 'super_admin', 'kitchen', 'rider'].includes(role);

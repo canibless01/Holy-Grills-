@@ -14,7 +14,7 @@ import AuthField from '@/components/auth/AuthField';
 import { haptic } from '@/lib/haptic';
 
 const ROLE_HOME = { admin: '/admin', super_admin: '/admin', kitchen: '/kitchen', rider: '/rider', student: '/' };
-const STUDENT_HOME = '/';
+const STUDENT_HOME = '/dashboard';
 
 export default function Register() {
   const [searchParams] = useSearchParams();
