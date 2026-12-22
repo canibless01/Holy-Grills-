@@ -7,6 +7,7 @@ import { liveApi } from '@/lib/liveApi';
 import { referralHp } from '@/lib/appConfig';
 import { toast } from '@/components/ui/use-toast';
 import ReferralCodeCard from '@/components/referrals/ReferralCodeCard';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import ReferralStats from '@/components/referrals/ReferralStats';
 import ReferralMilestones from '@/components/referrals/ReferralMilestones';
 import ReferredFriends from '@/components/referrals/ReferredFriends';
@@ -81,16 +82,20 @@ export default function Referrals() {
 
   return (
     <div className="space-y-5 animate-fade-in max-w-xl mx-auto">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate('/dashboard')}
-          className="p-2 -ml-2 rounded-full hover:bg-secondary active:scale-95 transition"
-          aria-label="Back to dashboard"
-        >
-          <ArrowLeft className="w-5 h-5 text-foreground" />
-        </button>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground">Referrals 🔥</h1>
-      </div>
+      <ScreenHeader
+        eyebrow="Bring your people"
+        title="Referrals"
+        subtitle="One friend, one plate, both earn."
+        back={
+          <button
+            onClick={() => navigate('/dashboard')}
+            className="-ml-1 mb-1 flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-secondary active:scale-95 transition"
+            aria-label="Back to dashboard"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        }
+      />
 
       <ReferralCodeCard
         code={code}

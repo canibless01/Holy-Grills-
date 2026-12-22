@@ -1286,3 +1286,84 @@ was. The Subtotal/Total merge stays, since that was a separate instruction.
 | Spotlight at 390 and 1440 | screen dimmed, target lit, bubble placed beside it |
 | Public home, Android UA | the download banner renders under the hero |
 | Public home, no campus | the campus strip renders under the banner |
+
+## 23. Round 12: the signed-in screens, page by page
+
+The owner's note was that the signed-in half of the app still opened every
+screen the same flat way: a heading on the page background, then a stack of
+white cards, some of which were the page's only action. This round keeps the
+data and the routes and changes the shape of the screens.
+
+### One page header everywhere
+
+`src/components/app/ScreenHeader.tsx` is now the top of every signed-in page:
+brand wash, eyebrow, large title, one line of context, optional action or back
+control. It is wired into Wallet, HP education, Orders, Profile, Referrals,
+Rewards and Streak, so the pages that follow no longer start from flat text.
+
+### The HP panel
+
+`HpDisplay` prints **active** and **pending** as two large figures on the brown
+tier gradient itself. Active is white, pending is the accent gold, both at
+`text-5xl` with their labels beneath. The small chip is gone from the panel, and
+the figures are capped at `max-w-xs` so a wide desktop does not string them
+across the full width.
+
+`/hp-education` is rewritten around the same panel: the send-HP action is a
+gradient panel with the amount, the friend and one button, the earn rules are a
+grid of small tinted tiles rather than a white list, and the tiers carry a
+"You are here" badge. The ledger keeps its friendly labels, the FAQ is a short
+accordion, and `SectionRail` gives every block the same small heading.
+
+### Wallet
+
+The HP box is off the Wallet grid. In its slot sits the **automatic funding**
+panel as a dark gradient action: what it does, the threshold, and one switch to
+turn it on. The white section that used to explain it is now a conditional
+expandable panel that appears when the setting is on, so the page leads with the
+action instead of a description of the action. `?auto_funding=1` still opens it.
+
+### The referral milestone path
+
+The gradient fill was not tracking progress. The rail has six dots on uneven
+counts (5, 10, 20, 30, 50, 75), and the old formula split the bar into equal
+gaps, so the fill never lined up with a dot. It now interpolates between the
+centre of the last dot reached and the centre of the next one, and before the
+first dot it runs from the left edge of the rail. At zero referrals the bar is
+empty; at twelve it stops a fifth of the way past the ten dot; at sixty five it
+stops past fifty, short of seventy five.
+
+### Ambassador card
+
+The card stops at this month. The header is a dark gradient that leads with the
+current month's three numbers (signups, orders, shares) and a completion rate,
+under it the copy-link row and a compact lifetime strip, then the milestones,
+the discount lines and a link to `/referrals`. The monthly perks table is
+removed, so the section ends on the ambassador's own metric.
+
+### The tour on a phone
+
+The coach mark worked on desktop and fell back to a centred card on a phone.
+Both navigations are in the DOM at once, phone tab bar and desktop row, and the
+tour took the first match by document order, which on a phone was the hidden
+desktop copy, so it measured nothing and gave up. `findTarget` now checks every
+candidate and takes the first one with a real box inside the viewport. The tab
+bar also hides itself when a page is scrolled down, so once per step the tour
+returns the page to the top instead of pointing at a strip that is off-screen.
+
+### Signed-in and logged-out pages
+
+Every page except Home is reachable signed in, so no page was allowed to keep a
+signed-out-only treatment that would contradict the app. Where the two
+conflicted, the logged-out version won: the public header, the public padding
+and the public card shapes now apply to a signed-in reader on those routes too.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` on every touched file | clean |
+| `npm run build` | pass (`/tmp/build-ui41.log`) |
+| HP panel and milestone rail at 360 and 1440 | figures legible, rail fill on the dot centres |
+| Zero, twelve and sixty five referrals | empty, past ten, past fifty |

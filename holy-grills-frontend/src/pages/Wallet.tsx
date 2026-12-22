@@ -7,7 +7,7 @@ import { toast } from '@/components/ui/use-toast';
 import WalletSkeleton from '@/components/skeletons/WalletSkeleton';
 import HpTransferModal from '@/components/HpTransferModal';
 import WalletBalanceCard from '@/components/wallet/WalletBalanceCard';
-import WalletHpCard from '@/components/wallet/WalletHpCard';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import WalletVirtualAccount from '@/components/wallet/WalletVirtualAccount';
 import WalletTransactionList from '@/components/wallet/WalletTransactionList';
 import WalletFundModal from '@/components/wallet/WalletFundModal';
@@ -15,7 +15,7 @@ import MascotStandee from '@/components/mascot/MascotStandee';
 import { msg } from '@/lib/messages';
 import { useFeatureFlags, showHpTransferUI, isFeatureEnabled } from '@/lib/featureConfig';
 import { hpTransferMinOrders } from '@/lib/appConfig';
-import { ChevronDown, Repeat2 } from 'lucide-react';
+import { ChevronRight, Repeat2, Sparkles } from 'lucide-react';
 
 const WalletTransferModal = lazy(() => import('@/components/wallet/WalletTransferModal'));
 const HpGiftReceipt = lazy(() => import('@/components/wallet/HpGiftReceipt'));
@@ -117,11 +117,7 @@ export default function Wallet() {
 
   return (
     <div className="space-y-5 animate-fade-in max-w-2xl mx-auto">
-      <div>
-        <span className="hg-eyebrow">Your pocket</span>
-        <h1 className="font-heading font-extrabold text-2xl text-foreground">Wallet</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Fund once. Pay faster.</p>
-      </div>
+      <ScreenHeader eyebrow="Your pocket" title="Wallet" subtitle="Fund once. Pay faster." />
 
       {fundingStatus && (
         <div role="status" className="rounded-2xl border border-border bg-card p-4 space-y-2">
@@ -142,10 +138,39 @@ export default function Wallet() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {searchParams.get('gift_to') && <BirthdayGiftPanel code={searchParams.get('gift_to')} cashEnabled={isFeatureEnabled('wallet_transfer')} hpEnabled={hpTransferEnabled} onCash={person => { setGiftRecipient(person); setReceiptId(null); setShowMoneyTransfer(true); }} onHp={person => { setGiftRecipient(person); setShowTransfer(true); }} />}
         <WalletBalanceCard balance={balance} onFund={() => setShowFund(true)} onSend={isFeatureEnabled('wallet_transfer') ? () => { setGiftRecipient(null); setReceiptId(null); setShowMoneyTransfer(true); } : null} />
-        <WalletHpCard hpBalance={hpBalance} onSend={() => { setGiftRecipient(null); setShowTransfer(true); }} transferEnabled={hpTransferEnabled} transferVisible={transferReleased} minimumOrders={transferMinimum} deliveredCount={deliveredCount} />
+
+        {/* The HP box used to sit here. Automatic funding takes the slot: it is
+            the one thing on this page that changes how you pay every week. */}
+        <button
+          type="button"
+          onClick={() => setShowAutoFunding(value => !value)}
+          aria-expanded={showAutoFunding}
+          aria-controls="automatic-funding-panel"
+          className="group relative overflow-hidden rounded-3xl bg-gradient-dark p-5 text-left text-white shadow-card transition-transform active:scale-[0.99]"
+        >
+          <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-primary/40 blur-2xl" aria-hidden="true" />
+          <div className="relative flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/12">
+              <Repeat2 className="h-5 w-5 text-accent" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-accent">
+                <Sparkles className="h-3 w-3" aria-hidden="true" /> Set and forget
+              </div>
+              <div className="mt-1 font-heading text-lg font-extrabold leading-tight">Automatic funding</div>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">
+                Top up from your card when the wallet runs low, so checkout never stops you.
+              </p>
+              <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-foreground">
+                {showAutoFunding ? 'Hide setup' : 'Set it up'}
+                <ChevronRight className={`h-3 w-3 transition-transform ${showAutoFunding ? 'rotate-90' : ''}`} aria-hidden="true" />
+              </span>
+            </div>
+          </div>
+        </button>
       </div>
 
       <WalletVirtualAccount account={virtualAccount} />
@@ -156,19 +181,26 @@ export default function Wallet() {
         params.set('delivery_pass', 'manage'); setSearchParams(params, { replace: true });
       }} /></Suspense>
 
-      <section id="automatic-funding" className="overflow-hidden rounded-3xl border border-border bg-card p-4 sm:p-5 space-y-5">
-        <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Repeat2 className="h-5 w-5" aria-hidden="true" /></div><div className="min-w-0"><h2 className="font-heading font-bold">Automatic funding</h2><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">Small top-ups. Ready whenever you are.</p></div></div>
-          <button type="button" aria-label={showAutoFunding ? 'Hide details' : 'Set up or manage'} className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-background px-3 text-xs font-bold text-primary" aria-expanded={showAutoFunding} aria-controls="automatic-funding-panel" onClick={() => setShowAutoFunding(value => !value)}><span className="hidden sm:inline">{showAutoFunding ? 'Hide' : 'Set up'}</span><ChevronDown className={`h-4 w-4 transition-transform ${showAutoFunding ? 'rotate-180' : ''}`} aria-hidden="true" /></button></div>
-        {showAutoFunding && <div id="automatic-funding-panel"><Suspense fallback={<p role="status" className="text-sm">Loading automatic funding…</p>}><AutoFundingPanel reference={searchParams.has('auto_funding') ? (searchParams.get('reference') || searchParams.get('trxref')) : null} planId={searchParams.get('auto_funding')} onPaid={async () => {
-          await Promise.all([refreshWallet(), refreshHp()]);
-          setHistoryRetry(value => value + 1);
-          // The provider reference is verified and committed. Keep the expanded
-          // plan, but do not reprocess a one-time callback on later renders.
-          const params = new URLSearchParams(searchParams);
-          for (const key of ['reference', 'trxref', 'status']) params.delete(key);
-          setSearchParams(params, { replace: true });
-        }} /></Suspense></div>}
-      </section>
+      {showAutoFunding && (
+        <section id="automatic-funding" className="overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-b from-primary/[0.06] to-transparent p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-heading font-bold text-sm text-foreground">Your automatic funding</h2>
+              <p className="text-xs text-muted-foreground">Change the amount, the card or the trigger.</p>
+            </div>
+            <button type="button" onClick={() => setShowAutoFunding(false)} className="text-xs font-bold text-muted-foreground">Close</button>
+          </div>
+          <div id="automatic-funding-panel">
+            <Suspense fallback={<p role="status" className="text-sm">Loading automatic funding…</p>}><AutoFundingPanel reference={searchParams.has('auto_funding') ? (searchParams.get('reference') || searchParams.get('trxref')) : null} planId={searchParams.get('auto_funding')} onPaid={async () => {
+              await Promise.all([refreshWallet(), refreshHp()]);
+              setHistoryRetry(value => value + 1);
+              const params = new URLSearchParams(searchParams);
+              for (const key of ['reference', 'trxref', 'status']) params.delete(key);
+              setSearchParams(params, { replace: true });
+            }} /></Suspense>
+          </div>
+        </section>
+      )}
 
       {historyError && <p role="alert" className="text-sm text-destructive">
         {msg('FE_WALLET_HISTORY_UNAVAILABLE', 'Some transaction history could not be loaded.')}{' '}

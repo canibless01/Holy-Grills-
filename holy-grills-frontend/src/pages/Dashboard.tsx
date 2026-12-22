@@ -154,8 +154,9 @@ export default function Dashboard() {
       </div>
 
       {/* HP tier progress — progression to the next level */}
-      <div className="rounded-2xl bg-card border border-border p-4 shadow-card">
-        <div className="flex items-center justify-between mb-2">
+      <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.10] via-card to-card p-4 shadow-card">
+        <div className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-accent/20 blur-2xl" aria-hidden="true" />
+        <div className="relative flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4 text-primary" />
@@ -279,7 +280,7 @@ export default function Dashboard() {
       </div>
 
       {/* Referral Wins */}
-      <Link to="/referrals" className="block rounded-2xl bg-card border border-border p-4 hover:shadow-md transition-all">
+      <Link to="/referrals" className="group relative block overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-accent/[0.14] via-card to-card p-4 transition-all hover:shadow-md active:scale-[0.99]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center">
             <Users className="w-5 h-5 text-primary" />

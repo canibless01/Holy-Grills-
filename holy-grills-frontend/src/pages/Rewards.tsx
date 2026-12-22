@@ -30,6 +30,7 @@ import { useCampus } from '@/lib/campusContext';
 import { useResumeEffect } from '@/hooks/useResumeEffect';
 import Leaderboard from '@/pages/Leaderboard';
 import HpBalanceChip from '@/components/HpBalanceChip';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 const CATEGORY_LABELS = { food: 'Food', discount: 'Wallet', experience: 'Experience' };
 
@@ -222,12 +223,7 @@ export default function Rewards() {
   return (
     <div className="space-y-5 animate-fade-in">
       {loadError && <div role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm flex items-center justify-between gap-3"><span>Rewards or tier details could not be loaded.</span><button className="font-bold text-primary" onClick={() => setReload(value => value + 1)}>Retry</button></div>}
-      {/* Page header */}
-      <div>
-        <span className="hg-eyebrow">Holy Points</span>
-        <h1 className="font-heading font-bold text-xl text-foreground mt-0.5 flex items-center gap-1.5">Rewards 🔥</h1>
-        <p className="text-sm text-muted-foreground mt-1">Free sides, spins and drops.</p>
-      </div>
+      <ScreenHeader eyebrow="Holy Points" title="Rewards" subtitle="Free sides, spins and drops." />
 
       {/* HP balance bar */}
       <Link to="/hp-education" className="flex items-center gap-3 rounded-2xl bg-foreground p-4 text-white active:scale-[0.99] transition-transform">

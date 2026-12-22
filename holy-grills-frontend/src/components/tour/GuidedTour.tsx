@@ -57,9 +57,24 @@ const STEPS = [
 
 type Box = { top: number; left: number; width: number; height: number };
 
-const findTarget = (id: string): HTMLElement | null =>
-  (document.querySelector(`[data-tour="${id}"]`) as HTMLElement | null) ||
-  (document.querySelector(`a[href="/${id}"]`) as HTMLElement | null);
+/**
+ * The first copy of the control that is actually on screen.
+ *
+ * Both navigations are in the DOM at once (the phone tab bar and the desktop
+ * row), and the one that does not apply is display:none. Picking the first
+ * match by DOM order lit nothing on a phone, which is why the tour fell back to
+ * a centred card there. Every match is checked for a real box instead.
+ */
+const findTarget = (id: string): HTMLElement | null => {
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-tour="${id}"], a[href="/${id}"]`),
+  );
+  for (const element of candidates) {
+    const rect = element.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight) return element;
+  }
+  return candidates[0] || null;
+};
 
 export default function GuidedTour() {
   const navigate = useNavigate();
@@ -95,6 +110,7 @@ export default function GuidedTour() {
       setBox(null);
       return;
     }
+    let nudged = false;
     const measure = () => {
       const element = findTarget(STEPS[step].id);
       if (!element) {
@@ -104,6 +120,14 @@ export default function GuidedTour() {
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) {
         setBox(null);
+        return;
+      }
+      // The tab bar hides itself while a page is scrolled down. Once per step,
+      // bring it back rather than pointing at a strip that is off-screen.
+      const offScreen = rect.bottom <= 0 || rect.top >= window.innerHeight;
+      if (offScreen && !nudged) {
+        nudged = true;
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       setBox({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });

@@ -12,6 +12,7 @@ import TierIcon from '@/components/TierIcon';
 import ProfileSecurityPanel from '@/components/profile/ProfileSecurityPanel';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import InstallChip from '@/components/InstallChip';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import { msg } from '@/lib/messages';
 
 export default function Profile() {
@@ -137,11 +138,10 @@ export default function Profile() {
         <InstallChip />
       </div>
       {referenceError && <div className="rounded-xl border border-border p-3 space-y-2"><p>{msg('FE_PLATFORM_LOAD_FAILED', "We couldn't load this page. Please try again.")}</p><button onClick={loadReferences} className="text-primary font-bold">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}
-      <h1 className="font-heading font-extrabold text-2xl text-foreground">Profile</h1>
+      <ScreenHeader eyebrow="Your account" title="Profile" subtitle="Details, security and settings." />
 
       {/* Profile Card */}
       <fieldset disabled={saving} className="min-w-0 border-0 rounded-2xl bg-gradient-dark p-5 text-white relative overflow-hidden">
-        <div className="absolute -right-6 -top-6 text-6xl opacity-10 select-none">🔥</div>
         <div className="relative flex items-center gap-3">
           <TierAvatar user={user} hpEarned120Day={hpBalance?.hp_earned_120day} size="lg" />
           <div className="flex-1 min-w-0">

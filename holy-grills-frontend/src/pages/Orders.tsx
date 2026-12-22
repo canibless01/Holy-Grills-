@@ -7,6 +7,7 @@ import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { formatNaira, timeAgo, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/hgUtils';
 import { fadeUp, staggerContainer } from '@/lib/animationPresets';
 import MascotStandee from '@/components/mascot/MascotStandee';
+import ScreenHeader from '@/components/app/ScreenHeader';
 
 function OrderCard({ order, onClick, active = false }) {
   return (
@@ -96,20 +97,20 @@ export default function Orders() {
 
   return (
     <div className="space-y-4 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="hg-eyebrow">Your history</span>
-          <h1 className="font-heading font-bold text-xl text-foreground mt-0.5">My Orders</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Every plate, remembered.</p>
-        </div>
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          onClick={() => navigate('/track-orders')}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-cta text-white text-xs font-bold shadow-glow"
-        >
-          <Package className="w-3.5 h-3.5" /> Track Orders
-        </motion.button>
-      </div>
+      <ScreenHeader
+        eyebrow="Your history"
+        title="My Orders"
+        subtitle="Every plate, remembered."
+        action={
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate('/track-orders')}
+            className="flex items-center gap-1.5 rounded-full bg-gradient-cta px-3.5 py-2.5 text-xs font-bold text-white shadow-glow"
+          >
+            <Package className="h-3.5 w-3.5" /> Track
+          </motion.button>
+        }
+      />
 
       {/* Two views, not five date buckets. Active is the one a student opens
           this page for, so it gets the first slot and a live count. */}

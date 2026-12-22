@@ -5,6 +5,7 @@ import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { getTierProgressGradient } from '@/lib/hgUtils';
 import StreakSkeleton from '@/components/skeletons/StreakSkeleton';
+import ScreenHeader from '@/components/app/ScreenHeader';
 import StreakHero from '@/components/streak/StreakHero';
 import StreakWeekCalendar from '@/components/streak/StreakWeekCalendar';
 import OrderStreakCard from '@/components/streak/OrderStreakCard';
@@ -74,7 +75,7 @@ export default function Streak() {
   if (!streak) return <StreakSkeleton />;
   const tierGradient = getTierProgressGradient(hpBalance?.hp_earned_120day ?? 0);
   return <div className="space-y-5 animate-fade-in max-w-3xl mx-auto">
-    <div><span className="hg-eyebrow">{msg('FE_STREAK_EYEBROW', 'Your consistency, rewarded')}</span><h1 className="font-heading font-extrabold text-2xl mt-1">{msg('FE_STREAK_PAGE_TITLE', 'Keep your fire going.')}</h1></div>
+    <ScreenHeader eyebrow={msg('FE_STREAK_EYEBROW', 'Your consistency, rewarded')} title={msg('FE_STREAK_PAGE_TITLE', 'Keep your fire going.')} subtitle="Show up daily, reclaim what you miss." />
     <div className="grid gap-4 md:grid-cols-2">
       <StreakHero currentStreak={currentStreak} cycleDays={cycleDays} completedThisWeek={completedThisWeek} gradient={tierGradient} cycleWeek={streak.cycle_week_number || 1} week={week} />
       <OrderStreakCard summary={streak.order_streak} onRetry={refreshStreak} />

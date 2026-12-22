@@ -26,7 +26,22 @@ export default function ReferralMilestones({ referredCount = 0 }) {
   const nextIndex = MILESTONES.findIndex((m) => referredCount < m.count);
   const next = nextIndex >= 0 ? MILESTONES[nextIndex] : null;
   const lastReached = [...MILESTONES].reverse().find((m) => referredCount >= m.count);
-  const percent = next ? Math.min(100, (referredCount / next.count) * 100) : 100;
+
+  // The fill is measured between the dot you have just passed and the one you
+  // are chasing, in the same six equal columns the dots live in. Progress inside
+  // a gap is (referrals - previous milestone) / (next milestone - previous), so
+  // 12 referrals reads as a fifth of the way from 10 to 20, not 60% of 20.
+  const columns = MILESTONES.length;
+  const nothingYet = nextIndex === 0;
+  const reachedIndex = nextIndex === -1 ? columns - 1 : Math.max(0, nextIndex - 1);
+  const base = nothingYet ? 0 : (MILESTONES[reachedIndex]?.count ?? 0);
+  const target = next?.count ?? base;
+  const withinGap = next && target > base ? Math.min(1, Math.max(0, (referredCount - base) / (target - base))) : 1;
+  // Before the first milestone the fill runs from the left edge of the rail to
+  // the first dot center. After it, from dot center to dot center.
+  const passedCenter = nothingYet ? 0 : ((reachedIndex + 0.5) / columns) * 100;
+  const nextCenter = ((Math.min(columns - 1, reachedIndex + 1) + 0.5) / columns) * 100;
+  const percent = Math.min(100, passedCenter + withinGap * (nextCenter - passedCenter));
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
