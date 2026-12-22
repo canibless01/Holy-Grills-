@@ -26,6 +26,7 @@ import ClientOnly from '@/components/ClientOnly';
 // Eager imports — the entry-critical screens render with no per-route
 // Suspense spinner. Everything else is split at the route (see below).
 import ReferralEntry from '@/components/ReferralEntry';
+import RootRoute from '@/components/RootRoute';
 const Kitchen = lazy(() => import('@/pages/Kitchen'));
 const Rider = lazy(() => import('@/pages/Rider'));
 const AndroidDownload = lazy(() => import('@/pages/AndroidDownload'));
@@ -100,8 +101,9 @@ const AppRoutes = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Layout />}>
-        {/* Public browsing + ordering (guests welcome) */}
-        <Route path="/" element={<ReferralEntry />} />
+        {/* The root URL is the public homepage, and only that. A signed-in
+            customer is redirected to their dashboard by RootRoute. */}
+        <Route path="/" element={<RootRoute />} />
         {/* Domain 0 — campus-scoped routes. Guests get the non-cancelable
             CampusGate before these; authenticated users are scoped by their
             own campus_id. Static pages (FAQ, Terms, Our Story) stay open. */}

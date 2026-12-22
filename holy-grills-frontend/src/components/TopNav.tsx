@@ -97,7 +97,7 @@ export default function TopNav() {
     <header className={`sticky top-0 z-40 bg-card/80 backdrop-blur-xl border-b border-border/80 transition-transform duration-300 ease-out ${visible ? 'translate-y-0' : '-translate-y-full'}`}>
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Wordmark */}
-        <Link to="/" className="flex items-center shrink-0 group">
+        <Link to={savedSession ? '/dashboard' : '/'} className="flex items-center shrink-0 group">
           <BrandLogo size="h-8 w-auto max-w-[100px] sm:max-w-[170px]" className="transition-transform group-hover:scale-105" />
         </Link>
 

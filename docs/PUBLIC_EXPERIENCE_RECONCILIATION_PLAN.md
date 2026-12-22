@@ -1593,3 +1593,147 @@ no nationwide delivery, no franchise, no multi campus network, no guessed prices
 | `/faq` markup | one `FAQPage`, 60 questions, first is "What is Holy Grills?" |
 | home `sameAs` | review link, Maps entry, TikTok profile |
 | `dist/llms.txt` | present, `robots.txt` points at it |
+
+## 28. Round 14: one public homepage at the root
+
+Three routes were ambiguous: `/` was shared by two experiences, and `/menu` and
+`/events` sit next to newer informational pages. This round settles the first,
+inspects the other two, and changes nothing that did not need changing.
+
+### What `/` used to be
+
+`/` rendered `ReferralEntry`, which forwarded referral links and otherwise
+rendered `Home`. `Home` forked on session state: guests got `PublicHome`,
+customers got `CustomerHome`. The pre-render already wrote the guest page, which
+is why the crawler was mostly fine, but a signed-in customer who reached `/`
+(by signing in, or by tapping the logo, which points at `/`) got the old
+customer homepage even though Home is not in their navigation any more. Two
+homepages, one URL.
+
+### What `/` is now
+
+| Visitor | `/` shows |
+| --- | --- |
+| Logged out | the guest homepage: public header, company introduction, discovery blocks, campus strip |
+| Logged in | nothing at the root: they are redirected to `/dashboard` |
+| Crawler | the pre-rendered guest homepage, canonical `https://holygrills.online/` |
+
+`RootRoute` renders `PublicHome` and sends a signed-in customer to `/dashboard`
+in an effect, after the pre-rendered markup has hydrated. Redirecting during
+render would have broken hydration, since the build has no session and would
+have written the guest page while the browser's first pass rendered nothing.
+
+Referral links keep working exactly as before: `/?ref=CODE` forwards to
+registration, `/r/CODE` is untouched, and an unknown code now falls back to the
+public homepage instead of the customer view.
+
+### Where the old homepage went
+
+`Home` is not deleted. `CustomerHome` (active order, Holy Points, kitchen radar,
+featured rail, squad orders, promos, streaks, reviews, newsletter) now renders
+directly at `/home`, behind `RequireAuth`. It is not in any navigation, the
+sitemap does not list it, and `robots.txt` disallows it, so it cannot compete
+with the public homepage. No component inside it was removed.
+
+The signed-in logo now links to `/dashboard` directly rather than bouncing off
+`/` first.
+
+### `/menu` and `/events` were inspected, not redirected
+
+Both still serve live, backend-driven functionality: `/menu` is the catalogue
+and the guest ordering entry point, `/events` is event discovery, ticketing and
+check-in. Neither is an obsolete duplicate, so neither was redirected. The
+informational pages that sit alongside them are indexable in their own right and
+each carries its own canonical URL:
+
+| Informational page | Canonical | Functional page | Canonical |
+| --- | --- | --- | --- |
+| `/food` | `https://holygrills.online/food` | `/menu` | `https://holygrills.online/menu` |
+| `/explore/events` | `https://holygrills.online/explore/events` | `/events` | `https://holygrills.online/events` |
+
+The campus-scoped fallback on `/menu`, `/events` and `/marketplace` already
+points at those informational pages, and both informational pages point back at
+the live routes. `vercel.json` has no redirect rules at all, so no chain or loop
+was introduced at the host level.
+
+### A build gate for the routing
+
+`scripts/test-home-routing.mjs` runs in the build, after the pre-render. It
+fails the build if the root stops rendering `RootRoute`, if the signed-in
+redirect disappears or points back at `/`, if `/home` leaves the authenticated
+block, if customer content appears in the public homepage markup, if `/home`
+returns to the sitemap, or if `/menu` and `/events` are removed from the sitemap
+or the router.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` | clean |
+| `npm run build` | pass, including the new routing gate (`/tmp/build-ui52.log`) |
+| `npm run smoke` | PASS |
+| Root markup | 322 visible words, guest homepage, no customer content |
+| Root canonical | `https://holygrills.online/` |
+| `/home` | authenticated route only, absent from sitemap, disallowed in robots |
+| `/menu`, `/events`, `/food`, `/explore/events` | all live, all self-canonical, no redirects |
+| `vercel.json` | synchronised to 52 SPA route families, no redirect rules |
+
+## 29. Round 15: the second homepage is gone
+
+The owner's question was whether the relocated customer homepage was still
+needed. The honest answer was "mostly not, but it is not literally identical",
+so here is the check that was done before deleting it.
+
+### What the old customer homepage had that the guest homepage does not
+
+| Block | Where it still lives |
+| --- | --- |
+| Active order status card | Orders (Active tab) and Track Orders |
+| HP balance and rank tiles | Dashboard stat grid and Leaderboard |
+| Featured items rail | Menu, the full catalogue |
+| Kitchen status | Dashboard, and the guest homepage once a campus is picked |
+| Streak | Dashboard streak card, and `/streak` |
+| Newsletter signup | The guest homepage and the footer |
+| Testimonials, storefront, supporters, catering | The guest homepage |
+
+Everything else on it was the same content as the guest homepage, which is what
+the owner saw. With the boxes above covered by dedicated pages, the page was not
+carrying unique work.
+
+### Deleted
+
+- `src/pages/Home.tsx`, the customer homepage itself.
+- The `/home` route and its lazy import. No route, no redirect and no host entry
+  points at it; `vercel.json` is back to 51 SPA route families and a fresh static
+  server answers `/home` with a real 404.
+- `src/components/ActiveOrderCard.tsx` and `src/components/GiftCampaignTeaser.tsx`,
+  which were only ever rendered by that page. Order tracking is on Orders and
+  Track Orders, and the gift campaign card is on Rewards.
+- The `Disallow: /home` line in `robots.txt`, since the path no longer exists.
+
+`/` remains the guest homepage for visitors and the pre-render, a signed-in
+customer is redirected to `/dashboard`, and the signed-in logo goes straight to
+`/dashboard`. There is now exactly one homepage, one landing screen, and no third
+public URL for either.
+
+### The gate was tightened, not loosened
+
+`scripts/test-home-routing.mjs` now fails the build if `/home` reappears as a
+route, if `src/pages/Home.tsx` comes back, if the dashboard stops being the
+signed-in landing, if the logo stops pointing at it, if the root stops rendering
+`RootRoute`, or if stale `/home` entries return to `robots.txt`, `vercel.json`,
+the sitemap or the built HTML.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `tsc --noEmit` | clean |
+| `eslint --quiet` | clean |
+| `npm run build` | pass (`/tmp/build-ui53.log`), routing gate included |
+| `npm run smoke` | PASS |
+| `/home` | 404 from a freshly started server |
+| `/` | 200, guest homepage, canonical root |
+| `/menu`, `/events`, `/food` | 200, unchanged |
+| sitemap | no `/home` entry |
