@@ -1,0 +1,110 @@
+"""Progressive profiling contracts: what counts as complete, and the order gate.
+
+Signup collects identity only, so these two things must agree forever:
+  * `app/services/profile_completion.py` decides what is missing,
+  * `POST /api/orders` refuses a student order until nothing is missing.
+
+Run: python -m unittest tests.test_profile_completion
+"""
+import inspect
+import unittest
+from unittest.mock import MagicMock, patch
+
+from flask import Flask, g
+
+from app.routes import orders
+from app.services.profile_completion import missing_profile_fields, profile_is_complete
+
+COMPLETE = {
+    "role": "student",
+    "department": "Computer Science",
+    "department_id": "11111111-1111-4111-8111-111111111111",
+    "academic_level": "300L",
+    "academic_level_id": "22222222-2222-4222-8222-222222222222",
+    "date_of_birth": "2004-05-01",
+}
+USER_ID = "33333333-3333-4333-8333-333333333333"
+
+
+class MissingFieldsTests(unittest.TestCase):
+    def test_complete_profile_has_no_gaps(self):
+        self.assertEqual(missing_profile_fields(COMPLETE), [])
+        self.assertTrue(profile_is_complete(COMPLETE))
+
+    def test_signup_shape_reports_all_three(self):
+        profile = {"role": "student", "department": None, "academic_level": None, "date_of_birth": None}
+        self.assertEqual(missing_profile_fields(profile), ["department", "academic_level", "date_of_birth"])
+        self.assertFalse(profile_is_complete(profile))
+
+    def test_reference_id_alone_counts(self):
+        profile = {
+            "department_id": COMPLETE["department_id"],
+            "academic_level_id": COMPLETE["academic_level_id"],
+            "date_of_birth": COMPLETE["date_of_birth"],
+        }
+        self.assertTrue(profile_is_complete(profile))
+
+    def test_blank_strings_are_not_data(self):
+        profile = {"department": "   ", "academic_level": "", "date_of_birth": "2004-05-01"}
+        self.assertEqual(missing_profile_fields(profile), ["department", "academic_level"])
+
+    def test_none_profile_is_incomplete(self):
+        self.assertEqual(missing_profile_fields(None), ["department", "academic_level", "date_of_birth"])
+
+
+class OrderGateTests(unittest.TestCase):
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.app.config.update(ENFORCE_PROFILE_COMPLETION=True)
+        self.db = MagicMock()
+        self.query = self.db.table.return_value
+        for name in ("select", "eq", "limit"):
+            getattr(self.query, name).return_value = self.query
+
+    def gate(self, rows, config=None):
+        self.query.execute.return_value = rows
+        with self.app.test_request_context("/api/orders", method="POST", json={}):
+            if config:
+                self.app.config.update(config)
+            with patch.object(orders, "get_db", return_value=self.db):
+                g.user_id = USER_ID
+                return orders._profile_gate(USER_ID)
+
+    def test_incomplete_profile_blocks_with_a_stable_code(self):
+        response = self.gate([{"role": "student", "department": None, "department_id": None,
+                               "academic_level": None, "academic_level_id": None,
+                               "date_of_birth": None}])
+        payload, status = response
+        self.assertEqual(status, 400)
+        self.assertEqual(payload.get_json()["code"], "PROFILE_INCOMPLETE")
+        self.assertEqual(payload.get_json()["missing"], ["department", "academic_level", "date_of_birth"])
+
+    def test_complete_profile_passes(self):
+        self.assertIsNone(self.gate([COMPLETE]))
+
+    def test_staff_are_never_blocked(self):
+        self.assertIsNone(self.gate([{**COMPLETE, "role": "kitchen", "department": None,
+                                      "department_id": None, "academic_level": None,
+                                      "academic_level_id": None, "date_of_birth": None}]))
+
+    def test_profile_read_outage_does_not_close_the_kitchen(self):
+        self.query.execute.side_effect = RuntimeError("supabase down")
+        self.assertIsNone(self.gate([]))
+
+    def test_gate_can_be_switched_off_from_config(self):
+        self.assertIsNone(self.gate([{"role": "student"}], config={"ENFORCE_PROFILE_COMPLETION": False}))
+
+    def test_create_order_calls_the_gate_for_signed_in_orders(self):
+        with self.app.test_request_context("/api/orders", method="POST", json={"items": [], "payment_method": "wallet"}):
+            g.user_id = USER_ID
+            with patch.object(orders, "_profile_gate", return_value=None) as gate:
+                with patch.object(orders, "jsonify"):
+                    try:
+                        inspect.unwrap(orders.create_order)()
+                    except Exception:
+                        pass
+                gate.assert_called_once_with(USER_ID)
+
+
+if __name__ == "__main__":
+    unittest.main()

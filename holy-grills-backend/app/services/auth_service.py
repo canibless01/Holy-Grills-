@@ -11,6 +11,7 @@ from flask import current_app
 from app.db import get_db, get_user_client, SupabaseError
 from app.services.notification_service import send_notification
 from app.services import hp_service
+from app.services.profile_completion import missing_profile_fields, profile_is_complete
 from app.messages import MSG, resolve_msg
 
 logger = get_logger(__name__)
@@ -372,6 +373,12 @@ def get_current_user(access_token: str, *, verified_auth_user=None, recover_welc
         # which is also what made logged-in users get asked to pick a campus.
         "campus_id": _profile.get("campus_id"),
         "referral_code": _profile.get("referral_code"),
+        # Progressive profiling: signup no longer asks for department, level or
+        # birthday, so every client reads completeness from here instead of
+        # assuming the fields exist. Computed from the row, never trusted from
+        # the stored flag alone, so an un-migrated database still answers right.
+        "profile_completed": profile_is_complete(_profile),
+        "profile_missing": missing_profile_fields(_profile),
         "profile": profile,
         "wallet": {
             "balance": float(wallet.get("balance", 0)) if wallet else 0.0,

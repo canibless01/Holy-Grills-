@@ -151,10 +151,10 @@ def register():
             password: {type: string, minLength: 8}
             full_name: {type: string}
             phone: {type: string}
-            date_of_birth: {type: string, format: date}
+            date_of_birth: {type: string, format: date, description: "Optional at signup. Collected at the first checkout if omitted."}
             referred_by_code: {type: string}
-            department: {type: string, description: "Department name — use name field from GET /api/departments"}
-            academic_level: {type: string, description: "Academic level value from GET /api/academic-levels (e.g. 100L, 200L, PG)"}
+            department: {type: string, description: "Optional at signup. Department name from GET /api/departments; collected at the first checkout if omitted."}
+            academic_level: {type: string, description: "Optional at signup. Level value from GET /api/academic-levels (e.g. 100L, 200L, PG); collected at the first checkout if omitted."}
             nickname: {type: string}
             campus_id: {type: string, description: "Required when more than one campus is active; optional when only one is"}
     responses:
@@ -179,11 +179,12 @@ def register():
         if data.get(field) is not None and not validate_uuid(data[field]):
             return jsonify({"error": MSG.AUTH_FIELD_INVALID.format(field=field)}), 400
 
-    required = {"phone": MSG.REGISTER_PHONE_REQUIRED, "date_of_birth": MSG.REGISTER_DOB_REQUIRED,
-                "department": MSG.REGISTER_DEPARTMENT_REQUIRED, "academic_level": MSG.REGISTER_LEVEL_REQUIRED}
-    for field, message in required.items():
-        if not (data.get(field) or "").strip():
-            return jsonify({"error": message, "field": field}), 400
+    # Progressive profiling: signup asks for identity only. Department, level and
+    # birthday are collected at the first checkout (or on the Profile page), so a
+    # missing value here is expected, not an error. Phone stays required: it is
+    # how the kitchen and the rider reach a student about a live order.
+    if not (data.get("phone") or "").strip():
+        return jsonify({"error": MSG.REGISTER_PHONE_REQUIRED, "field": "phone"}), 400
     if not isinstance(data.get("promotional_emails", False), bool):
         return jsonify({"error": MSG.AUTH_FIELD_INVALID.format(field="promotional_emails")}), 400
 

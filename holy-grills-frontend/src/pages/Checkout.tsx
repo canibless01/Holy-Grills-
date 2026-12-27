@@ -17,6 +17,8 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronDown, MapPin, CreditCard, Wallet, Split, Check, AlertCircle, AlertTriangle, Tag, User, Plus, Clock, Flame, Gift, ArrowUpRight } from 'lucide-react';
 import { mockApi } from '@/lib/mockApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
+import { isProfileIncomplete } from '@/lib/profileCompletion';
+import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
 import { useCampus } from '@/lib/campusContext';
 import { formatNaira } from '@/lib/hgUtils';
 import { squadOrderDiscountEnabled, squadOrderDiscountPct, squadDeliveryDiscountEnabled, squadDeliveryDiscountPct } from '@/lib/appConfig';
@@ -55,6 +57,13 @@ export default function Checkout() {
   const redemptionId = new URLSearchParams(location.search).get('reward') || passed.reward_redemption_id || null;
   const rewardOnly = !!redemptionId;
   const { cart: fullCart, wallet, user, refreshUser, refreshCart, clearCart, isAuthenticated } = useHolyGrill();
+
+  // Progressive profiling: signup collects identity only. A student who has not
+  // added department, level and birthday sees the completion card here and the
+  // order button waits for it, so the first order always carries the data the
+  // kitchen and the reports read.
+  const profileIncomplete = isAuthenticated && isProfileIncomplete(user);
+  const [profileJustCompleted, setProfileJustCompleted] = useState(false);
   const [deliveryGroup, setDeliveryGroup] = useState('all');
   const dayPlan = cartDeliveryPlan(fullCart?.items || [], rewardOnly ? 'all' : deliveryGroup);
   const cart = dayPlan.split ? { ...fullCart, items: dayPlan.items,
@@ -622,6 +631,14 @@ export default function Checkout() {
       // Read the backend's stable code — never its message text.
       const detail = e.detail || {};
       const code = detail.code || e.code;
+      // The profile gate refused the order: this tab is holding a session from
+      // before the split, so refresh the user and let the card take over.
+      if (code === 'PROFILE_INCOMPLETE') {
+        await refreshUser();
+        setError(e.message);
+        setPlacing(false);
+        return;
+      }
       if (code === 'PRICE_CHANGED') {
         setQuoteState({ key: quoteKey, data: detail.quote });
         setError(e.message); setPlacing(false); return;
@@ -1349,6 +1366,13 @@ export default function Checkout() {
         </div>
       )}
 
+      {profileIncomplete && !profileJustCompleted && (
+        <ProfileCompletionCard
+          variant="checkout"
+          onComplete={() => { setProfileJustCompleted(true); setError(null); }}
+        />
+      )}
+
       {error && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/30">
           <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
@@ -1359,7 +1383,13 @@ export default function Checkout() {
       {quoteError && <div role="alert" className="p-3 rounded-xl bg-destructive/10 text-sm text-destructive">{quoteError} <button onClick={() => { setQuoteState(null); setQuoteRetry((value) => value + 1); }} className="font-bold underline">{msg('FE_CHECKOUT_QUOTE_RETRY', 'Retry total')}</button></div>}
       {!needsMealDate && !quoteReady && !quoteError && deliveryType && <p role="status" className="text-sm text-muted-foreground">{msg('FE_CHECKOUT_QUOTE_PENDING', 'Your total will be verified after selecting your delivery location.')}</p>}
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={handlePlaceOrder} disabled={placing || !quoteReady} className="w-full py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50 transition-opacity">
+      {profileIncomplete && !profileJustCompleted && (
+        <p role="status" className="text-center text-xs font-semibold text-muted-foreground">
+          {msg('FE_PROFILE_COMPLETE_GATE', 'Finish your profile above to place this order.')}
+        </p>
+      )}
+
+      <motion.button whileTap={{ scale: 0.97 }} onClick={handlePlaceOrder} disabled={placing || !quoteReady || (profileIncomplete && !profileJustCompleted)} className="w-full py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50 transition-opacity">
         {placing ? <span className="flex items-center justify-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Placing order...</span> : `Place Order · ${formatNaira(total)}`}
       </motion.button>
 

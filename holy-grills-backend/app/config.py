@@ -68,6 +68,12 @@ class Config:
     AMBASSADOR_SYSTEM_ACTOR_ID = os.environ.get("AMBASSADOR_SYSTEM_ACTOR_ID", "")
     HP_CURRENCY_NAME = os.environ.get("HP_CURRENCY_NAME", "HP")
     SWAGGER_CONTACT_EMAIL = os.environ.get("SWAGGER_CONTACT_EMAIL", "dev@example.com")
+    # Progressive profiling. Signup collects identity only; department, level and
+    # birthday are collected at the first checkout. The gate can be switched off
+    # from the environment without a code deploy if the completion card is ever
+    # unavailable, because a closed checkout costs real orders.
+    ENFORCE_PROFILE_COMPLETION = (os.environ.get("ENFORCE_PROFILE_COMPLETION", "1").strip().lower()
+                                  not in {"0", "false", "no", "off"})
 
     SUPABASE_URL = os.environ["SUPABASE_URL"]
     SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]

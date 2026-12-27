@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, g, current_app
 from app.middleware.auth import require_auth, require_role, optional_auth
 from app.middleware.rate_limit import rate_limit
 from app.services import order_service
+from app.services.profile_completion import missing_profile_fields
 from app.db import get_db, get_user_client
 from app.messages import MSG, resolve_msg
 from app.utils.tz import today_wat, WAT_OFFSET
@@ -12,6 +13,37 @@ import hmac
 logger = get_logger(__name__)
 orders_bp = Blueprint("orders", __name__)
 ORDER_STATUS_VALUES = set(order_service.VALID_TRANSITIONS)
+
+
+PROFILE_GATE_FIELDS = "role,department,department_id,academic_level,academic_level_id,date_of_birth"
+
+
+def _profile_gate(user_id):
+    """Progressive profiling gate for the first authenticated order.
+
+    Returns a 400 response when a student profile is still missing department,
+    level or birthday, otherwise None. Guests have no profile to complete, and
+    staff roles are never blocked. A failed profile read lets the order through
+    and says so in the log: a Supabase blip must not close the kitchen.
+    """
+    if not current_app.config.get("ENFORCE_PROFILE_COMPLETION", True):
+        return None
+    try:
+        rows = get_db().table("profiles").select(PROFILE_GATE_FIELDS).eq("id", user_id).limit(1).execute() or []
+    except Exception as exc:
+        logger.warning("profile gate: profile read failed for %s, allowing the order: %s", user_id, exc)
+        return None
+    profile = rows[0] if rows else {}
+    if (profile.get("role") or "student") != "student":
+        return None
+    missing = missing_profile_fields(profile)
+    if not missing:
+        return None
+    return jsonify({
+        "error": MSG.PROFILE_COMPLETION_REQUIRED,
+        "code": "PROFILE_INCOMPLETE",
+        "missing": missing,
+    }), 400
 
 
 @orders_bp.route('/guest-reminders/unsubscribe', methods=['GET', 'POST'])
@@ -86,6 +118,10 @@ def create_order():
     else:
         # Guest orders cannot supply or hijack an authenticated user ID
         data.pop("user_id", None)
+    if user_id:
+        blocked = _profile_gate(user_id)
+        if blocked:
+            return blocked
     """
     Create a new order. Supports authenticated and guest checkout.
     ---
