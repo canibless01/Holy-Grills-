@@ -8,7 +8,9 @@
  *                                  never true: any address can open an account.
  *   phone  "08012345678 or +2348012345678" read as two formats to choose between,
  *                                  and the API then demanded the second one, which
- *                                  almost nobody types.
+ *                                  almost nobody types. One example is shown now,
+ *                                  and every Nigerian mobile prefix behind it
+ *                                  (070, 080, 081, 090, 091) is accepted.
  *
  * This gate keeps the examples neutral and keeps the API accepting what the
  * example shows. Run: `npm run test:field-examples` (part of `npm run build`).
@@ -44,6 +46,14 @@ ok(!/\+2348012345678/.test(allSource), 'no placeholder offers +234 as a format t
 ok(/placeholder="08012345678"/.test(read('src/pages/Register.tsx')), 'signup shows the 080 form people type');
 ok(/'08012345678'/.test(read('src/components/wallet/WalletTransferModal.tsx')), 'the wallet transfer shows the same form');
 ok(/08012345678/.test(read('src/components/events/CateringRequestModal.tsx')), 'catering requests show the same form');
+
+// The example is one prefix; the rule covers all of them. 070, 080, 081, 090 and
+// 091 all start with 7, 8 or 9 after +234, and that is what the pattern says.
+const config = readFileSync(join(root, '..', 'holy-grills-backend', 'app', 'config.py'), 'utf8');
+ok(/PHONE_REGEX_PATTERN = os\.environ\.get\("PHONE_REGEX_PATTERN", r"\^\\\+234\[789\]\\d\{9\}\$"\)/.test(config),
+  'the default phone rule is the documented Nigerian mobile pattern, not "any ten digits"');
+ok(/typedPhone\.startsWith\('0'\) \? '\+234' \+ typedPhone\.slice\(1\)/.test(read('src/pages/Register.tsx')),
+  'signup sends one shape, with the separators people type removed first');
 
 // 3. The API accepts what the form shows -------------------------------
 const auth = readFileSync(join(root, '..', 'holy-grills-backend', 'app', 'services', 'auth_service.py'), 'utf8');

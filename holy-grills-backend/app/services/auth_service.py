@@ -53,7 +53,7 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
 
     # Phone validation
     if phone:
-        phone_pattern = config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$")
+        phone_pattern = config.get("PHONE_REGEX_PATTERN", r"^\+234[789]\d{9}$")
         if not re.match(phone_pattern, phone):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 
@@ -443,7 +443,7 @@ def update_profile(user_id: str, data: dict) -> dict:
     if "phone" in update_data:
         update_data["phone"] = normalize_nigerian_phone(update_data.get("phone"))
         if update_data["phone"] and not re.match(
-            config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$"), update_data["phone"]
+            config.get("PHONE_REGEX_PATTERN", r"^\+234[789]\d{9}$"), update_data["phone"]
         ):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 

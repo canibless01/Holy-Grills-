@@ -74,11 +74,30 @@ class SignupAcceptsWhatTheFormShows(unittest.TestCase):
             with self.subTest(phone=phone):
                 self.register(phone)
 
+    def test_every_nigerian_mobile_prefix_is_accepted(self):
+        # 070, 080, 081, 090 and 091 all start with 7, 8 or 9 after +234. The form
+        # shows one example; it must not be the only prefix that works.
+        for phone in ('07031234567', '08031234567', '08131234567', '09031234567', '09131234567',
+                      '+2347031234567', '+2348131234567', '+2349031234567', '+2349131234567'):
+            with self.subTest(phone=phone):
+                self.register(phone)
+
+    def test_a_prefix_that_is_not_mobile_is_refused(self):
+        for phone in ('06031234567', '01031234567', '+2346031234567'):
+            with self.subTest(phone=phone), self.assertRaises(ValueError):
+                self.register(phone)
+
     def test_the_stored_number_is_the_international_form(self):
         db = self.register('08031234567')
         written = str(db.mock_calls)
         self.assertIn('+2348031234567', written)
         self.assertNotIn("'08031234567'", written)
+
+    def test_a_090_number_is_stored_with_its_prefix_intact(self):
+        db = self.register('09031234567')
+        written = str(db.mock_calls)
+        self.assertIn('+2349031234567', written)
+        self.assertNotIn("'+2348031234567'", written)
 
     def test_a_number_that_is_not_nigerian_mobile_is_still_rejected(self):
         for phone in ('12345', '0803123456789', '+1 555 0100'):

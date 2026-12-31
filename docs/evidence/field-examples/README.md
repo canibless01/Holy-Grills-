@@ -21,6 +21,23 @@ accepts it: `normalize_nigerian_phone` turns `08031234567`, `8031234567`,
 `2348031234567`, `+2348031234567` and the spaced or dashed spellings into
 `+2348031234567` before the pattern check, on signup and on every profile save.
 
+## Which numbers are accepted
+
+Every Nigerian mobile prefix starts with 7, 8 or 9 after `+234`, and the rule now
+says so explicitly (`^\+234[789]\d{9}$`, the documented default in
+`app/config.py`, `.env.example` and `ENV_CONFIGURATION.md`, so a deployment that
+never set the variable gets the same rule):
+
+| Typed | Stored | Accepted |
+| --- | --- | --- |
+| `07031234567` | `+2347031234567` | yes |
+| `08031234567` | `+2348031234567` | yes |
+| `08131234567` | `+2348131234567` | yes |
+| `09031234567` | `+2349031234567` | yes |
+| `09131234567` | `+2349131234567` | yes |
+| `0803 123 4567` | `+2348031234567` | yes |
+| `06031234567` | rejected | no, not a mobile prefix |
+
 Guards: `npm run test:field-examples` (source, part of `npm run build`) and
-`holy-grills-backend/tests/test_phone_normalisation.py` (behaviour, including that
-signup accepts the 080 form and stores the international one).
+`holy-grills-backend/tests/test_phone_normalisation.py` (behaviour: every prefix
+above, the stored form, the separators, and the rejected prefixes).

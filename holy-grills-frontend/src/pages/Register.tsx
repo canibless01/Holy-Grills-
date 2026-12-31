@@ -103,7 +103,11 @@ export default function Register() {
     if (v) { setError(v); return; }
     setLoading(true);
     try {
-      const phone = form.phone.startsWith('0') ? '+234' + form.phone.slice(1) : form.phone;
+      // Send one shape. The API normalises too, but stripping the spaces and
+      // dashes people type here ("0903 123 4567") keeps the value we send the
+      // value we validated, and the 0 form becomes the stored +234 form.
+      const typedPhone = form.phone.replace(/[\s()-]/g, '');
+      const phone = typedPhone.startsWith('0') ? '+234' + typedPhone.slice(1) : typedPhone;
       const data = await register({
         full_name: form.full_name,
         promotional_emails: promotionalEmails,

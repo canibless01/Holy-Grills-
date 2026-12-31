@@ -161,7 +161,12 @@ class Config:
 
     # ── Registration / validation ──────────────────────────────────────────────
     MINIMUM_AGE = int(os.environ.get("MINIMUM_AGE", "16"))
-    PHONE_REGEX_PATTERN = os.environ.get("PHONE_REGEX_PATTERN", r"^\+234\d{10}$")
+    # The stored form of a Nigerian mobile number. Every network prefix the
+    # country uses starts with 7, 8 or 9 after +234: 070, 080, 081, 090, 091, and
+    # every 0803/0905 style variant under them. The boundary normalises what a
+    # person types (08031234567, 0803 123 4567, 8031234567) into this form before
+    # this pattern is applied, so the rule here is about the number, not the typing.
+    PHONE_REGEX_PATTERN = os.environ.get("PHONE_REGEX_PATTERN", r"^\+234[789]\d{9}$")
 
     # ── Ordering window ────────────────────────────────────────────────────────
     ORDERING_WINDOW_OPEN_TIME  = os.environ.get("ORDERING_WINDOW_OPEN_TIME", "08:00")
