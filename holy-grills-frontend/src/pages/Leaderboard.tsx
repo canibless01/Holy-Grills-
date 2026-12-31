@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Crown, Flame, Users, ArrowUp, ArrowDown, Minus, Clock, Info, X, ChevronRight } from 'lucide-react';
+import { Crown, Flame, Users, ArrowUp, ArrowDown, Minus, Clock, ChevronRight } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { isFeatureEnabled, useFeatureFlags } from '@/lib/featureConfig';
@@ -10,7 +10,6 @@ import SpinWheel from '@/components/SpinWheel';
 import LeaderboardPrizeBadge from '@/components/LeaderboardPrizeBadge';
 import CountUp from '@/components/CountUp';
 import MascotStandee from '@/components/mascot/MascotStandee';
-import ModalPortal from '@/components/ModalPortal';
 import TierIcon from '@/components/TierIcon';
 import ScreenHeader from '@/components/app/ScreenHeader';
 import { triggerMascotCelebration } from '@/lib/mascots';
@@ -68,7 +67,6 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
   const [spinStatus, setSpinStatus] = useState(null);
   const spinReleased = isFeatureEnabled('exclusive_spin');
   const hallReleased = isFeatureEnabled('hall_of_fame');
-  const [showPrizesModal, setShowPrizesModal] = useState(false);
   const [error, setError] = useState(null);
   const [reload, setReload] = useState(0);
   const [hpTiers, setHpTiers] = useState([]);
@@ -150,9 +148,6 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
           <span className="text-[10px] font-bold text-primary">Resets in {countdown.days}d {countdown.hours}h</span>
         </div>
       )}
-      <button onClick={() => setShowPrizesModal(true)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-secondary text-foreground text-[10px] font-bold">
-        <Info className="w-3.5 h-3.5" /> Prizes
-      </button>
     </div>
   );
 
@@ -348,54 +343,6 @@ export default function Leaderboard({ embedded = false }: { embedded?: boolean }
       </AnimatePresence>
 
       <SpinWheel open={showSpinModal && spinReleased} onClose={() => setShowSpinModal(false)} onResult={(result) => { if (result) setHasSpun(true); liveApi.hp.getExclusiveSpinStatus().then(setSpinStatus).catch(() => setSpinStatus(null)); }} canSpin={spinEarned} />
-
-      {/* How Prizes Work modal — portalled to <body> so its dimmed backdrop
-          covers the whole viewport. Inside the animated page wrapper, `fixed`
-          was clipped to that wrapper, letting page light leak through above
-          and below the sheet. */}
-      {showPrizesModal && (
-        <ModalPortal>
-        <div className="fixed inset-0 z-50 hg-scrim flex items-center justify-center p-4" onClick={() => setShowPrizesModal(false)}>
-          <div className="bg-card rounded-3xl p-6 w-full max-w-sm animate-slide-up" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="font-heading font-bold text-lg text-foreground">How Prizes Work 🏆</h3>
-              <button onClick={() => setShowPrizesModal(false)}><X className="w-5 h-5 text-muted-foreground" /></button>
-            </div>
-            <div className="space-y-3 text-sm">
-              <div className="flex gap-3">
-                <span className="text-2xl shrink-0">🥇</span>
-                <div>
-                  <div className="font-bold text-foreground">Rank #1</div>
-                  <p className="text-xs text-muted-foreground">Recognised and rewarded.</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-2xl shrink-0">⭐</span>
-                <div>
-                  <div className="font-bold text-foreground">Top ranks</div>
-                  <p className="text-xs text-muted-foreground">Free sides and a spin.</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-2xl shrink-0">📅</span>
-                <div>
-                  <div className="font-bold text-foreground">Monthly Reset</div>
-                  <p className="text-xs text-muted-foreground">A fresh start every month.</p>
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-2xl shrink-0">🏅</span>
-                <div>
-                  <div className="font-bold text-foreground">Hall of Fame</div>
-                  <p className="text-xs text-muted-foreground">Stay on top, month after month.</p>
-                </div>
-              </div>
-            </div>
-            <button onClick={() => setShowPrizesModal(false)} className="w-full mt-4 py-3 rounded-full bg-primary text-white font-bold text-sm">Got it</button>
-          </div>
-        </div>
-        </ModalPortal>
-      )}
     </div>
   );
 }

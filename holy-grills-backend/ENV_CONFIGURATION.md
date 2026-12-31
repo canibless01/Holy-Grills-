@@ -255,7 +255,7 @@ end-to-end run with automatic cleanup).
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `MINIMUM_AGE` | Minimum registration age | `16` |
-| `PHONE_REGEX_PATTERN` | Regex for Nigerian phone numbers | `^(\+234\|0)[789]\d{9}$` |
+| `PHONE_REGEX_PATTERN` | Regex for Nigerian mobile numbers, in the stored `+234...` form. 070, 080, 081, 090 and 091 all pass. Inputs in the `0...` form are normalised before this check, so the pattern never sees a leading zero. | `^\+234[789]\d{9}$` |
 
 ### 1.23 First-Order Gift
 
