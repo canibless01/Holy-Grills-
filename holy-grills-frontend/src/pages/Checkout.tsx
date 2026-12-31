@@ -63,7 +63,11 @@ export default function Checkout() {
   // order button waits for it, so the first order always carries the data the
   // kitchen and the reports read.
   const profileIncomplete = isAuthenticated && isProfileIncomplete(user);
-  const [profileJustCompleted, setProfileJustCompleted] = useState(false);
+  // The customer chooses how to handle an incomplete profile: finish it and stay
+  // on the account (order linked, rewards credited), or continue as a guest. The
+  // guest path reuses the existing guest checkout, never a second order system.
+  const [checkoutProfileChoice, setCheckoutProfileChoice] = useState('ask');
+  const asGuestOrder = profileIncomplete && checkoutProfileChoice === 'guest';
   const [deliveryGroup, setDeliveryGroup] = useState('all');
   const dayPlan = cartDeliveryPlan(fullCart?.items || [], rewardOnly ? 'all' : deliveryGroup);
   const cart = dayPlan.split ? { ...fullCart, items: dayPlan.items,
@@ -366,7 +370,9 @@ export default function Checkout() {
   const total = quote?.total_amount ?? (Math.max(0, subtotal - promoDiscount - squadDiscount) + effectiveDeliveryFee + globalAddonsTotal);
   const hpPreview = quote?.hp_preview?.total_hp || 0;
 
-  const effectivePayment = isAuthenticated ? paymentMethod : 'card';
+  // A guest order cannot spend wallet balance or split with it: those belong to
+  // the account. Card is the only method for a guest checkout.
+  const effectivePayment = (isAuthenticated && !asGuestOrder) ? paymentMethod : 'card';
 
   const calcOnCampusFee = async (id) => {
     if (!id) { setDeliveryFee(0); setFeePreview(null); return; }
@@ -548,12 +554,18 @@ export default function Checkout() {
         } : {}),
         notes,
         contact_phone: confirmedContact.current || user?.phone || user?.profile?.phone || guestPhone || '',
-        ...(paymentMethod === 'split' && isAuthenticated ? { wallet_amount: walletAmount } : {}),
-        ...(!isAuthenticated ? { guest_name: guestName, guest_phone: guestPhone, guest_email: guestEmail } : {}),
+        ...(paymentMethod === 'split' && isAuthenticated && !asGuestOrder ? { wallet_amount: walletAmount } : {}),
+        ...(!isAuthenticated || asGuestOrder
+          ? {
+            guest_name: guestName || user?.full_name || '',
+            guest_phone: guestPhone || user?.phone || user?.profile?.phone || '',
+            guest_email: (guestEmail || user?.email || '').toLowerCase(),
+          }
+          : {}),
         // A saved address the guest picked: the backend re-reads its stored
         // delivery_type / delivery_location_id / coordinates and overrides
         // whatever we send alongside. Only signed-in guests can have one.
-        ...(selectedAddressId && isAuthenticated && deliveryType !== 'store_pickup' ? { delivery_address_id: selectedAddressId } : {}),
+        ...(selectedAddressId && isAuthenticated && !asGuestOrder && deliveryType !== 'store_pickup' ? { delivery_address_id: selectedAddressId } : {}),
         ...(deliveryType === 'store_pickup' ? {} : deliveryType === 'on_campus'
           ? { delivery_location_id: hostelId }
           : {
@@ -606,7 +618,7 @@ export default function Checkout() {
       if (radiusError) { setError(radiusError); return false; }
       if (!deliveryAddress.trim()) { setError(msg('FE_CHECKOUT_READABLE_ADDRESS', 'Enter a street, junction or clear delivery address so your rider can find you.')); return false; }
     }
-    if (!isAuthenticated) {
+    if (!isAuthenticated || asGuestOrder) {
       if (!guestName.trim()) { setError(msg('FE_CHECKOUT_ENTER_NAME', 'Please enter your name')); return false; }
       if (!guestPhone.match(/^(0|\+234)\d{10}$/)) { setError(msg('FE_CHECKOUT_INVALID_PHONE', 'Phone must be 11 digits (080...) or +234 + 10 digits')); return false; }
       if (!guestEmail.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) { setError(msg('FE_CHECKOUT_INVALID_EMAIL', 'Please enter a valid email')); return false; }
@@ -734,6 +746,7 @@ export default function Checkout() {
 
   const submitOrder = async (payload: CreateOrderPayload, recover = false) => {
     const submittedCart = recover ? pendingCheckout?.cart_items : cart?.items;
+    const guestFlow = !isAuthenticated || asGuestOrder;
     if (!orderRequest.current) {
       orderRequest.current = (async () => {
         const base = { ...payload };
@@ -746,7 +759,7 @@ export default function Checkout() {
         delete base.expected_food_hp_plan;
         delete base.expected_reward_claims;
         const idempotency_key = recover ? pendingCheckout.payload.idempotency_key : await checkoutIntent({
-          actor: user?.id || 'guest', campus: campus?.id,
+          actor: (!isAuthenticated || asGuestOrder) ? 'guest' : (user?.id || 'guest'), campus: campus?.id,
           cartRows: (cart?.items || []).map((item) => item.id), payload: base,
           ...(attemptNonce.current ? { attempt: attemptNonce.current } : {}),
         });
@@ -755,10 +768,12 @@ export default function Checkout() {
         if (pendingKey) localStore.setItem(pendingKey, JSON.stringify(checkpoint));
         setPendingCheckout(checkpoint);
         try {
-          const existing = !isAuthenticated && readGuestOrders().find(row => row.payment_status === 'pending' && JSON.stringify(row.cart_items) === JSON.stringify(cart?.items || []));
+          const existing = guestFlow && readGuestOrders().find(row => row.payment_status === 'pending' && JSON.stringify(row.cart_items) === JSON.stringify(cart?.items || []));
           const result = existing
             ? { ...await mockApi.orders.get(existing.id, { claim_token: existing.claim_token }), claim_token: existing.claim_token }
-            : await mockApi.orders.create(requestPayload);
+            : asGuestOrder
+              ? await mockApi.orders.createAsGuest(requestPayload)
+              : await mockApi.orders.create(requestPayload);
           haptic('success'); // Haptic feedback on successful order creation
           return result;
         }
@@ -793,7 +808,7 @@ export default function Checkout() {
     if (isAuthenticated) { try { await refreshUser(); } catch { /* ignore */ } }
     try { await refreshCart(); } catch { /* confirmation still resolves a successful order */ }
     
-    if (!isAuthenticated) saveGuestOrder(order, order.claim_token, submittedCart);
+    if (guestFlow) saveGuestOrder(order, order.claim_token, submittedCart);
 
     if (payload.is_scheduled || payload.accept_next_available_date) { try { sessionStorage.removeItem('hg_scheduled_window'); } catch { /* ignore */ } }
     const cardPending = order?.payment_status === 'pending' && Number(order?.card_amount_used) > 0;
@@ -815,7 +830,7 @@ export default function Checkout() {
     }
     
     // Only clear cart AFTER payment is confirmed (or if no payment was needed)
-    if (!isAuthenticated && order?.payment_status === 'paid') {
+    if (guestFlow && order?.payment_status === 'paid') {
       if (settleGuestCart(order)) await refreshCart();
     }
     
@@ -827,13 +842,13 @@ export default function Checkout() {
     }
     setReschedule(null);
     // Get the session ID for guest orders tracking
-    const sessionId = !isAuthenticated ? sessionStorage.getItem('hg_checkout_session') : null;
+    const sessionId = guestFlow ? sessionStorage.getItem('hg_checkout_session') : null;
     navigate(`/order-confirmation/${order?.id || 'pending'}`, {
       state: {
         startPayment: false,
         paymentError,
         claim_token: order?.claim_token,
-        guest: !isAuthenticated,
+        guest: guestFlow,
         guest_session_id: sessionId,
         is_scheduled: order?.is_scheduled,
         scheduled_for: order?.scheduled_for,
@@ -1366,11 +1381,61 @@ export default function Checkout() {
         </div>
       )}
 
-      {profileIncomplete && !profileJustCompleted && (
-        <ProfileCompletionCard
-          variant="checkout"
-          onComplete={() => { setProfileJustCompleted(true); setError(null); }}
-        />
+      {profileIncomplete && checkoutProfileChoice === 'complete' && (
+        <ProfileCompletionCard variant="checkout" onComplete={() => setError(null)} />
+      )}
+
+      {profileIncomplete && checkoutProfileChoice === 'ask' && (
+        <section className="rounded-2xl border border-border bg-card p-4 space-y-3" aria-labelledby="checkout-profile-choice">
+          <h2 id="checkout-profile-choice" className="font-heading font-bold text-base text-foreground">
+            {msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')}
+          </h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {msg('FE_PROFILE_CHECKOUT_CHOICE_BODY', 'Completing your profile places this order on your account, so Holy Points and order history follow you. Continuing as a guest places it without your account, and the details stay on the guest receipt.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => setCheckoutProfileChoice('complete')}
+            className="w-full rounded-xl bg-primary py-3 font-bold text-white transition-opacity"
+          >
+            {msg('FE_PROFILE_COMPLETE_AND_CONTINUE', 'Complete profile and continue')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              // Reuse the account's own details on the guest order, so nobody
+              // retypes what we already know. The order itself stays a guest one.
+              if (!guestName) setGuestName(user?.full_name || '');
+              if (!guestPhone) setGuestPhone(user?.profile?.phone || user?.phone || '');
+              if (!guestEmail) setGuestEmail(user?.email || '');
+              setCheckoutProfileChoice('guest');
+            }}
+            className="w-full rounded-xl border border-border py-3 font-bold text-foreground transition-colors hover:border-primary/40"
+          >
+            {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
+          </button>
+        </section>
+      )}
+
+      {profileIncomplete && checkoutProfileChoice === 'guest' && (
+        <section className="rounded-2xl border border-border bg-card p-4 space-y-2" aria-labelledby="checkout-guest-note">
+          <h2 id="checkout-guest-note" className="font-heading font-bold text-sm text-foreground">
+            {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
+          </h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {msg('FE_PROFILE_GUEST_NOTE', 'This order will be placed as a guest order. It is trackable with the link we send you, but it is not attached to your account.')}
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {msg('FE_PROFILE_GUEST_PAYMENT_CARD', 'Guest orders are paid by card.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => setCheckoutProfileChoice('ask')}
+            className="text-xs font-bold text-primary hover:underline"
+          >
+            {msg('FE_PROFILE_USE_ACCOUNT_INSTEAD', 'Use my account instead')}
+          </button>
+        </section>
       )}
 
       {error && (
@@ -1383,13 +1448,13 @@ export default function Checkout() {
       {quoteError && <div role="alert" className="p-3 rounded-xl bg-destructive/10 text-sm text-destructive">{quoteError} <button onClick={() => { setQuoteState(null); setQuoteRetry((value) => value + 1); }} className="font-bold underline">{msg('FE_CHECKOUT_QUOTE_RETRY', 'Retry total')}</button></div>}
       {!needsMealDate && !quoteReady && !quoteError && deliveryType && <p role="status" className="text-sm text-muted-foreground">{msg('FE_CHECKOUT_QUOTE_PENDING', 'Your total will be verified after selecting your delivery location.')}</p>}
 
-      {profileIncomplete && !profileJustCompleted && (
+      {profileIncomplete && checkoutProfileChoice !== 'guest' && (
         <p role="status" className="text-center text-xs font-semibold text-muted-foreground">
-          {msg('FE_PROFILE_COMPLETE_GATE', 'Finish your profile above to place this order.')}
+          {msg('FE_PROFILE_COMPLETE_GATE', 'Finish your profile, or continue as a guest, to place this order.')}
         </p>
       )}
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={handlePlaceOrder} disabled={placing || !quoteReady || (profileIncomplete && !profileJustCompleted)} className="w-full py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50 transition-opacity">
+      <motion.button whileTap={{ scale: 0.97 }} onClick={handlePlaceOrder} disabled={placing || !quoteReady || (profileIncomplete && checkoutProfileChoice !== 'guest')} className="w-full py-4 rounded-xl bg-gradient-cta text-white font-bold shadow-glow disabled:opacity-50 transition-opacity">
         {placing ? <span className="flex items-center justify-center gap-2"><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" /> Placing order...</span> : `Place Order · ${formatNaira(total)}`}
       </motion.button>
 

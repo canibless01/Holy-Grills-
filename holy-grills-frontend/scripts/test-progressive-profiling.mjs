@@ -1,15 +1,17 @@
 /**
  * test-progressive-profiling — the guard on the signup split.
  * ===========================================================
- * Signup collects identity only. Department, level and birthday are collected at
- * the first checkout, or on the Profile page. This gate fails the build if the
- * two halves drift apart again:
+ * Signup collects identity only. Department, academic level and birthday are
+ * collected afterwards, one step at a time, from the dashboard, the profile page
+ * or the checkout. This gate fails the build if the halves drift apart:
  *
  *   • a profiling field creeping back into the signup payload,
- *   • the completion card losing a field or a save,
- *   • checkout losing its gate, or the backend losing its refusal,
- *   • the migration losing the flag, the trigger or the backfill,
- *   • the API losing the computed `profile_completed` / `profile_missing`.
+ *   • the card collapsing back into one form, losing its order or its progress,
+ *   • a step that does not save on its own,
+ *   • the card disappearing from the dashboard or the profile page,
+ *   • checkout losing the two choices, or the guest path leaving the guest flow,
+ *   • the backend losing the refusal, the birthday lock or the admin correction,
+ *   • the migration losing the flag, the trigger or the backfill.
  *
  * Run: `npm run test:progressive-profiling` (part of `npm run build`).
  */
@@ -31,58 +33,80 @@ const card = read('src/components/profile/ProfileCompletionCard.tsx');
 const helper = read('src/lib/profileCompletion.ts');
 const checkout = read('src/pages/Checkout.tsx');
 const profile = read('src/pages/Profile.tsx');
+const dashboard = read('src/pages/Dashboard.tsx');
+const apiClient = read('src/lib/apiClient.ts');
+const liveApi = read('src/lib/liveApi.ts');
 
-// 1. Signup asks for identity only -------------------------------------------
+// 1. Stage one: identity only ------------------------------------------------
 ok(/full_name: form\.full_name/.test(register), 'signup still sends the full name');
 ok(/email: form\.email\.toLowerCase\(\)/.test(register), 'signup still sends the email');
 ok(/password: form\.password/.test(register), 'signup still sends the password');
 ok(/phone,/.test(register), 'signup still sends the phone number');
 ok(/campus_id: form\.campus_id/.test(register), 'signup still sends the campus');
 ok(/referred_by_code: form\.referred_by/.test(register), 'signup still forwards the referral code');
+ok(/terms\) return msg\('FE_REGISTER_TERMS_REQUIRED'/.test(register), 'signup still requires the terms');
 ok(!/date_of_birth/.test(register), 'signup no longer asks for a birthday');
 ok(!/department_id/.test(register), 'signup no longer asks for a department');
 ok(!/academic_level_id/.test(register), 'signup no longer asks for an academic level');
-ok(!/When's your birthday/.test(register), 'the birthday field is gone from the form');
-ok(!/departmentSearch|schoolSearch/.test(register), 'the school and department pickers are gone from the form');
-ok(/terms\) return msg\('FE_REGISTER_TERMS_REQUIRED'/.test(register), 'the terms acceptance is still enforced');
+ok(/STUDENT_HOME = '\/dashboard'/.test(register), 'registration still lands on the dashboard');
 
-// 2. The card collects exactly the three fields ------------------------------
-ok(/department: department\.name/.test(card), 'the card saves the department by name');
-ok(/academic_level: level\.value/.test(card), 'the card saves the academic level');
-ok(/date_of_birth: birthday/.test(card), 'the card saves the birthday');
-ok(/await refreshUser\(\)/.test(card), 'the card refreshes the session so the gate lifts');
-ok(/registrationOptions/.test(card), 'the card reads the real department and level lists');
+// 2. Stage two is sequential -------------------------------------------------
+ok(/const step = missing\[0\] \|\| null/.test(card), 'the card works one missing field at a time');
+ok(/const stepNumber = 3 - missing\.length \+ 1/.test(card), 'the card derives its step from the server answer');
+ok(/Step \{stepNumber\} of 3/.test(card), 'the card shows the step counter');
+ok(/FE_PROFILE_STEP_DEPARTMENT_TITLE/.test(card), 'step one asks for the department');
+ok(/FE_PROFILE_STEP_LEVEL_TITLE/.test(card), 'step two asks for the level');
+ok(/FE_PROFILE_STEP_DOB_TITLE/.test(card), 'step three asks for the birthday');
+ok(/groupedDepartments/.test(card) && /optgroup/.test(card), 'the school is a label from the department mapping, not a field');
+ok(!/school:/.test(card), 'the card never sends a school of its own');
+
+// 3. Each step saves on its own ---------------------------------------------
+ok(/save\(\{ department: department\.name \}\)/.test(card), 'step one saves the department alone');
+ok(/save\(\{ academic_level: level\.value/.test(card), 'step two saves the level alone');
+ok(/save\(\{ date_of_birth: birthday \}\)/.test(card), 'step three saves the birthday alone');
+ok(/await refreshUser\(\)/.test(card), 'every step refreshes the session so the next step appears');
+ok(/missingProfileFields\(refreshed\)/.test(card), 'the card decides it is finished from the refreshed answer');
+ok(/FE_PROFILE_LATER/.test(card) && /sessionStorage/.test(card), 'the prompt can be postponed for the session');
 ok(!/gradient/.test(card), 'the card carries no gradient');
 
-// 3. The helper reads the server's answer first ------------------------------
+// 4. The helper reads the server's answer first ------------------------------
 ok(/profile_missing/.test(helper), 'the helper reads the server missing list');
 ok(/department_id/.test(helper) && /academic_level_id/.test(helper), 'the helper falls back to the stored ids');
 
-// 4. Checkout gates on it ----------------------------------------------------
-ok(/ProfileCompletionCard/.test(checkout), 'checkout renders the completion card');
-ok(/isProfileIncomplete/.test(checkout), 'checkout asks whether the profile is incomplete');
-ok(/PROFILE_INCOMPLETE/.test(checkout), 'a stale session refusal refreshes instead of failing');
-ok(/disabled=\{placing \|\| !quoteReady \|\| \(profileIncomplete/.test(checkout), 'the order button waits for the profile');
-ok(/FE_PROFILE_COMPLETE_GATE/.test(checkout), 'the button explains why it is waiting');
+// 5. The card appears where it is needed, and only there --------------------
+ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard variant="dashboard"/.test(dashboard), 'the dashboard shows the next step');
+ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(profile), 'the profile page shows it when it is missing');
+ok(/ProfileCompletionCard variant="checkout"/.test(checkout), 'checkout can finish the profile');
+ok(!/date_of_birth: form\.date_of_birth/.test(profile) && !/type="date"/.test(profile), 'the profile editor gives customers no birthday control, only a read-only date');
 
-// 5. Profile offers the quieter version -------------------------------------
-ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(profile), 'the profile screen offers completion when it is missing');
+// 6. Checkout offers both choices -------------------------------------------
+ok(/FE_PROFILE_CHECKOUT_CHOICE_TITLE/.test(checkout), 'checkout explains the two choices');
+ok(/setCheckoutProfileChoice\('complete'\)/.test(checkout), 'choice A: complete the profile and continue');
+ok(/setCheckoutProfileChoice\('guest'\)/.test(checkout), 'choice B: continue as a guest');
+ok(/FE_PROFILE_GUEST_NOTE/.test(checkout), 'the guest choice states what it means for the account');
+ok(/createAsGuest\(requestPayload\)/.test(checkout), 'the guest choice uses the guest order endpoint');
+ok(/const guestFlow = !isAuthenticated \|\| asGuestOrder/.test(checkout), 'the rest of the submit stays on the existing guest flow');
+ok(/options\.anonymous \? null : storedToken/.test(apiClient) && /anonymous: true/.test(liveApi) && /createAsGuest/.test(liveApi), 'the guest order is sent without the saved session');
+ok(/\(isAuthenticated && !asGuestOrder\) \? paymentMethod : 'card'/.test(checkout), 'a guest order pays by card');
+ok(/disabled=\{placing \|\| !quoteReady \|\| \(profileIncomplete && checkoutProfileChoice !== 'guest'\)\}/.test(checkout), 'the order button waits for a choice');
 
-// 6. The backend half, when this is a full checkout --------------------------
+// 7. The backend half, when this is a full checkout --------------------------
 const backend = join(root, '..', 'holy-grills-backend');
 if (existsSync(backend)) {
   const migration = readFileSync(join(backend, 'migrations', '20261222120000_progressive_profiling.sql'), 'utf8');
   const orders = readFileSync(join(backend, 'app', 'routes', 'orders.py'), 'utf8');
   const auth = readFileSync(join(backend, 'app', 'routes', 'auth.py'), 'utf8');
+  const admin = readFileSync(join(backend, 'app', 'routes', 'admin.py'), 'utf8');
   const service = readFileSync(join(backend, 'app', 'services', 'auth_service.py'), 'utf8');
   const completion = readFileSync(join(backend, 'app', 'services', 'profile_completion.py'), 'utf8');
+  const messages = readFileSync(join(backend, 'app', 'messages.py'), 'utf8');
 
   ok(/add column if not exists profile_completed/.test(migration), 'the migration adds the flag');
   ok(/create trigger trg_hg_profile_completion/.test(migration), 'the migration keeps the flag correct');
   ok(/update public\.profiles[\s\S]*set profile_completed/.test(migration), 'the migration backfills existing rows');
   ok(/drop not null/.test(migration), 'the migration makes the profiling columns optional');
 
-  ok(/PROFILE_INCOMPLETE/.test(orders), 'order creation refuses an incomplete profile');
+  ok(/PROFILE_INCOMPLETE/.test(orders), 'order creation refuses an incomplete account profile');
   ok(/ENFORCE_PROFILE_COMPLETION/.test(orders), 'the gate has an operational switch');
   ok(/_profile_gate\(user_id\)/.test(orders), 'the gate runs for signed-in orders');
 
@@ -91,9 +115,19 @@ if (existsSync(backend)) {
 
   ok(/"profile_completed": profile_is_complete/.test(service), 'the API reports completeness');
   ok(/"profile_missing": missing_profile_fields/.test(service), 'the API reports what is missing');
+  ok(/MSG\.BIRTHDAY_LOCKED/.test(service), 'the API refuses a customer birthday change');
+  ok(/date_of_birth.*select|select\("date_of_birth"\)/s.test(service), 'the refusal compares against the stored birthday');
+
+  ok(/correct_user_birthday/.test(admin), 'admins can correct a birthday');
+  ok(/require_role\("admin"\)\n\ndef correct_user_birthday|def correct_user_birthday/.test(admin), 'the correction is admin only');
+  ok(/correct_birthday/.test(admin), 'the correction is audited');
+
+  ok(/We'd love to celebrate you! Add your birthday so Holy Grills can surprise you with something special when your day comes around\./.test(messages), 'the birthday copy is the approved sentence');
+  ok(/Which department are you in\?/.test(messages) && /What level are you in\?/.test(messages), 'the step headings are in the registry');
+  ok(/BIRTHDAY_LOCKED = /.test(messages), 'the lock has its own message');
 
   ok(/REQUIRED_PROFILE_FIELDS/.test(completion), 'one definition of the required fields');
   ok(!/—/.test(completion), 'no em dash in the new backend copy');
 }
 
-console.log(`PASS: signup collects identity only, the three fields are collected once, and checkout waits for them (${checks} checks)`);
+console.log(`PASS: signup collects identity only, the three fields arrive one step at a time, and checkout offers both choices (${checks} checks)`);

@@ -13,7 +13,9 @@ from unittest.mock import MagicMock, patch
 from flask import Flask, g
 
 from app.routes import orders
+from app.services import auth_service
 from app.services.profile_completion import missing_profile_fields, profile_is_complete
+from app.messages import MSG
 
 COMPLETE = {
     "role": "student",
@@ -104,6 +106,46 @@ class OrderGateTests(unittest.TestCase):
                     except Exception:
                         pass
                 gate.assert_called_once_with(USER_ID)
+
+
+class BirthdayLockTests(unittest.TestCase):
+    """The birthday is set once by the customer and corrected by an admin only."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.db = MagicMock()
+        self.query = self.db.table.return_value
+        for name in ("select", "eq", "single", "update"):
+            getattr(self.query, name).return_value = self.query
+
+    def save(self, body, stored, updated=None):
+        # First execute is the stored-birthday read, second is the write.
+        self.query.execute.side_effect = [stored, updated if updated is not None else [{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                return auth_service.update_profile(USER_ID, body)
+
+    def test_changing_a_set_birthday_is_refused(self):
+        with self.assertRaises(ValueError) as raised:
+            self.save({"date_of_birth": "2010-02-02"}, {"date_of_birth": "2000-01-01"})
+        self.assertEqual(str(raised.exception), MSG.BIRTHDAY_LOCKED)
+
+    def test_the_same_birthday_can_be_saved_again(self):
+        result = self.save({"date_of_birth": "2000-01-01"}, {"date_of_birth": "2000-01-01"})
+        self.assertEqual(result, {"id": USER_ID})
+
+    def test_the_first_set_is_allowed(self):
+        result = self.save({"date_of_birth": "2000-01-01"}, {"date_of_birth": None})
+        self.assertEqual(result, {"id": USER_ID})
+
+    def test_other_fields_never_touch_the_birthday(self):
+        # No birthday in the patch, so there is no stored-value read at all.
+        self.query.execute.side_effect = [[{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                result = auth_service.update_profile(USER_ID, {"full_name": "Ada Obi"})
+        self.assertEqual(result, {"id": USER_ID})
+        self.query.update.assert_called_once()
 
 
 if __name__ == "__main__":

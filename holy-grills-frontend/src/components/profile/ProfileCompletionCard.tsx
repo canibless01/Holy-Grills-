@@ -2,20 +2,32 @@ import { useEffect, useMemo, useState } from 'react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { liveApi } from '@/lib/liveApi';
 import { msg } from '@/lib/messages';
+import { missingProfileFields } from '@/lib/profileCompletion';
 import { toast } from '@/components/ui/use-toast';
 
+const LATER_KEY = 'hg_profile_card_later';
+
 /**
- * ProfileCompletionCard — the second half of signup.
+ * ProfileCompletionCard: the second half of signup, one step at a time.
  *
- * Signup asks for identity only, so this card collects the three fields the
- * rest of the product reads: department, academic level and birthday. It is
- * rendered where the data is first needed (checkout, blocking) and where it can
- * be finished quietly (Profile). It is not a new page and not a popup.
+ * Signup asks for identity only. This card asks for the three fields the rest of
+ * the product reads, in order and never all at once:
  *
- * `variant="checkout"` explains why the order waits. `variant="profile"` is the
- * calmer version on the account screen.
+ *   1. department (the school comes from the department mapping)
+ *   2. academic level
+ *   3. birthday
+ *
+ * Every step saves on its own before the next one appears, so closing the app
+ * loses nothing and the card resumes from the next incomplete step. The step is
+ * derived from the server's `profile_missing`, never from local progress, so a
+ * second device sees the same place in the sequence.
+ *
+ * `variant` only changes the framing:
+ *   checkout  - blocking, no postpone, explains why the order waits
+ *   dashboard - the home prompt, dismissible for the session
+ *   profile   - the calm version on the account screen, dismissible for the session
  */
-export default function ProfileCompletionCard({ variant = 'checkout', onComplete = null }) {
+export default function ProfileCompletionCard({ variant = 'dashboard', onComplete = null }) {
   const { user, refreshUser } = useHolyGrill();
   const campusId = user?.campus_id || user?.profile?.campus_id || null;
 
@@ -25,14 +37,24 @@ export default function ProfileCompletionCard({ variant = 'checkout', onComplete
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  const [faculty, setFaculty] = useState('');
-  const [departmentId, setDepartmentId] = useState(user?.profile?.department_id || '');
-  const [levelId, setLevelId] = useState(user?.profile?.academic_level_id || '');
-  const [birthday, setBirthday] = useState(user?.profile?.date_of_birth || '');
+  const [departmentId, setDepartmentId] = useState('');
+  const [levelId, setLevelId] = useState('');
+  const [birthday, setBirthday] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [postponed, setPostponed] = useState(false);
+
+  const missing = missingProfileFields(user);
+  const step = missing[0] || null;
+  const stepNumber = 3 - missing.length + 1;
 
   useEffect(() => {
+    if (variant === 'checkout') return;
+    try { setPostponed(sessionStorage.getItem(LATER_KEY) === '1'); } catch { /* private mode */ }
+  }, [variant]);
+
+  useEffect(() => {
+    if (!step || step === 'date_of_birth') return;   // the last step needs no lists
     let active = true;
     setLoading(true);
     setLoadError(false);
@@ -49,65 +71,115 @@ export default function ProfileCompletionCard({ variant = 'checkout', onComplete
       }
     })();
     return () => { active = false; };
-  }, [campusId, retry]);
+  }, [campusId, retry, step]);
 
-  const schools = useMemo(
-    () => [...new Set(departments.map((d) => (d.faculty || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [departments],
-  );
-  const schoolOf = (department) => (department.faculty || '').trim() || msg('FE_REGISTER_OTHER_SCHOOL', 'Other');
-  const visibleDepartments = useMemo(() => {
-    const scoped = schools.length && faculty ? departments.filter((d) => schoolOf(d) === faculty) : departments;
-    return [...scoped].sort((a, b) => a.name.localeCompare(b.name));
-  }, [departments, faculty, schools.length]);
+  // School is a label here, not a field: it comes from the department mapping.
+  const groupedDepartments = useMemo(() => {
+    const groups = new Map();
+    for (const department of departments) {
+      const faculty = (department.faculty || '').trim() || msg('FE_REGISTER_OTHER_SCHOOL', 'Other');
+      if (!groups.has(faculty)) groups.set(faculty, []);
+      groups.get(faculty).push(department);
+    }
+    return [...groups.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([faculty, items]) => [faculty, items.sort((a, b) => a.name.localeCompare(b.name))]);
+  }, [departments]);
 
   const today = new Date().toISOString().slice(0, 10);
-  // An empty list is not a valid answer for a field that blocks checkout:
-  // treat it like a load failure so the student gets the same retry.
-  const unavailable = loadError || (!loading && (departments.length === 0 || levels.length === 0));
+  const unavailable = (step === 'department' || step === 'academic_level')
+    && (loadError || (!loading && (departments.length === 0 || levels.length === 0)));
 
-  const handleSave = async () => {
+  const save = async (body) => {
     setError('');
-    const department = departments.find((d) => d.id === departmentId);
-    const level = levels.find((l) => l.id === levelId);
-    if (!department || !level || !birthday) {
-      setError(msg('FE_PROFILE_COMPLETE_REQUIRED', 'Fill in every field to continue.'));
-      return;
-    }
     setSaving(true);
     try {
-      // Only these three fields: updateProfile patches what it is given, so a
-      // completion never rewrites the name, phone or nickname the student set.
-      await liveApi.auth.updateProfile({
-        department: department.name,
-        academic_level: level.value || level.name || level.label || level.level,
-        date_of_birth: birthday,
-      });
+      // One field per call: the server patches only what it receives, and each
+      // step is durable on its own before the next step is offered.
+      await liveApi.auth.updateProfile(body);
       const refreshed = await refreshUser();
       if (!refreshed) throw new Error(msg('FE_PROFILE_COMPLETE_FAILED', 'Your profile could not be saved. Please retry.'));
-      toast({ title: msg('FE_PROFILE_COMPLETE_SAVED', 'Profile complete.') });
-      if (onComplete) onComplete();
+      if (!missingProfileFields(refreshed).length) {
+        toast({ title: msg('FE_PROFILE_COMPLETE_SAVED', 'Profile complete.') });
+        if (onComplete) onComplete();
+      }
     } catch (e) {
       setError(e.message || msg('FE_PROFILE_COMPLETE_FAILED', 'Your profile could not be saved. Please retry.'));
     }
     setSaving(false);
   };
 
-  const fieldClass = 'mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50';
+  const handleSave = () => {
+    setError('');
+    if (step === 'department') {
+      const department = departments.find((d) => d.id === departmentId);
+      if (!department) { setError(msg('FE_PROFILE_DEPARTMENT_REQUIRED', 'Pick your department to continue.')); return; }
+      save({ department: department.name });
+      return;
+    }
+    if (step === 'academic_level') {
+      const level = levels.find((l) => l.id === levelId);
+      if (!level) { setError(msg('FE_PROFILE_LEVEL_REQUIRED', 'Pick your level to continue.')); return; }
+      save({ academic_level: level.value || level.name || level.label || level.level });
+      return;
+    }
+    if (!birthday) { setError(msg('FE_PROFILE_DOB_REQUIRED', 'Add your birthday to continue.')); return; }
+    save({ date_of_birth: birthday });
+  };
+
+  const postpone = () => {
+    try { sessionStorage.setItem(LATER_KEY, '1'); } catch { /* private mode */ }
+    setPostponed(true);
+  };
+
+  if (!step) return null;
+  if (postponed) return null;
+
+  const heading = step === 'department'
+    ? msg('FE_PROFILE_STEP_DEPARTMENT_TITLE', 'Which department are you in?')
+    : step === 'academic_level'
+      ? msg('FE_PROFILE_STEP_LEVEL_TITLE', 'What level are you in?')
+      : msg('FE_PROFILE_STEP_DOB_TITLE', 'When is your birthday?');
+
+  const body = step === 'department'
+    ? msg('FE_PROFILE_STEP_DEPARTMENT_BODY', 'It connects you to your school and the right campus group.')
+    : step === 'academic_level'
+      ? msg('FE_PROFILE_STEP_LEVEL_BODY', 'It keeps your year group and campus activities accurate.')
+      : msg('FE_PROFILE_STEP_DOB_BODY', "We'd love to celebrate you! Add your birthday so Holy Grills can surprise you with something special when your day comes around.");
+
+  const fieldClass = 'mt-2 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50';
   const labelClass = 'block text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 space-y-3" aria-labelledby="profile-completion-title">
-      <div>
-        <h2 id="profile-completion-title" className="font-heading font-bold text-base text-foreground">
-          {msg('FE_PROFILE_COMPLETE_TITLE', 'Finish your profile')}
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {variant === 'checkout'
-            ? msg('FE_PROFILE_COMPLETE_CHECKOUT_BODY', 'Add these details to place this order. You only do this once.')
-            : msg('FE_PROFILE_COMPLETE_BODY', 'A few details set up your orders, your department and your birthday rewards.')}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+            {msg('FE_PROFILE_CARD_EYEBROW', 'Finish your profile')} · Step {stepNumber} of 3
+          </div>
+          <h2 id="profile-completion-title" className="mt-1 font-heading font-bold text-base text-foreground">{heading}</h2>
+        </div>
+        {variant !== 'checkout' && (
+          <button type="button" onClick={postpone} className="shrink-0 text-xs font-semibold text-muted-foreground hover:text-foreground">
+            {msg('FE_PROFILE_LATER', 'Later')}
+          </button>
+        )}
       </div>
+
+      {/* Progress: three segments, filled up to the step in front of you. */}
+      <div className="flex gap-1.5" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <div key={n} className={`h-1 flex-1 rounded-full ${n <= stepNumber ? 'bg-primary' : 'bg-border'}`} />
+        ))}
+      </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">{body}</p>
+
+      {variant === 'checkout' && (
+        <p className="text-xs font-semibold text-foreground">
+          {msg('FE_PROFILE_COMPLETE_CHECKOUT_BODY', 'Add these details to place this order. You only do this once.')}
+        </p>
+      )}
 
       {unavailable ? (
         <div role="alert" className="text-sm text-destructive">
@@ -116,69 +188,52 @@ export default function ProfileCompletionCard({ variant = 'checkout', onComplete
             {msg('FE_PLATFORM_RETRY', 'Retry')}
           </button>
         </div>
+      ) : step === 'department' ? (
+        <label className={labelClass}>
+          {msg('FE_PROFILE_DEPARTMENT_LABEL', 'Department')}
+          <select
+            className={fieldClass}
+            value={departmentId}
+            disabled={loading || saving}
+            onChange={(event) => setDepartmentId(event.target.value)}
+          >
+            <option value="">{msg('FE_PROFILE_DEPARTMENT_PLACEHOLDER', 'Pick your department')}</option>
+            {groupedDepartments.map(([faculty, items]) => (
+              <optgroup key={faculty} label={faculty}>
+                {items.map((department) => (
+                  <option key={department.id} value={department.id}>{department.name}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      ) : step === 'academic_level' ? (
+        <label className={labelClass}>
+          {msg('FE_PROFILE_LEVEL_LABEL', 'Level')}
+          <select
+            className={fieldClass}
+            value={levelId}
+            disabled={loading || saving}
+            onChange={(event) => setLevelId(event.target.value)}
+          >
+            <option value="">{msg('FE_PROFILE_LEVEL_PLACEHOLDER', 'Pick your level')}</option>
+            {levels.map((level) => (
+              <option key={level.id} value={level.id}>{level.name || level.label || level.level}</option>
+            ))}
+          </select>
+        </label>
       ) : (
-        <>
-          {schools.length > 0 && (
-            <label className={labelClass}>
-              {msg('FE_PROFILE_SCHOOL_LABEL', 'School / faculty')}
-              <select
-                className={fieldClass}
-                value={faculty}
-                disabled={loading || saving}
-                onChange={(event) => { setFaculty(event.target.value); setDepartmentId(''); }}
-              >
-                <option value="">{msg('FE_PROFILE_SCHOOL_PLACEHOLDER', 'Pick your school or faculty')}</option>
-                {schools.map((school) => <option key={school} value={school}>{school}</option>)}
-              </select>
-            </label>
-          )}
-
-          <label className={labelClass}>
-            {msg('FE_PROFILE_DEPARTMENT_LABEL', 'Department')}
-            <select
-              className={fieldClass}
-              value={departmentId}
-              disabled={loading || saving || (schools.length > 0 && !faculty)}
-              onChange={(event) => setDepartmentId(event.target.value)}
-            >
-              <option value="">
-                {schools.length > 0 && !faculty
-                  ? msg('FE_PROFILE_DEPARTMENT_FIRST', 'Choose your school or faculty first')
-                  : msg('FE_PROFILE_DEPARTMENT_PLACEHOLDER', 'Pick your department')}
-              </option>
-              {visibleDepartments.map((department) => (
-                <option key={department.id} value={department.id}>{department.name}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className={labelClass}>
-            {msg('FE_PROFILE_LEVEL_LABEL', 'Level')}
-            <select
-              className={fieldClass}
-              value={levelId}
-              disabled={loading || saving}
-              onChange={(event) => setLevelId(event.target.value)}
-            >
-              <option value="">{msg('FE_PROFILE_LEVEL_PLACEHOLDER', 'Pick your level')}</option>
-              {levels.map((level) => (
-                <option key={level.id} value={level.id}>{level.name || level.label || level.level}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className={labelClass}>
-            {msg('FE_PROFILE_DOB_LABEL', 'When is your birthday?')}
-            <input
-              type="date"
-              className={fieldClass}
-              value={birthday}
-              max={today}
-              disabled={saving}
-              onChange={(event) => setBirthday(event.target.value)}
-            />
-          </label>
-        </>
+        <label className={labelClass}>
+          {msg('FE_PROFILE_DOB_LABEL', 'Birthday')}
+          <input
+            type="date"
+            className={fieldClass}
+            value={birthday}
+            max={today}
+            disabled={saving}
+            onChange={(event) => setBirthday(event.target.value)}
+          />
+        </label>
       )}
 
       {error && <p role="alert" className="text-xs font-semibold text-destructive">{error}</p>}
@@ -191,6 +246,12 @@ export default function ProfileCompletionCard({ variant = 'checkout', onComplete
       >
         {saving ? msg('FE_PROFILE_COMPLETE_SAVING', 'Saving...') : msg('FE_PROFILE_COMPLETE_ACTION', 'Save and continue')}
       </button>
+
+      {step === 'date_of_birth' && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          {msg('FE_PROFILE_DOB_LOCK_NOTE', 'Your birthday is used for birthday rewards, so it is set once. Ask the team if it needs correcting.')}
+        </p>
+      )}
     </section>
   );
 }

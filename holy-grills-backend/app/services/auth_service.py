@@ -429,6 +429,14 @@ def update_profile(user_id: str, data: dict) -> dict:
         minimum_age = config.get("MINIMUM_AGE", 16)
         if age < minimum_age:
             raise ValueError(resolve_msg(MSG.REGISTER_MIN_AGE, minimum_age=minimum_age))
+        # The birthday is a permanent profile attribute: birthday rewards are
+        # granted from it, so a customer cannot rewrite it later. Only a change
+        # is refused, so re-saving an unchanged value (a profile form that posts
+        # every field) still works. Admins correct it from the admin user record.
+        stored = (db.table("profiles").select("date_of_birth").eq("id", user_id).single().execute() or {}).get("date_of_birth")
+        stored_day = str(stored)[:10] if stored else ""
+        if stored_day and stored_day != update_data["date_of_birth"][:10]:
+            raise ValueError(MSG.BIRTHDAY_LOCKED)
 
     # [D19 B-17] resolve level / department for the student's own campus (campus_id NULL rows are shared by all).
     # A value that is UNCHANGED is not re-validated, so a student whose level or department was later deactivated

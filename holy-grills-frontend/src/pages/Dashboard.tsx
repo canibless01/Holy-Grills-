@@ -6,6 +6,8 @@ import { Flame, Wallet as WalletIcon, TrendingUp, Lock, ChevronRight, ShoppingBa
 import { motion } from 'framer-motion';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
+import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
+import { isProfileIncomplete } from '@/lib/profileCompletion';
 import { formatNaira, getTierAccent, getTierProgress, getTierProgressGradient, getTierOverallProgress } from '@/lib/hgUtils';
 import { orderLockMaxReschedules, referralHp } from '@/lib/appConfig';
 import CountUp from '@/components/CountUp';
@@ -112,6 +114,11 @@ export default function Dashboard() {
         title={<span className="flex items-center gap-1.5">Welcome back <TierIcon slug={accent.slug} className="w-5 h-5 text-lg" /></span>}
         subtitle="Your points, your streak, your next plate."
       />
+
+      {/* Progressive profiling: the dashboard is the first screen after signup,
+          so the next step belongs here, above the streak. It disappears by
+          itself once department, level and birthday are all on the profile. */}
+      {isProfileIncomplete(user) && <ProfileCompletionCard variant="dashboard" />}
 
       {/* Login streak — auto/system-read, no button. Aligned to the backend's
           Mon–Sun week_progress so the flames reflect the days you actually logged in. */}
