@@ -192,6 +192,24 @@ export default function Checkout() {
   const [guestEmail, setGuestEmail] = useState('');
   const confirmedContact = useRef('');
   const contactSubmitting = useRef(false);
+  // A signed-in customer who chose the guest path still has a name and an email
+  // on the account. Seed those into the guest fields so nobody retypes what we
+  // already hold, and let them change anything that differs for this order.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    setGuestName((value) => value || user?.full_name || '');
+    setGuestPhone((value) => value || user?.profile?.phone || user?.phone || '');
+    setGuestEmail((value) => value || user?.email || '');
+  }, [isAuthenticated, user?.id, user?.full_name, user?.email, user?.phone, user?.profile?.phone]);
+  const guestFlow = !isAuthenticated || asGuestOrder;
+  const rawGuestPhone = (guestPhone || user?.profile?.phone || user?.phone || '').replace(/[\s()\-]/g, '');
+  const guestIdentity = {
+    name: (guestName || user?.full_name || '').trim(),
+    // A stored number can arrive as 234801..., which the validator reads as
+    // missing its plus. Normalise it once here, not in three places.
+    phone: rawGuestPhone.startsWith('234') && rawGuestPhone.length === 13 ? `+${rawGuestPhone}` : rawGuestPhone,
+    email: (guestEmail || user?.email || '').trim().toLowerCase(),
+  };
   useEffect(() => { confirmedContact.current = ''; }, [user?.id, campus?.id]);
   const [contactAction, setContactAction] = useState<'order' | 'schedule' | null>(null);
   const [contactDraft, setContactDraft] = useState('');
@@ -207,6 +225,10 @@ export default function Checkout() {
   };
 
   const [error, setError] = useState(null);
+  // A PRICE_CHANGED reply whose refreshed total equals the total on screen is not
+  // a price change the shopper can act on. It gets one quiet retry with the
+  // server's own quote instead of a banner accusing them of missing a new price.
+  const priceRetried = useRef(false);
   // `available_sides` are the backend's curated free-side items — the only
   // things a credit can be spent on (GET /free-sides).
   const [freeSideCredits, setFreeSideCredits] = useState<{
@@ -573,11 +595,11 @@ export default function Checkout() {
         notes,
         contact_phone: confirmedContact.current || user?.phone || user?.profile?.phone || guestPhone || '',
         ...(paymentMethod === 'split' && isAuthenticated && !asGuestOrder ? { wallet_amount: walletAmount } : {}),
-        ...(!isAuthenticated || asGuestOrder
+        ...(guestFlow
           ? {
-            guest_name: guestName || user?.full_name || '',
-            guest_phone: guestPhone || user?.phone || user?.profile?.phone || '',
-            guest_email: (guestEmail || user?.email || '').toLowerCase(),
+            guest_name: guestIdentity.name,
+            guest_phone: guestIdentity.phone,
+            guest_email: guestIdentity.email,
           }
           : {}),
         // A saved address the guest picked: the backend re-reads its stored
@@ -636,10 +658,10 @@ export default function Checkout() {
       if (radiusError) { setError(radiusError); return false; }
       if (!deliveryAddress.trim()) { setError(msg('FE_CHECKOUT_READABLE_ADDRESS', 'Enter a street, junction or clear delivery address so your rider can find you.')); return false; }
     }
-    if (!isAuthenticated || asGuestOrder) {
-      if (!guestName.trim()) { setError(msg('FE_CHECKOUT_ENTER_NAME', 'Please enter your name')); return false; }
-      if (!guestPhone.match(/^(0|\+234)\d{10}$/)) { setError(msg('FE_CHECKOUT_INVALID_PHONE', 'Phone must be 11 digits (080...) or +234 + 10 digits')); return false; }
-      if (!guestEmail.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) { setError(msg('FE_CHECKOUT_INVALID_EMAIL', 'Please enter a valid email')); return false; }
+    if (guestFlow) {
+      if (!guestIdentity.name) { setError(msg('FE_CHECKOUT_ENTER_NAME', 'Please enter your name')); return false; }
+      if (!guestIdentity.phone.match(/^(0|\+234)\d{10}$/)) { setError(msg('FE_CHECKOUT_INVALID_PHONE', 'Phone must be 11 digits (080...) or +234 + 10 digits')); return false; }
+      if (!guestIdentity.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestIdentity.email)) { setError(msg('FE_CHECKOUT_INVALID_EMAIL', 'Please enter a valid email')); return false; }
     }
     if (effectivePayment === 'split' && isAuthenticated) {
       if (walletAmount <= 0) { setError(msg('FE_CHECKOUT_SPLIT_AMOUNT_REQUIRED', 'Enter a wallet amount for your split payment.')); return false; }
@@ -670,7 +692,28 @@ export default function Checkout() {
         return;
       }
       if (code === 'PRICE_CHANGED') {
-        setQuoteState({ key: quoteKey, data: detail.quote });
+        const fresh = detail.quote || null;
+        setQuoteState({ key: quoteKey, data: fresh });
+        const shownTotal = Number(quote?.total_amount);
+        const freshTotal = Number(fresh?.total_amount);
+        const sameMoney = Number.isFinite(shownTotal) && Number.isFinite(freshTotal)
+          && Math.abs(shownTotal - freshTotal) < 0.01;
+        if (sameMoney && fresh && !priceRetried.current) {
+          // Same money, different preview plan. Adopt the server's quote — its
+          // reward and free-side snapshots included — and try exactly once more.
+          priceRetried.current = true;
+          const retryPayload = {
+            ...payload,
+            expected_total: freshTotal,
+            expected_reward_claims: fresh.reward_claims,
+            expected_free_sides: fresh.free_sides || [],
+            expected_hp_bonus_plan: fresh.hp_bonus_plan,
+            expected_food_hp_plan: fresh.food_hp_plan,
+          };
+          try { await submitOrder(retryPayload); }
+          catch (retryError) { setError(retryError?.message || e.message); setPlacing(false); }
+          return;
+        }
         setError(e.message); setPlacing(false); return;
       }
       // "Today's orders are full" — ORDERING_WINDOW_AT_CAPACITY carries a
@@ -764,7 +807,6 @@ export default function Checkout() {
 
   const submitOrder = async (payload: CreateOrderPayload, recover = false) => {
     const submittedCart = recover ? pendingCheckout?.cart_items : cart?.items;
-    const guestFlow = !isAuthenticated || asGuestOrder;
     if (!orderRequest.current) {
       orderRequest.current = (async () => {
         const base = { ...payload };
@@ -1048,13 +1090,23 @@ export default function Checkout() {
         </div>
       )}
 
-      {/* Guest details */}
-      {!isAuthenticated && (
-        <div className="hg-card space-y-2">
-          <h3 className="hg-section-title flex items-center gap-2"><User className="w-4 h-4 text-primary" /> Your Details</h3>
-          <input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Full name" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
-          <input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="08012345678" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
-          <input value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder="Email (for order confirmation)" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
+      {/* Guest details. Signed-in customers who chose the guest path see this
+          too, prefilled from their account: a guest order still needs a name,
+          a phone and an email the receipt can go to. */}
+      {guestFlow && (
+        <div className="hg-card space-y-2" aria-labelledby="checkout-guest-details">
+          <h3 id="checkout-guest-details" className="hg-section-title flex items-center gap-2">
+            <User className="w-4 h-4 text-primary" />
+            {asGuestOrder ? msg('FE_CHECKOUT_GUEST_DETAILS_ON_ACCOUNT', 'Your details for this guest order') : msg('FE_CHECKOUT_GUEST_DETAILS', 'Your Details')}
+          </h3>
+          {asGuestOrder && (
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              {msg('FE_CHECKOUT_GUEST_DETAILS_PREFILLED', 'Filled in from your account. Change anything that is different for this order.')}
+            </p>
+          )}
+          <input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder={msg('FE_CHECKOUT_GUEST_NAME', 'Full name')} autoComplete="name" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
+          <input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="08012345678" autoComplete="tel" inputMode="tel" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
+          <input value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder={msg('FE_CHECKOUT_GUEST_EMAIL', 'Email (for order confirmation)')} autoComplete="email" inputMode="email" className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
         </div>
       )}
 
@@ -1433,27 +1485,27 @@ export default function Checkout() {
           />
         ) : (
           <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-card" aria-labelledby="checkout-profile-choice">
-            <div className="flex items-start gap-3 border-b border-border bg-secondary/50 px-4 py-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                <User className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 border-b border-border bg-secondary/50 px-3.5 py-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <User className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
                   {msg('FE_PROFILE_CARD_EYEBROW', 'Finish your profile')}
                 </p>
-                <h2 id="checkout-profile-choice" className="mt-0.5 font-heading text-[15px] font-extrabold leading-snug text-foreground">
+                <h2 id="checkout-profile-choice" className="mt-0.5 font-heading text-sm font-extrabold leading-tight text-foreground">
                   {msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')}
                 </h2>
               </div>
             </div>
-            <div className="space-y-3 p-4">
-              <p className="text-xs leading-relaxed text-muted-foreground">
+            <div className="space-y-2.5 p-3.5">
+              <p className="text-[11px] leading-snug text-muted-foreground">
                 {msg('FE_PROFILE_CHECKOUT_CHOICE_BODY', 'Completing your profile places this order on your account, so Holy Points and order history follow you. Continuing as a guest places it without your account, and the details stay on the guest receipt.')}
               </p>
               <button
                 type="button"
                 onClick={() => setCheckoutProfileChoice('complete')}
-                className="w-full rounded-xl bg-primary py-3 font-bold text-white transition-opacity"
+                className="w-full rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition-opacity"
               >
                 {msg('FE_PROFILE_COMPLETE_AND_CONTINUE', 'Complete profile and continue')}
               </button>
@@ -1467,14 +1519,14 @@ export default function Checkout() {
                   if (!guestEmail) setGuestEmail(user?.email || '');
                   setCheckoutProfileChoice('guest');
                 }}
-                className="w-full rounded-xl border border-border py-3 font-bold text-foreground transition-colors hover:border-primary/40"
+                className="w-full rounded-xl border border-border py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary/40"
               >
                 {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
               </button>
               <button
                 type="button"
                 onClick={() => setProfilePromptOpen(false)}
-                className="w-full text-center text-[11px] font-semibold text-muted-foreground underline"
+                className="w-full text-center text-[10px] font-semibold text-muted-foreground underline"
               >
                 {msg('FE_PROFILE_CHECKOUT_NOT_NOW', 'Not now')}
               </button>
