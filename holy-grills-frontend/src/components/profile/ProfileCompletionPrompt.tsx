@@ -15,6 +15,12 @@ import ProfileCompletionCard from './ProfileCompletionCard';
  * Visibility is owned by the page (`open`), so a page can reopen it from a small
  * reminder row after the customer chooses "Later". The card itself keeps the
  * questions, the stepper and the saving.
+ *
+ * `force` is for a prompt the person asked for by name ("Use my account instead"
+ * at checkout). The queue exists to stop uninvited pop-ups stacking; it should
+ * never swallow a control the customer just pressed, and a session dismissal
+ * should not make that control look broken. A forced prompt does not hold the
+ * queue's turn, because it is not competing for it.
  */
 export const PROFILE_PROMPT_ID = 'profile-completion';
 
@@ -26,11 +32,12 @@ export default function ProfileCompletionPrompt({
   onLater = null,
   title = null,
   children = null,
+  force = false,
 }) {
   useMessages();
   const contentRef = useRef(null);
-  const entitled = usePromptTurn(PROFILE_PROMPT_ID, PROMPT_PRIORITY.profile, open);
-  const visible = Boolean(open && entitled);
+  const entitled = usePromptTurn(PROFILE_PROMPT_ID, PROMPT_PRIORITY.profile, open && !force);
+  const visible = Boolean(open && (force || entitled));
 
   return (
     <Dialog open={visible} onOpenChange={(next) => { if (!next) onOpenChange(false); }}>

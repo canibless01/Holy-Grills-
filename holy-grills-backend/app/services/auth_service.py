@@ -7,7 +7,7 @@ from datetime import datetime, timezone, date
 from app.utils.tz import today_wat
 from app.utils.logger import get_logger
 from app.utils.reference_data import resolve_level, resolve_department
-from app.utils.validators import validate_uuid
+from app.utils.validators import normalize_nigerian_phone, validate_uuid
 from flask import current_app
 from app.db import get_db, get_user_client, SupabaseError
 from app.services.notification_service import send_notification
@@ -41,7 +41,10 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
     # blank is not data: "" would fail on the date column and would make a profile
     # look filled in to every text check, so every optional value is normalised to
     # None here and simply not written unless it carries something.
-    phone = (phone or "").strip() or None
+    # 08031234567 and +2348031234567 are the same number. Normalise before the
+    # pattern check so the 080 form people actually type is accepted and stored
+    # in one shape.
+    phone = normalize_nigerian_phone(phone)
     date_of_birth = (date_of_birth or "").strip() or None
     referred_by_code = (referred_by_code or "").strip() or None
     department = (department or "").strip() or None
@@ -437,8 +440,11 @@ def update_profile(user_id: str, data: dict) -> dict:
         else:
             update_data["nickname"] = nickname
 
-    if update_data.get("phone"):
-        if not re.match(config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$"), update_data["phone"]):
+    if "phone" in update_data:
+        update_data["phone"] = normalize_nigerian_phone(update_data.get("phone"))
+        if update_data["phone"] and not re.match(
+            config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$"), update_data["phone"]
+        ):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 
     if "date_of_birth" in update_data:

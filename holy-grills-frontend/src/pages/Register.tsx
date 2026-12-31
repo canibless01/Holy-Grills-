@@ -155,9 +155,9 @@ export default function Register() {
         <AuthField icon={User} label="Full Name" value={form.full_name} onChange={(e) => set('full_name', e.target.value)} placeholder="Jane Doe" autoComplete="name" />
         <AuthField icon={User} label="Nickname (optional)" value={form.nickname} onChange={(e) => set('nickname', e.target.value)} placeholder="e.g. Speedy" />
 
-        <AuthField icon={Mail} label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="student@futa.edu.ng" autoComplete="email" />
+        <AuthField icon={Mail} label="Email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" autoComplete="email" />
 
-        <AuthField icon={Phone} label="Phone Number" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08012345678 or +2348012345678" autoComplete="tel" />
+        <AuthField icon={Phone} label="Phone Number" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08012345678" autoComplete="tel" />
 
         {/* Campus — Domain 0 multi-tenancy. Prefilled from the guest gate
             selection; user can confirm/switch. Sent as campus_id on register. */}

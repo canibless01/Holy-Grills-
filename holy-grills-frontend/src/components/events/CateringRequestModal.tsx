@@ -79,7 +79,7 @@ export default function CateringRequestModal({ open, onClose }) {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <input className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary/40" placeholder="Email *" type="email" value={form.email} onChange={set('email')} />
-                  <input className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary/40" placeholder="Phone (080…)" value={form.phone} onChange={set('phone')} />
+                  <input className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary/40" placeholder="08012345678" value={form.phone} onChange={set('phone')} />
                 </div>
                 <input className="w-full p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary/40" placeholder="Event name *" value={form.event_name} onChange={set('event_name')} />
                 <div className="grid grid-cols-2 gap-3">

@@ -55,6 +55,39 @@ different for this order."), and stays editable. The same values are what get
 validated and sent, so a prefilled field can never read as missing. A stored
 `234...` number is normalised to `+234...` before validation.
 
+## 3b. The guest path is a choice, not a trap (2026-12-21)
+
+Three complaints, one shape: the guest path told you where you were and then made
+it hard to leave.
+
+* The panel that says "you are ordering as a guest" was titled with the button
+  label it repeated ("Continue as guest"), carried a long paragraph, and offered
+  the way back to the account as a small red line of text under it. It is now a
+  short statement ("Ordering as a guest", one line: not on your account, tracking
+  goes to the email you enter) with a full width bordered button, "Use my account
+  instead". It sits beside Place Order without competing with it.
+* Pressing it opens the pop-up. It used to set the page into a state and open the
+  pop-up, and if the pop-up was already dismissed for the session the state
+  changed with nothing on screen: the guest panel vanished, the order was gated,
+  and the only way back was invisible. An explicit press now always opens the
+  pop-up (`force` on `ProfileCompletionPrompt`, which skips the queue turn without
+  holding it), and the page state only changes when a choice is actually made.
+* Choosing "Continue as guest" inside the pop-up now closes it and dismisses it
+  for the session. Before, the panel stayed open showing the same thing, so the
+  button looked dead. And pausing inside the steps ("Later") now hands the order
+  back to the guest path instead of leaving a half-chosen profile blocking Place
+  Order.
+
+## 3c. Split says bank, not card
+
+The payment picker's third option read "Split (Wallet + Card)" with "Pay part with
+wallet, rest with card", and the live amount was labelled "Card portion". Paystack
+is not restricted to cards, so the wording asked for a card that the flow does not
+require. It is now "Split (Wallet + Bank)", "Pay part with wallet, the rest by bank
+transfer", and "Bank portion: ...". The signed-out banner says the same thing
+("Guest checkout, pay by bank transfer or card"). The method ids are unchanged:
+this is copy, not behaviour.
+
 ## 4. The pop-up fits
 
 The profiling pop-up was readable but loose. The header, stepper, body copy, fields
@@ -64,6 +97,6 @@ the checkout choice is 261px. Same questions, same saves, same order.
 
 ## Evidence
 
-`docs/evidence/checkout-clarity/` has the five captures and a table explaining each.
+`docs/evidence/checkout-clarity/` has the nine captures and a table explaining each.
 `scripts/checkout-clarity-evidence.mjs` takes them and runs the assertions;
-`scripts/test-checkout-clarity.mjs` (37 checks, in `npm run build`) guards the source.
+`scripts/test-checkout-clarity.mjs` (48 checks, in `npm run build`) guards the source.

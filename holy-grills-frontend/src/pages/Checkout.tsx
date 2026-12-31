@@ -76,6 +76,10 @@ export default function Checkout() {
   // finishes the profile or picks the guest path, and the reminder row brings the
   // pop-up back.
   const [profilePromptOpen, setProfilePromptOpen] = useState(false);
+  // True when the person pressed a control that opens the pop-up themselves. An
+  // explicit press must always show it, even if the prompt was dismissed for
+  // the session earlier (say, when they picked the guest path).
+  const [profilePromptForced, setProfilePromptForced] = useState(false);
   const profilePromptOpened = useRef(false);
   const asGuestOrder = profileIncomplete && checkoutProfileChoice === 'guest';
   const [deliveryGroup, setDeliveryGroup] = useState('all');
@@ -797,7 +801,7 @@ export default function Checkout() {
     if (contactSubmitting.current) return;
     const phone = contactDraft.replace(/[\s()\-]/g, '');
     if (!/^(?:0[789]\d{9}|\+?234[789]\d{9})$/.test(phone)) {
-      setContactError(msg('FE_CHECKOUT_CONTACT_INVALID', 'Enter a reachable Nigerian mobile number: 08012345678 or +2348012345678.')); return;
+      setContactError(msg('FE_CHECKOUT_CONTACT_INVALID', 'Enter a reachable Nigerian mobile number, for example 08012345678.')); return;
     }
     confirmedContact.current = phone;
     const action = contactAction; setContactAction(null);
@@ -1061,7 +1065,7 @@ export default function Checkout() {
       {!isAuthenticated && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-primary/10 border border-primary/30">
           <User className="w-4 h-4 text-primary shrink-0" />
-          <div className="text-xs text-primary">Guest checkout, pay by card. <button onClick={() => navigate('/login')} className="font-bold underline">Sign in</button> to use wallet and earn HP.</div>
+          <div className="text-xs text-primary">{msg('FE_CHECKOUT_GUEST_PAY_NOTE', 'Guest checkout, pay by bank transfer or card.')} <button onClick={() => navigate('/login')} className="font-bold underline">{msg('FE_CHECKOUT_SIGN_IN', 'Sign in')}</button> {msg('FE_CHECKOUT_GUEST_PAY_SIGN_IN_TAIL', 'to use wallet and earn HP.')}</div>
         </div>
       )}
 
@@ -1318,7 +1322,10 @@ export default function Checkout() {
           {[
             { id: 'wallet' as PaymentMethod, label: 'Wallet', icon: Wallet, desc: wallet ? `Balance: ${formatNaira(wallet.balance)}` : '', authOnly: true },
             { id: 'card' as PaymentMethod, label: 'Pay with your bank', icon: CreditCard, desc: 'Card, transfer, USSD or local bank on Paystack' },
-            { id: 'split' as PaymentMethod, label: 'Split (Wallet + Card)', icon: Split, desc: 'Pay part with wallet, rest with card', authOnly: true },
+            // The non-wallet half goes through Paystack, where a customer can pay
+            // by transfer, card or USSD. Saying "card" made it read as the only
+            // option, and implied you needed one to split.
+            { id: 'split' as PaymentMethod, label: msg('FE_CHECKOUT_SPLIT_LABEL', 'Split (Wallet + Bank)'), icon: Split, desc: msg('FE_CHECKOUT_SPLIT_DESC', 'Pay part with wallet, the rest by bank transfer'), authOnly: true },
           ].filter((pm) => !pm.authOnly || isAuthenticated).map((pm) => {
             const Icon = pm.icon;
             return (
@@ -1334,7 +1341,7 @@ export default function Checkout() {
           <div className="mt-3 animate-slide-up">
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Wallet Amount (max {formatNaira(Math.min(wallet?.balance || 0, total))})</label>
             <input type="number" value={walletAmount} onChange={(e) => setWalletAmount(Math.min(wallet?.balance || 0, total, Math.max(0, parseInt(e.target.value) || 0)))} max={Math.min(wallet?.balance || 0, total)} className="w-full mt-1.5 p-3 rounded-xl border border-border text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
-            <p className="text-xs text-muted-foreground mt-1">Card portion: {formatNaira(Math.max(0, total - walletAmount))}</p>
+            <p className="text-xs text-muted-foreground mt-1">{msg('FE_CHECKOUT_SPLIT_REMAINDER', 'Bank portion: {amount}', { amount: formatNaira(Math.max(0, total - walletAmount)) })}</p>
           </div>
         )}
         {effectivePayment === 'wallet' && wallet && wallet.balance < total && (
@@ -1466,7 +1473,11 @@ export default function Checkout() {
           profile sits in the scroll of a page whose job is the order. */}
       <ProfileCompletionPrompt
         open={profilePromptOpen}
-        onOpenChange={setProfilePromptOpen}
+        force={profilePromptForced}
+        onOpenChange={(next) => {
+          setProfilePromptOpen(next);
+          if (!next) setProfilePromptForced(false);
+        }}
         title={
           checkoutProfileChoice === 'complete'
             ? msg('FE_PROFILE_DIALOG_TITLE', 'Finish your profile')
@@ -1483,7 +1494,13 @@ export default function Checkout() {
               setProfilePromptOpen(false);
               dismissPrompt(PROFILE_PROMPT_ID);
             }}
-            onLater={() => setProfilePromptOpen(false)}
+            onLater={() => {
+              setProfilePromptOpen(false);
+              // They opened the steps, then paused. Do not leave them holding an
+              // order that cannot be placed: the guest path they already had is
+              // still there, and the button to come back is right below.
+              setCheckoutProfileChoice('guest');
+            }}
           />
         ) : (
           <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-card" aria-labelledby="checkout-profile-choice">
@@ -1520,6 +1537,11 @@ export default function Checkout() {
                   if (!guestPhone) setGuestPhone(user?.profile?.phone || user?.phone || '');
                   if (!guestEmail) setGuestEmail(user?.email || '');
                   setCheckoutProfileChoice('guest');
+                  // The question has been answered, so close the dialog and stop
+                  // asking for the rest of the session. Leaving it open made the
+                  // button look dead: same panel, no visible change.
+                  setProfilePromptOpen(false);
+                  dismissPrompt(PROFILE_PROMPT_ID);
                 }}
                 className="w-full rounded-xl border border-border py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary/40"
               >
@@ -1550,22 +1572,33 @@ export default function Checkout() {
               ? msg('FE_PROFILE_REMINDER_ACTION', 'Open')
               : msg('FE_PROFILE_CHECKOUT_CHOOSE', 'Choose')
           }
-          onOpen={() => setProfilePromptOpen(true)}
+          onOpen={() => { setProfilePromptForced(true); setProfilePromptOpen(true); }}
         />
       )}
 
       {profileIncomplete && checkoutProfileChoice === 'guest' && (
-        <section className="rounded-2xl border border-border bg-card p-4 space-y-2" aria-labelledby="checkout-guest-note">
-          <h2 id="checkout-guest-note" className="font-heading font-bold text-sm text-foreground">
-            {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
-          </h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {msg('FE_PROFILE_GUEST_NOTE', 'This order will be placed as a guest order. It is trackable with the link we send you, but it is not attached to your account.')}
-          </p>
+        // A statement of where the order goes, and one clear way back to the
+        // account. The way back is a full width secondary button rather than a
+        // red line of text: a link that small does not read as a control, and
+        // this one has to be found by someone who changed their mind.
+        <section className="rounded-2xl border border-border bg-card p-3.5" aria-labelledby="checkout-guest-note">
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 id="checkout-guest-note" className="font-heading text-sm font-extrabold leading-tight text-foreground">
+                {msg('FE_PROFILE_GUEST_ORDERING', 'Ordering as a guest')}
+              </h2>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                {msg('FE_PROFILE_GUEST_NOTE', 'Not on your account. We send the tracking link to the email you enter.')}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() => { setCheckoutProfileChoice('ask'); setProfilePromptOpen(true); }}
-            className="text-xs font-bold text-primary hover:underline"
+            onClick={() => { setProfilePromptForced(true); setProfilePromptOpen(true); }}
+            className="mt-2.5 w-full rounded-xl border border-border py-2.5 text-sm font-bold text-foreground transition-colors hover:border-primary/40"
           >
             {msg('FE_PROFILE_USE_ACCOUNT_INSTEAD', 'Use my account instead')}
           </button>
