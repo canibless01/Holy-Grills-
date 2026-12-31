@@ -144,6 +144,21 @@ if (existsSync(backend)) {
 
   ok(/REQUIRED_PROFILE_FIELDS/.test(completion), 'one definition of the required fields');
   ok(!/—/.test(completion), 'no em dash in the new backend copy');
+
+  // The database side has to be usable by admins and honest about a blank field.
+  ok(/reporting_profiles/.test(migration) && /drop view public\.reporting_profiles/.test(migration),
+    'the one SQL file rebuilds reporting_profiles so the flag is visible to reports');
+  ok(/@deleted\.holygrills\.com\.ng/.test(migration), 'the one SQL file clears study references on anonymised rows');
+  ok(/department = d\.name/.test(migration), 'the one SQL file backfills the readable department text');
+  ok(/department_id/.test(auth) && /"department": None/.test(auth),
+    'account deletion clears the study references itself');
+  ok(/profile_completed/.test(admin), 'admins can read the completion flag');
+  ok(/"profile_completed"/.test(service) && !/update_data.*profile_completed/.test(service),
+    'the API reads the flag and never writes it');
+  ok(/\(date_of_birth or ""\)\.strip\(\) or None/.test(service), 'a blank birthday is never stored at signup');
+  ok(/if not submitted:/.test(service) && /MSG\.BIRTHDAY_LOCKED/.test(service),
+    'a blank or null birthday cannot clear a set one');
+  ok(/faculty.*dept_row\.get\("faculty"\)/.test(service), 'a department save always carries its faculty text');
 }
 
 // 9. Brand search returns one page -------------------------------------------

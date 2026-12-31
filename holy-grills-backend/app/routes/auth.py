@@ -1023,6 +1023,19 @@ def delete_account():
             return jsonify({"error": MSG.ACCOUNT_DELETE_OPEN_ORDERS}), 409
         return jsonify({"error": err_msg}), 400
 
+    # hg_anonymize_user scrubs the readable fields, but older versions of it left
+    # `department_id` (and the level id) behind, which still says which department
+    # a deleted person studied in. Clear the study references here as well, so a
+    # deletion is a deletion whichever version of the function the database has.
+    # Two updates, so a database without the level id column still loses the
+    # department reference instead of failing both.
+    for cleared in ({"department": None, "department_id": None, "faculty": None},
+                    {"academic_level": None, "academic_level_id": None}):
+        try:
+            db.table("profiles").eq("id", g.user_id).update(cleared)
+        except Exception as e:
+            logger.warning("delete_account: %s not cleared for %s: %s", sorted(cleared), g.user_id, e)
+
     _lock_auth_account(g.user_id)                          # frees the email + blocks login (logged on failure)
     _revoke_all_sessions(g.user_id, g.jwt_token)           # logged on failure
 

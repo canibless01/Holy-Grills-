@@ -190,5 +190,225 @@ class BirthdayLockTests(unittest.TestCase):
         self.query.update.assert_called_once()
 
 
+class BirthdayCannotBeClearedTests(unittest.TestCase):
+    """A blank birthday is a rewrite: nulling it then setting today wins the gift again."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.db = MagicMock()
+        self.query = self.db.table.return_value
+        for name in ("select", "eq", "single", "update"):
+            getattr(self.query, name).return_value = self.query
+
+    def save(self, body, stored):
+        self.query.execute.side_effect = [stored, [{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                return auth_service.update_profile(USER_ID, body)
+
+    def test_null_does_not_clear_a_set_birthday(self):
+        with self.assertRaises(ValueError) as raised:
+            self.save({"date_of_birth": None}, {"date_of_birth": "2000-01-01"})
+        self.assertEqual(str(raised.exception), MSG.BIRTHDAY_LOCKED)
+
+    def test_blank_does_not_clear_a_set_birthday(self):
+        with self.assertRaises(ValueError) as raised:
+            self.save({"date_of_birth": "   "}, {"date_of_birth": "2000-01-01"})
+        self.assertEqual(str(raised.exception), MSG.BIRTHDAY_LOCKED)
+
+    def test_blank_on_an_unset_birthday_is_a_no_op(self):
+        result = self.save({"date_of_birth": ""}, {"date_of_birth": None})
+        self.assertEqual(result, {"id": USER_ID})
+        self.assertNotIn("date_of_birth", self.query.update.call_args[0][0])
+
+    def test_a_client_cannot_write_the_flag(self):
+        self.query.execute.side_effect = [[{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                auth_service.update_profile(USER_ID, {"full_name": "Ada Obi", "profile_completed": False})
+        self.assertNotIn("profile_completed", self.query.update.call_args[0][0])
+
+
+class DepartmentTextTests(unittest.TestCase):
+    """Saving a department id must also store the text a birthday report reads."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.db = MagicMock()
+        self.query = self.db.table.return_value
+        for name in ("select", "eq", "single", "update"):
+            getattr(self.query, name).return_value = self.query
+        self.written = {}
+
+    def save(self, body, stored, resolver):
+        self.query.execute.side_effect = [stored, [{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                with patch.object(auth_service, "resolve_department", side_effect=resolver):
+                    with patch.object(self.query, "update", side_effect=self._capture):
+                        return auth_service.update_profile(USER_ID, body)
+
+    def _capture(self, patch_body):
+        self.written.update(patch_body)
+        return self.query
+
+    def test_an_id_alone_still_writes_the_name_and_faculty(self):
+        dept = {"id": "44444444-4444-4444-8444-444444444444", "name": "Computer Science", "faculty": "School of Computing"}
+        self.save({"department_id": dept["id"]}, {"campus_id": None, "department": None, "academic_level": None}, [dept])
+        self.assertEqual(self.written["department"], "Computer Science")
+        self.assertEqual(self.written["department_id"], dept["id"])
+        self.assertEqual(self.written["faculty"], "School of Computing")
+
+    def test_an_unknown_id_is_refused(self):
+        with self.assertRaises(ValueError):
+            self.save({"department_id": "44444444-4444-4444-8444-444444444444"},
+                      {"campus_id": None, "department": None, "academic_level": None}, [None])
+
+    def test_a_malformed_id_is_refused_before_any_read(self):
+        with self.assertRaises(ValueError):
+            self.save({"department_id": "not-a-uuid"}, {"campus_id": None}, [])
+        self.query.execute.assert_not_called()
+
+    def test_clearing_still_clears_every_derived_column(self):
+        self.save({"department": ""}, {"campus_id": None, "department": "Computer Science", "academic_level": None}, [])
+        self.assertIsNone(self.written["department"])
+        self.assertIsNone(self.written["department_id"])
+        self.assertIsNone(self.written["faculty"])
+
+
+class SingleSqlFileTests(unittest.TestCase):
+    """One paste has to fix every database-side gap, not just the flag."""
+
+    def setUp(self):
+        with open("migrations/20261222120000_progressive_profiling.sql") as handle:
+            self.sql = handle.read()
+
+    def test_the_flag_and_its_trigger_are_here(self):
+        self.assertIn("add column if not exists profile_completed", self.sql)
+        self.assertIn("hg_profile_row_complete", self.sql)
+        self.assertIn("trg_hg_profile_completion", self.sql)
+
+    def test_the_reporting_view_is_rebuilt_with_the_flag(self):
+        self.assertIn("reporting_profiles", self.sql)
+        self.assertIn("drop view public.reporting_profiles", self.sql)
+
+    def test_department_text_is_backfilled_from_the_id(self):
+        self.assertIn("department = d.name", self.sql)
+        self.assertIn("p.department_id = d.id", self.sql)
+
+    def test_anonymised_rows_lose_their_study_references(self):
+        self.assertIn("@deleted.holygrills.com.ng", self.sql)
+        # The statement is assembled from whichever study columns exist, so the
+        # check is the candidate list plus the null assignment it formats.
+        self.assertIn("'department_id', 'academic_level_id'", self.sql)
+        self.assertIn("%s = null", self.sql)
+
+
+class SignupShapeTests(unittest.TestCase):
+    """Optional fields may be omitted, null or blank, and a blank is never stored."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.app.config.update(PHONE_REGEX_PATTERN=r"^\+234[0-9]{10}$", MINIMUM_AGE=16)
+        self.db = MagicMock()
+        self.profiles = MagicMock()
+        other = MagicMock()
+        for name in ("select", "eq", "is_", "limit", "order"):
+            getattr(other, name).return_value = other
+        other.execute.return_value = []
+        self.db.table.side_effect = lambda name: self.profiles if name == "profiles" else other
+        self.profiles.select.return_value.eq.return_value.execute.return_value = []
+        self.profiles.insert = MagicMock(return_value=[{"id": USER_ID}])
+        self.db.auth_sign_up.return_value = {"user": {"id": USER_ID}}
+
+    def register(self, **fields):
+        with self.app.app_context():
+            with patch.object(auth_service, "get_db", return_value=self.db), \
+                 patch.object(auth_service, "get_user_client", return_value=self.db), \
+                 patch.object(auth_service.hp_service, "award_signup_bonus", return_value=None), \
+                 patch("app.services.tier_service.ensure_initial_student_tier", return_value=None), \
+                 patch("app.services.welcome_credit_service.grant_signup_credit", return_value=None), \
+                 patch("app.services.onesignal_email.sync_email_subscription_async", return_value=None):
+                auth_service.register(email="jane@futa.edu.ng", password="Password1!",
+                                      full_name="Jane Doe", **fields)
+        return self.profiles.insert.call_args[0][0]
+
+    def test_omitted_fields_are_not_written(self):
+        payload = self.register(phone="+2348012345678")
+        self.assertNotIn("date_of_birth", payload)
+        self.assertNotIn("department", payload)
+        self.assertNotIn("academic_level", payload)
+
+    def test_blank_fields_are_not_written(self):
+        payload = self.register(phone="+2348012345678", date_of_birth="  ", department="",
+                                academic_level="", nickname="")
+        self.assertNotIn("date_of_birth", payload)
+        self.assertNotIn("department", payload)
+        self.assertNotIn("academic_level", payload)
+        self.assertNotIn("nickname", payload)
+        self.assertFalse([v for v in payload.values() if isinstance(v, str) and not v.strip()])
+
+    def test_a_department_id_alone_still_writes_the_name_and_faculty(self):
+        dept = {"id": "44444444-4444-4444-8444-444444444444", "name": "Computer Science", "faculty": "School of Computing"}
+        with patch.object(auth_service, "resolve_department", return_value=dept):
+            payload = self.register(phone="+2348012345678", department_id=dept["id"])
+        self.assertEqual(payload["department"], "Computer Science")
+        self.assertEqual(payload["faculty"], "School of Computing")
+        self.assertEqual(payload["department_id"], dept["id"])
+
+
+class AccountDeletionCleanupTests(unittest.TestCase):
+    """A deleted account keeps no study reference, whichever SQL function version runs."""
+
+    def test_deletion_clears_the_department_and_level_references(self):
+        from app.routes import auth as auth_routes
+
+        app = Flask(__name__)
+        db = MagicMock()
+        tables = {}
+
+        def table(name):
+            if name not in tables:
+                q = MagicMock()
+                for method in ("select", "eq", "single", "limit", "is_", "in_", "not_"):
+                    getattr(q, method).return_value = q
+                q.execute.return_value = []
+                tables[name] = q
+            return tables[name]
+
+        db.table.side_effect = table
+        # Orders: the "is there an open order" probe must come back empty.
+        orders = MagicMock()
+        for method in ("select", "eq", "limit", "in_"):
+            getattr(orders, method).return_value = orders
+        orders.not_ = orders
+        orders.execute.return_value = []
+        tables["orders"] = orders
+        tables["profiles"] = MagicMock()
+        profile_query = tables["profiles"]
+        for method in ("select", "eq", "single", "update"):
+            getattr(profile_query, method).return_value = profile_query
+        profile_query.execute.return_value = {"email": "jane@futa.edu.ng", "full_name": "Jane Doe"}
+        tables["wallets"] = MagicMock()
+        for method in ("select", "eq", "single"):
+            getattr(tables["wallets"], method).return_value = tables["wallets"]
+        tables["wallets"].execute.return_value = {"balance": 0}
+        db.rpc.return_value = {"success": True, "anonymized_at": "2026-12-31T00:00:00Z"}
+
+        with app.test_request_context("/api/auth/account", method="DELETE", json={"password": "Password1!"}):
+            g.user_id = USER_ID
+            g.jwt_token = "token"
+            with patch.object(auth_routes, "get_db", return_value=db), \
+                 patch.object(auth_routes, "_lock_auth_account", return_value=True), \
+                 patch.object(auth_routes, "_revoke_all_sessions", return_value=(True, True)), \
+                 patch("app.services.notification_templates.render_notification_template", return_value=None):
+                response, status = inspect.unwrap(auth_routes.delete_account)()
+
+        self.assertEqual(status, 200)
+        cleared = [call.args[0] for call in profile_query.update.call_args_list]
+        self.assertIn({"department": None, "department_id": None, "faculty": None}, cleared)
+        self.assertIn({"academic_level": None, "academic_level_id": None}, cleared)
+
+
 if __name__ == "__main__":
     unittest.main()

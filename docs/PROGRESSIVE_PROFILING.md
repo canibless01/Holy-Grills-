@@ -74,13 +74,30 @@ JSON (`public.hg_profile_row_complete(to_jsonb(new))`), so it does not fail if a
 such as `academic_level_id` does not exist in a given database. The build gate fails if a second
 SQL file starts mentioning the flag.
 
+It also closes the gaps around the flag, because a column nobody can see is not a fix:
+
+| Step | Why |
+| --- | --- |
+| Rebuild `reporting_profiles` | A view written as `select t.*` freezes its column list at creation, so admins could not filter on `profile_completed` until the view was rebuilt. The rebuild is guarded and never aborts the file. |
+| Fill `department` / `faculty` text from `department_id` | The monthly birthday report and the department birthday wish read the text, not the id, so an id-only row showed a blank department. |
+| Clear study references on anonymised rows | `hg_anonymize_user` scrubbed the readable fields but left `department_id` behind, which still says which department a deleted person studied in. |
+
+`profile_completed` is written only by the trigger. The API reads it and never sends it: the PATCH
+field allow-list excludes it, so no request can set its own flag, and the admin user list and user
+record now return it for filtering.
+
 ## The birthday is permanent
 
 A customer sets the birthday once. `update_profile` refuses any later change with
 `BIRTHDAY_LOCKED`, comparing against the stored value, so a profile form that re-posts every
-field still saves. Re-saving the same date is allowed. Admins correct it from the admin user
-record: `PATCH /admin/users/<id>/birthday`, admin role only, campus-scoped, age-validated and
-audited (`correct_birthday`).
+field still saves. Re-saving the same date is allowed.
+
+Clearing is refused too. A `null` or blank `date_of_birth` used to slip past the comparison and
+null the column, which would let the same account set a fresh date (today) and claim the birthday
+reward again; both are now a locked-birthday refusal once a date exists, and a blank on a profile
+with no date is simply a no-op. Admins correct it from the admin user record:
+`PATCH /admin/users/<id>/birthday`, admin role only, campus-scoped, age-validated and audited
+(`correct_birthday`).
 
 ## Backend
 
@@ -89,7 +106,10 @@ audited (`correct_birthday`).
 | Single definition of "complete" | `app/services/profile_completion.py` |
 | Flag, trigger, backfill, nullable columns | `migrations/20261222120000_progressive_profiling.sql` |
 | `GET /auth/me` returns `profile_completed` and `profile_missing` | `app/services/auth_service.py` |
-| Registration no longer requires the study fields or birthday | `app/routes/auth.py` |
+| Registration no longer requires the study fields or birthday, and a blank is never stored | `app/routes/auth.py`, `app/services/auth_service.py` |
+| Saving a department (name or id) always writes the name and faculty text | `app/services/auth_service.py` |
+| Account deletion clears the study references | `app/routes/auth.py` |
+| Admin user list and record expose the flag | `app/routes/admin.py` |
 | `POST /orders` refuses an incomplete student profile | `app/routes/orders.py` |
 | Refusal copy | `app/messages.py` |
 | Birthday lock and admin correction | `app/services/auth_service.py`, `app/routes/admin.py` |
@@ -107,14 +127,14 @@ A refusal is `400` with `code: "PROFILE_INCOMPLETE"` and `missing: ["department"
 
 | Check | Result |
 | --- | --- |
-| `python -m unittest tests.test_profile_completion` | 18 tests OK |
+| `python -m unittest tests.test_profile_completion` | 34 tests OK |
 | `node scripts/progressive-profiling-evidence.mjs --flow` | FLOW OK (registration payload, one field per step, card gone) |
 | `tsc --noEmit` | clean |
 | `eslint --quiet` | clean |
 | `npm run build` | pass, including the new `test:progressive-profiling` gate |
 | `npm run smoke` | PASS |
 
-`scripts/test-progressive-profiling.mjs` (78 checks) fails the build if a profiling field creeps
+`scripts/test-progressive-profiling.mjs` (87 checks) fails the build if a profiling field creeps
 back into the signup payload, if the card collapses back into one form, loses a step or stops
 saving each step alone, if the card leaves the dashboard or the profile page, if checkout loses
 either choice or the guest path stops using the guest endpoint, if the backend loses its refusal,

@@ -51,15 +51,17 @@ _CAMPUS_ADMIN_ACCOUNT_ROLES = (*_CAMPUS_ADMIN_MANAGED_ROLES, "community_manager"
 _TERMINAL_ORDER_STATUSES = ("delivered", "cancelled", "refunded")
 _ANONYMIZED_EMAIL_SUFFIX = "@deleted.holygrills.com.ng"  # written by hg_anonymize_user
 
+# profile_completed is read-only everywhere: the database trigger keeps it true,
+# and admins use it to see who still has to finish the three profiling steps.
 _USER_LIST_FIELDS = (
     "id,full_name,email,phone,nickname,role,is_active,created_at,referral_code,hp_balance,"
-    "wallet_balance,current_tier_id,campus_id,academic_level,department,faculty"
+    "wallet_balance,current_tier_id,campus_id,academic_level,department,faculty,profile_completed"
 )
 _USER_DETAIL_FIELDS = {
     "id", "email", "full_name", "nickname", "role", "is_active", "phone", "date_of_birth", "photo_url",
     "faculty", "department", "department_id", "academic_level", "campus_id", "referral_code", "referred_by",
     "created_at", "updated_at", "last_activity_at", "hp_balance", "hp_earned_120day", "wallet_balance",
-    "current_tier_id", "is_fraud_flagged", "graduation_claimed",
+    "current_tier_id", "is_fraud_flagged", "graduation_claimed", "profile_completed",
     "deactivated_at", "deactivated_by", "deactivation_reason",
 }
 

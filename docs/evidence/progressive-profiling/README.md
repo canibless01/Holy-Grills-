@@ -43,4 +43,4 @@ provides the NSS/NSPR stubs it loads against.
 - the step action names the next step ("Continue to level", "Continue to birthday", "Finish profile"), so the same control is found at every step.
 
 Backend behaviour behind those payloads is covered by `holy-grills-backend/tests/test_profile_completion.py`
-(18 tests), and the build gate `npm run test:progressive-profiling` (78 checks).
+(34 tests), and the build gate `npm run test:progressive-profiling` (87 checks).
