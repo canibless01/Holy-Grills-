@@ -45,9 +45,17 @@ export interface RouteMeta {
   /** Per-route social image, overriding APP_CONFIG.seo.defaultImage. */
   image?: string;
   /**
-   * Skip the "| <app name>" suffix. Some page titles are already complete
-   * sentences (Our Story's is 59 characters on its own); appending the brand
-   * pushed it past the ~60-character limit search results show.
+   * Ask for the "| <app name>" suffix. Off by default, on purpose: the brand
+   * belongs to the homepage, and a subpage title that repeats it competes with
+   * the homepage for a brand search. Every other page keeps its own topical
+   * title ("Campus Events", "Holy Points & Tiers"), so it is findable for what
+   * it is without being the answer to "Holy Grills".
+   */
+  brandSuffix?: boolean;
+  /**
+   * Kept for older entries: a title that was written as a complete sentence.
+   * It now behaves like every other title (no suffix), so the flag is inert;
+   * leaving it in place keeps the copy's intent visible.
    */
   bareTitle?: boolean;
   /** Actual content-edit date; never advanced merely because an APK is rebuilt. */
@@ -74,7 +82,8 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     lastModified: '2026-12-07',
     // verbatim from src/pages/OurStory.tsx, 59 chars, so no brand suffix
     bareTitle: true,
-    title: 'Holy Grills, Food, Friendship & Campus Connection',
+    // The brand is the homepage's job; this title says what the page is.
+    title: 'Our Story: Food, Friendship & Campus Connection',
     description:
       "Holy Grills connects students with campus life, starting with shared food at FUTA, Akure. Read our story, mission, vision and values.",
     image: '/og/home.jpg',
@@ -103,7 +112,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     path: '/marketplace',
   },
   '/vendor': {
-    title: 'Selling on Holy Grills',
+    title: 'Selling on the Marketplace',
     description:
       'A seller’s own page: what you have on sale in the campus marketplace, and the orders waiting for you.',
     path: '/vendor',
@@ -136,7 +145,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/about': {
     lastModified: '2026-12-21',
-    title: 'About Holy Grills',
+    title: 'About: Food, Friendship and Campus Life',
     description:
       'Discover Holy Grills, the student ecosystem connecting food, people, businesses, events and experiences to make campus life more engaging and rewarding.',
     image: '/og/about.jpg',
@@ -152,19 +161,20 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/our-ecosystem': {
     lastModified: '2026-12-21',
-    title: 'The Holy Grills Ecosystem',
+    title: 'The Campus Ecosystem',
     description:
       'How Holy Grills connects students with food, rewards, events, businesses and experiences through one connected campus participation ecosystem.',
     path: '/our-ecosystem',
   },
   '/food': {
     lastModified: '2026-12-21',
-    // The homepage owns the brand query. This page explains how ordering works
-    // and is linked from the menu, but it must not rank against the homepage.
-    noindex: true,
-    title: 'Food & Ordering',
+    // A real page, linked from Explore and reachable by anyone: a crawler, an
+    // assistant reading the site, or a person who followed an old link. It stays
+    // indexable, and it simply does not lead with the brand, so "Holy Grills"
+    // returns the homepage instead of an ordering page.
+    title: 'Food & Ordering: How an Order Reaches You',
     description:
-      'The Holy Grills menu: open-flame grilled favourites, sides and Loaded Spag, ordered online around FUTA in Akure, Nigeria. Guest checkout available.',
+      'The menu, the fire and how an order gets from the grill to your hostel gate around FUTA, Akure. Guest checkout available.',
     image: '/og/food.jpg',
     path: '/food',
   },
@@ -184,7 +194,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/contact': {
     lastModified: '2026-12-21',
-    title: 'Contact Holy Grills',
+    title: 'Contact Us',
     description:
       'Talk to the Holy Grills team about an order, catering, hosting an event, selling on the marketplace or a partnership. One message reaches the same team.',
     path: '/contact',
@@ -235,10 +245,17 @@ export function metaForPath(path: string): RouteMeta {
   );
 }
 
-/** The exact <title> the SPA writes at runtime (mirrors useSEO). */
+/**
+ * The exact <title> the SPA writes at runtime (mirrors useSEO).
+ *
+ * Only a page that asks for it (`brandSuffix`) gets "| Holy Grills". The homepage
+ * uses the app default, which leads with the brand, and is the one page a brand
+ * search should return. This is the whole point of the flag: a page can stay
+ * fully indexable and still not be the brand answer.
+ */
 export function documentTitle(meta: RouteMeta): string {
   if (meta.useAppDefaultTitle) return APP_CONFIG.seo.defaultTitle;
-  return meta.bareTitle ? meta.title : `${meta.title} | ${APP_CONFIG.name}`;
+  return meta.brandSuffix ? `${meta.title} | ${APP_CONFIG.name}` : meta.title;
 }
 
 /**
@@ -268,6 +285,7 @@ export function headFor(path: string): {
 export const PRERENDER_ROUTES = [
   '/',
   '/menu',
+  '/food',
   '/events',
   '/marketplace',
   '/faq',
@@ -280,9 +298,9 @@ export const PRERENDER_ROUTES = [
   '/about',
   '/our-founder',
   '/our-ecosystem',
-  '/food',
   '/holy-points',
   '/businesses',
+  '/contact',
   '/news',
   ...NEWS_POSTS.map((post) => `/news/${post.slug}`),
   // `/vendor` is a seller's own page. It stays out of the sitemap on purpose:

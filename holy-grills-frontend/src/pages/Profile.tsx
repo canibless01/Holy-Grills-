@@ -175,6 +175,7 @@ export default function Profile() {
         onOpenChange={closeProfilePrompt}
         variant="profile"
         onLater={() => closeProfilePrompt(false)}
+        onComplete={() => dismissPrompt(PROFILE_PROMPT_ID)}
       />
 
       {/* Profile Card */}

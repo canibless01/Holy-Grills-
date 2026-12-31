@@ -21,7 +21,7 @@ import ScreenHeader from '@/components/app/ScreenHeader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { user, hpBalance, wallet, streak } = useHolyGrill();
+  const { user, hpBalance, wallet, streak, isLoading } = useHolyGrill();
   const [recentOrders, setRecentOrders] = useState([]);
   const [orderLocks, setOrderLocks] = useState([]);
   const rank = useCurrentRank();
@@ -37,13 +37,16 @@ export default function Dashboard() {
   // Open the profiling pop-up by itself once per session. "Later" writes the
   // session dismissal, so it does not reappear on the next screen; the reminder
   // row stays and reopening is always one tap.
+  // Wait for the session before deciding: `isLoading` is the difference between
+  // "this profile is missing details" and "the account has not arrived yet".
+  // Opening on the unknown state made the pop-up flash for a frame on reload.
   useEffect(() => {
-    if (!profileIncomplete) {
-      setProfilePromptOpen(false);
+    if (!profileIncomplete || isLoading) {
+      if (!profileIncomplete) setProfilePromptOpen(false);
       return;
     }
     if (!promptDismissed(PROFILE_PROMPT_ID)) setProfilePromptOpen(true);
-  }, [profileIncomplete]);
+  }, [profileIncomplete, isLoading]);
 
   // Closing counts as "Later" for the session, however it is closed (the button,
   // Escape or the backdrop). The reminder row reopens it on purpose.
@@ -148,6 +151,7 @@ export default function Dashboard() {
       <ProfileCompletionPrompt
         open={profilePromptOpen}
         onOpenChange={closeProfilePrompt}
+        onComplete={() => dismissPrompt(PROFILE_PROMPT_ID)}
         variant="dashboard"
         onLater={() => closeProfilePrompt(false)}
       />

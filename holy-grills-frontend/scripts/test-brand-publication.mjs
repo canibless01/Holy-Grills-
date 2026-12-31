@@ -14,11 +14,12 @@ const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 assert.equal(sitemap, publicSitemap(), 'production XML comes from the canonical public route metadata');
 const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1]));
 assert.equal(listed.length, new Set(listed.map(url => url.href)).size, 'no duplicate sitemap URLs');
-// A route flagged noindex stays crawlable and reachable but leaves the sitemap,
-// so a brand search has one page to land on rather than two competing ones.
+// A route flagged noindex stays crawlable and reachable but leaves the sitemap.
+// No public page uses that flag now: the brand is won by titles, not by hiding.
 const indexable = PRERENDER_ROUTES.filter(path => path !== '/vendor' && !ROUTE_META[path]?.noindex);
 assert.deepEqual(listed.map(url => url.pathname).sort(), indexable.sort());
-assert.ok(!indexable.includes('/food'), '/food is deliberately out of the index');
+assert.ok(indexable.includes('/food'), '/food stays indexable: the page is live, only its title stays off the brand');
+assert.ok(indexable.includes('/menu'), '/menu stays indexable for what it sells');
 assert.ok(listed.every(url => url.origin === new URL(expected.url).origin));
 assert.match(sitemap, /<lastmod>2026-12-07<\/lastmod>/);
 assert.doesNotMatch(sitemap, /admin|orders|claim_token|customerwelcome|localhost/);

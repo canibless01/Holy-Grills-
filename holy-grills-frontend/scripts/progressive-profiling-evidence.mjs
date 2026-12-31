@@ -37,7 +37,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(root, '..', 'docs', 'evidence', 'progressive-profiling');
 const ORIGIN = process.env.EVIDENCE_ORIGIN || 'http://127.0.0.1:4180';
 const API_HOST = 'holygrills-production.up.railway.app';
-const MODE = process.argv.includes('--states') ? 'states' : process.argv.includes('--flow') ? 'flow' : 'both';
+const MODE = process.argv.includes('--states')
+  ? 'states'
+  : process.argv.includes('--flow')
+    ? 'flow'
+    : process.argv.includes('--reload')
+      ? 'reload'
+      : 'both';
 
 mkdirSync(OUT, { recursive: true });
 
@@ -315,7 +321,106 @@ async function flow() {
   console.log('\nFLOW OK');
 }
 
-if (MODE !== 'flow') { console.log('states:'); await states(); }
-if (MODE !== 'states') { console.log('flow:'); await flow(); }
+// ---------------------------------------------------------------- reload ----
+/**
+ * The bug this proves is gone: on a page load, the pop-up used to mount for a
+ * frame and disappear, because the first paint answered "profile incomplete"
+ * before the session had loaded. A screenshot cannot prove the absence of a
+ * flash, so this samples the DOM from before the first paint and records whether
+ * the dialog ever existed, and when.
+ */
+async function reload() {
+  const complete = { ...blankProfile(), department: 'Computer Science', department_id: 'd1', faculty: 'School of Computing', academic_level: '300L', academic_level_id: 'l3', date_of_birth: '2004-05-01' };
+  const failures = [];
+  const check = (ok, message) => { if (!ok) failures.push(message); console.log(`${ok ? 'ok  ' : 'FAIL'} ${message}`); };
+
+  async function watch(path, profile, { reloads = 3, expectPopup }) {
+    const page = await openPage({ profile });
+    // Runs before any app code: sample the DOM on every mutation and on a rAF
+    // loop until `stop`. That is finer-grained than any screenshot.
+    await page.evaluateOnNewDocument(() => {
+      window.__popupSamples = { seen: 0, firstSeenAt: null, exposedAt: null, stop: false };
+      const isPrompt = () => [...document.querySelectorAll('[role="dialog"]')]
+        .some((d) => /Finish your profile/i.test(d.textContent || ''));
+      const sample = () => {
+        if (window.__popupSamples.stop) return;
+        if (isPrompt() && !window.__popupSamples.seen) {
+          window.__popupSamples.seen = 1;
+          window.__popupSamples.firstSeenAt = performance.now();
+        }
+        requestAnimationFrame(sample);
+      };
+      const observer = new MutationObserver(() => {
+        if (window.__popupSamples.stop) return observer.disconnect();
+        sample();
+      });
+      document.addEventListener('DOMContentLoaded', () => {
+        observer.observe(document.body, { childList: true, subtree: true });
+        window.__popupSamples.exposedAt = performance.now();
+        sample();
+      });
+    });
+
+    const results = [];
+    for (let index = 0; index < reloads; index += 1) {
+      if (index === 0) await page.goto(`${ORIGIN}${path}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      else await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+      await new Promise((resolve) => setTimeout(resolve, index === 0 ? 1600 : 2600));
+      results.push(await page.evaluate(() => {
+        const value = { ...window.__popupSamples };
+        window.__popupSamples = { seen: 0, firstSeenAt: null, exposedAt: performance.now(), stop: false };
+        return value;
+      }));
+    }
+
+    console.log(`  ${path} complete profile, ${reloads} loads: ${results.map((r) => (r.seen ? `seen at ${Math.round(r.firstSeenAt)}ms` : 'never seen')).join(' | ')}`);
+    if (expectPopup) {
+      check(results.some((r) => r.seen), `${path}: a blank profile still gets the pop-up (control)`);
+    } else {
+      check(results.every((r) => !r.seen), `${path}: the pop-up is never mounted on reload with a finished profile`);
+    }
+    await page.close();
+  }
+
+  await watch('/dashboard', complete, { reloads: 3 });
+  await watch('/profile', complete, { reloads: 2 });
+  await watch('/checkout', complete, { reloads: 2 });
+  // Control: the same page with a blank profile must still offer the pop-up, so
+  // "never seen" above is the guard working and not the dialog being broken.
+  await watch('/dashboard', blankProfile(), { reloads: 1, expectPopup: true });
+
+  // Two frames for the record: the finished dashboard on a reload, and the
+  // pop-up that a genuinely incomplete profile still gets.
+  const page = await openPage({ profile: complete });
+  await page.goto(`${ORIGIN}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Skip')?.click();
+  });
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  await page.screenshot({ path: `${OUT}/13-reload-complete-profile-no-popup.png`, fullPage: false });
+  await page.close();
+
+  const control = await openPage({ profile: blankProfile() });
+  await control.goto(`${ORIGIN}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  await control.screenshot({ path: `${OUT}/14-reload-incomplete-profile-popup.png`, fullPage: false });
+  await control.close();
+
+  if (failures.length) {
+    console.error(`\nFAILURES:\n- ${failures.join('\n- ')}`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log('\nRELOAD OK: a finished profile never flashes the pop-up; a blank one still gets it');
+}
+
+if (MODE === 'reload') {
+  console.log('reload:');
+  await reload();
+} else {
+  if (MODE !== 'flow') { console.log('states:'); await states(); }
+  if (MODE !== 'states') { console.log('flow:'); await flow(); }
+}
 await browser.close();
 console.log('evidence ->', OUT);
