@@ -35,6 +35,13 @@ export interface RouteMeta {
   /** True when the page renders <SEO /> with no props, inheriting app defaults. */
   useAppDefaultTitle?: boolean;
   /** Absolute or app-relative social image; falls back to the template's tag */
+  /**
+   * Keep this route out of search results while it stays available to people.
+   * The page is still pre-rendered and still linked internally; it just carries
+   * `noindex, follow` and is left out of the sitemap, so a brand search returns
+   * one page (the homepage) instead of two competing ones.
+   */
+  noindex?: boolean;
   /** Per-route social image, overriding APP_CONFIG.seo.defaultImage. */
   image?: string;
   /**
@@ -152,6 +159,9 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   '/food': {
     lastModified: '2026-12-21',
+    // The homepage owns the brand query. This page explains how ordering works
+    // and is linked from the menu, but it must not rank against the homepage.
+    noindex: true,
     title: 'Food & Ordering',
     description:
       'The Holy Grills menu: open-flame grilled favourites, sides and Loaded Spag, ordered online around FUTA in Akure, Nigeria. Guest checkout available.',
@@ -235,12 +245,19 @@ export function documentTitle(meta: RouteMeta): string {
  * Fully resolved head data for a route, used by the pre-render, which runs no
  * effects and therefore cannot rely on useSEO to compose anything.
  */
-export function headFor(path: string): { title: string; description: string; path: string; image?: string } {
+export function headFor(path: string): {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  noindex?: boolean;
+} {
   const meta = metaForPath(path);
   return {
     title: documentTitle(meta),
     description: meta.description,
     path: meta.path,
+    noindex: meta.noindex,
     // Always absolute: useSEO runs APP_CONFIG.seo.defaultImage through
     // absoluteUrl() too, so the static tag and the runtime tag agree.
     image: absoluteUrl(meta.image || APP_CONFIG.seo.defaultImage),
@@ -277,7 +294,7 @@ export const PRERENDER_ROUTES = [
 /** One production sitemap from the same public routes that are actually rendered. */
 export function publicSitemap(): string {
   const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const urls = PRERENDER_ROUTES.filter(path => path !== '/vendor').map(path => {
+  const urls = PRERENDER_ROUTES.filter(path => path !== '/vendor' && !ROUTE_META[path]?.noindex).map(path => {
     const meta = ROUTE_META[path];
     if (!meta) throw new Error(`Missing public metadata: ${path}`);
     return `  <url><loc>${xml(SITE_ORIGIN + path)}</loc>${meta.lastModified ? `<lastmod>${meta.lastModified}</lastmod>` : ''}</url>`;

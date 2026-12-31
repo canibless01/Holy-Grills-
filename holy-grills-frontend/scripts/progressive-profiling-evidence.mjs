@@ -137,15 +137,25 @@ async function openPage({ signedIn = true, profile = blankProfile(), onRequest =
 
 const selectInLabel = (label, value) => (page) => page.evaluate((label, value) => {
   const holder = [...document.querySelectorAll('label')].find((l) => (l.textContent || '').toUpperCase().includes(label));
-  const select = holder?.querySelector('select');
-  if (!select) return;
-  select.value = value;
+  // The card labels its fields with htmlFor, so follow the id before falling back
+  // to a nested <select>. React needs the native setter plus a change event.
+  const select = (holder?.htmlFor && document.getElementById(holder.htmlFor))
+    || holder?.querySelector('select')
+    || holder?.parentElement?.querySelector('select');
+  if (!select) throw new Error(`no select for label ${label}`);
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+  setter.call(select, value);
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }, label, value);
 
 const clickText = (text) => (page) => page.evaluate((text) => {
   [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim().includes(text))?.click();
 }, text);
+// The card's action names the next step, so press whatever step action is showing.
+const clickStepAction = (page) => page.evaluate(() => {
+  const button = [...document.querySelectorAll('button')].find((b) => /Continue to|Finish profile/.test(b.textContent || ''));
+  button?.click();
+});
 
 // ---------------------------------------------------------------- states ----
 async function shot(name, path, { signedIn = true, profile = blankProfile(), act = null, wait = 1400 } = {}) {
@@ -248,13 +258,13 @@ async function flow() {
   await new Promise((r) => setTimeout(r, 250));
   await selectInLabel('DEPARTMENT', 'd1')(page);
   await new Promise((r) => setTimeout(r, 250));
-  await clickText('Save and continue')(page);
+  await clickStepAction(page);
   await new Promise((r) => setTimeout(r, 1500));
 
   // 3. Step two: level. Step three: birthday.
   await page.waitForFunction(() => document.body.innerText.toLowerCase().includes('step 2 of 3'), { timeout: 15000 });
   await selectInLabel('LEVEL', 'l3')(page);
-  await clickText('Save and continue')(page);
+  await clickStepAction(page);
   await new Promise((r) => setTimeout(r, 1500));
   await page.waitForFunction(() => document.body.innerText.toLowerCase().includes('step 3 of 3'), { timeout: 15000 });
   await page.evaluate(() => {
@@ -265,7 +275,7 @@ async function flow() {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await new Promise((r) => setTimeout(r, 250));
-  await clickText('Save and continue')(page);
+  await clickStepAction(page);
   await new Promise((r) => setTimeout(r, 1800));
 
   const patches = sent.filter((s) => s.what === 'profile-patch').map((s) => s.body);
@@ -275,6 +285,12 @@ async function flow() {
   check(JSON.stringify(patches[2]) === JSON.stringify({ date_of_birth: '2004-05-01' }), `step 3 sends the birthday alone -> ${JSON.stringify(patches[2])}`);
   check(!(await page.evaluate(() => document.body.innerText.toLowerCase().includes('finish your profile'))), 'the card is gone once the profile is complete');
 
+  // A new account opens the guided tour and a toast; clear both so the last
+  // frame shows the finished dashboard, not an overlay.
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Skip')?.click();
+  });
+  await new Promise((r) => setTimeout(r, 4500));
   await page.screenshot({ path: `${OUT}/11-flow-complete.png`, fullPage: true });
   await page.close();
   if (failures.length) {

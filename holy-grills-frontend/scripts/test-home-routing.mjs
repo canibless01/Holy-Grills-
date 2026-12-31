@@ -46,10 +46,16 @@ assert.doesNotMatch(robots, /\/home/, 'robots has no stale /home rule');
 const vercel = readFileSync('vercel.json', 'utf8');
 assert.doesNotMatch(vercel, /\/home/, 'the host has no /home route');
 
-// 5. The live catalogue and events pages stay reachable, so no redirect was faked.
+// 5. The live catalogue and events pages stay reachable, so no redirect was faked,
+//    while /food stops competing with the homepage it duplicates.
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/menu<\/loc>/, '/menu stays in the sitemap');
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/events<\/loc>/, '/events stays in the sitemap');
-assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/food<\/loc>/, '/food is indexable');
+// /food keeps rendering and keeps its internal links, but it no longer competes
+// with the homepage in a brand search: it is crawlable and out of the sitemap.
+const food = readFileSync('dist/food/index.html', 'utf8');
+assert.doesNotMatch(sitemap, /<loc>https:\/\/holygrills\.online\/food<\/loc>/, '/food leaves the sitemap');
+assert.match(food, /<meta name="robots" content="noindex, follow"/, '/food asks crawlers to index the homepage instead');
+assert.match(food, /Food is the entry point/, '/food still renders for people who land on it');
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/explore\/events<\/loc>/, '/explore/events is indexable');
 assert.match(app, /<Route path="\/menu" element=\{<Menu \/>\} \/>/, '/menu still renders the catalogue');
 assert.match(app, /<Route path="\/events" element=\{<Events \/>\} \/>/, '/events still renders the events screen');

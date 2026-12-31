@@ -21,7 +21,10 @@ The old form asked for name, nickname, email, phone, campus, birthday, school, d
 
 **One step at a time, on the dashboard, the profile page, and at checkout. Not a single form.**
 
-The card asks for the next missing field only, never all three at once:
+The card reads as a sequence, not a paragraph: a tinted header names the step and offers "Later",
+a real ordered list shows the three steps with the finished ones ticked, each field carries a label
+and an icon, and the action names what happens next ("Continue to level", "Continue to birthday",
+"Finish profile"). It asks for the next missing field only, never all three at once:
 
 | Step | Question | Saved alone |
 | --- | --- | --- |
@@ -56,7 +59,7 @@ Checkout shows the choice with its consequences in plain words:
 | Choice | What happens |
 | --- | --- |
 | Complete profile and continue | The three steps run inside checkout. The order is placed on the account, so HP and order history follow it. |
-| Continue as guest | The order is sent without the saved session, through the existing guest checkout (`liveApi.orders.createAsGuest`, `anonymous: true`). Guest orders are paid by card. Tracking uses the existing claim-token receipt. |
+| Continue as guest | The order is sent without the saved session, through the existing guest checkout (`liveApi.orders.createAsGuest`, `anonymous: true`). A guest checks out on the same Paystack page as everyone else, with bank payment, card, USSD or transfer, so the screen never asks a guest for card details. Tracking uses the existing claim-token receipt. |
 
 No parallel guest system was created: the guest choice reuses the guest submit path, the guest
 receipt and the email-based reconciliation that already links guest activity to an account. A
@@ -111,7 +114,7 @@ A refusal is `400` with `code: "PROFILE_INCOMPLETE"` and `missing: ["department"
 | `npm run build` | pass, including the new `test:progressive-profiling` gate |
 | `npm run smoke` | PASS |
 
-`scripts/test-progressive-profiling.mjs` (68 checks) fails the build if a profiling field creeps
+`scripts/test-progressive-profiling.mjs` (78 checks) fails the build if a profiling field creeps
 back into the signup payload, if the card collapses back into one form, loses a step or stops
 saving each step alone, if the card leaves the dashboard or the profile page, if checkout loses
 either choice or the guest path stops using the guest endpoint, if the backend loses its refusal,

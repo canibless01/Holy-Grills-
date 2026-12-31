@@ -51,15 +51,18 @@ ok(!/academic_level_id/.test(register), 'signup no longer asks for an academic l
 ok(/STUDENT_HOME = '\/dashboard'/.test(register), 'registration still lands on the dashboard');
 
 // 2. Stage two is sequential -------------------------------------------------
-ok(/const step = missing\[0\] \|\| null/.test(card), 'the card works one missing field at a time');
-ok(/const stepNumber = 3 - missing\.length \+ 1/.test(card), 'the card derives its step from the server answer');
-ok(/Step \{stepNumber\} of 3/.test(card), 'the card shows the step counter');
+ok(/const stepId = missing\[0\] \|\| null/.test(card), 'the card works one missing field at a time');
+ok(/STEPS\.findIndex\(\(s\) => s\.id === stepId\)/.test(card), 'the card derives its step from the server answer');
+ok(/Step \{stepIndex \+ 1\} of 3/.test(card), 'the card shows the step counter');
+ok(/const STEPS = \[/.test(card) && /Building2/.test(card) && /GraduationCap/.test(card) && /Cake/.test(card), 'each step has its own icon and label in the stepper');
+ok(/aria-current/.test(card) && /<ol/.test(card), 'the stepper is a real ordered list with the current step marked');
+ok(/FE_PROFILE_ACTION_NEXT_LEVEL/.test(card) && /FE_PROFILE_ACTION_NEXT_BIRTHDAY/.test(card) && /FE_PROFILE_ACTION_FINISH/.test(card), 'the action names the next step');
 ok(/FE_PROFILE_STEP_DEPARTMENT_TITLE/.test(card), 'step one asks for the department');
 ok(/FE_PROFILE_STEP_LEVEL_TITLE/.test(card), 'step two asks for the level');
 ok(/FE_PROFILE_STEP_DOB_TITLE/.test(card), 'step three asks for the birthday');
 ok(/FE_PROFILE_SCHOOL_LABEL/.test(card), 'the school is asked first, before the department');
-ok(card.indexOf('FE_PROFILE_SCHOOL_LABEL') < card.indexOf('FE_PROFILE_DEPARTMENT_LABEL'), 'the school select comes before the department select');
-ok(/disabled=\{loading \|\| saving \|\| \(facultys\.length > 0 && !faculty\)\}/.test(card), 'the department waits for the school');
+ok(card.indexOf('profile-faculty') < card.indexOf('profile-department'), 'the school select comes before the department select');
+ok(/disabled=\{loading \|\| saving \|\| \(faculties\.length > 0 && !faculty\)\}/.test(card), 'the department waits for the school');
 ok(!/faculty:/.test(card), 'the card never sends a school of its own: the backend derives it from the department');
 
 // 3. Each step saves on its own ---------------------------------------------
@@ -78,7 +81,7 @@ ok(/department_id/.test(helper) && /academic_level_id/.test(helper), 'the helper
 // 5. The card appears where it is needed, and only there --------------------
 ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard variant="dashboard"/.test(dashboard), 'the dashboard shows the next step');
 ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(profile), 'the profile page shows it when it is missing');
-ok(/ProfileCompletionCard variant="checkout"/.test(checkout), 'checkout can finish the profile');
+ok(/<ProfileCompletionCard[\s\S]{0,80}variant="checkout"/.test(checkout), 'checkout can finish the profile');
 ok(!/date_of_birth: form\.date_of_birth/.test(profile) && !/type="date"/.test(profile), 'the profile editor gives customers no birthday control, only a read-only date');
 
 // 6. Checkout offers both choices -------------------------------------------
@@ -89,7 +92,10 @@ ok(/FE_PROFILE_GUEST_NOTE/.test(checkout), 'the guest choice states what it mean
 ok(/createAsGuest\(requestPayload\)/.test(checkout), 'the guest choice uses the guest order endpoint');
 ok(/const guestFlow = !isAuthenticated \|\| asGuestOrder/.test(checkout), 'the rest of the submit stays on the existing guest flow');
 ok(/options\.anonymous \? null : storedToken/.test(apiClient) && /anonymous: true/.test(liveApi) && /createAsGuest/.test(liveApi), 'the guest order is sent without the saved session');
-ok(/\(isAuthenticated && !asGuestOrder\) \? paymentMethod : 'card'/.test(checkout), 'a guest order pays by card');
+ok(/\(isAuthenticated && !asGuestOrder\) \? paymentMethod : 'card'/.test(checkout), 'a guest order uses the same Paystack method as any order');
+ok(!/paid by card/i.test(checkout) && !/FE_PROFILE_GUEST_PAYMENT_CARD/.test(checkout), 'the guest note makes no card-only claim: guests pay by bank, USSD or transfer on Paystack like everyone else');
+ok(/FE_PROFILE_RECORD_ON_ACCOUNT/.test(checkout), 'finishing the profile confirms the order is on the account');
+ok(/storeRelease && checkoutStore\.selectedId \? \{ store_id/.test(checkout) && /if \(storeRelease && !checkoutStore\.selected\) return;/.test(checkout), 'multi-store fulfilment is untouched: the chosen store still rides on the payload for both paths');
 ok(/disabled=\{placing \|\| !quoteReady \|\| \(profileIncomplete && checkoutProfileChoice !== 'guest'\)\}/.test(checkout), 'the order button waits for a choice');
 
 // 7. The backend half, when this is a full checkout --------------------------
@@ -139,5 +145,13 @@ if (existsSync(backend)) {
   ok(/REQUIRED_PROFILE_FIELDS/.test(completion), 'one definition of the required fields');
   ok(!/—/.test(completion), 'no em dash in the new backend copy');
 }
+
+// 9. Brand search returns one page -------------------------------------------
+const routeMeta = read('src/seo/routeMeta.ts');
+ok(/'\/food': \{[\s\S]{0,200}noindex: true/.test(routeMeta), '/food is noindex so it cannot outrank the homepage for brand searches');
+ok(/filter\(path => path !== '\/vendor' && !ROUTE_META\[path\]\?\.noindex\)/.test(routeMeta), 'the sitemap leaves noindex pages out');
+const prerender = read('scripts/prerender.mjs');
+ok(/noindex \? 'noindex, follow' : 'index, follow'/.test(prerender), 'the pre-rendered head carries the same robots directive');
+ok(/noindex\?: boolean/.test(routeMeta), 'noindex is a first-class route flag');
 
 console.log(`PASS: signup collects identity only, the three fields arrive one step at a time, and checkout offers both choices (${checks} checks)`);

@@ -67,6 +67,7 @@ export default function Checkout() {
   // on the account (order linked, rewards credited), or continue as a guest. The
   // guest path reuses the existing guest checkout, never a second order system.
   const [checkoutProfileChoice, setCheckoutProfileChoice] = useState('ask');
+  const [profileCompletedInline, setProfileCompletedInline] = useState(false);
   const asGuestOrder = profileIncomplete && checkoutProfileChoice === 'guest';
   const [deliveryGroup, setDeliveryGroup] = useState('all');
   const dayPlan = cartDeliveryPlan(fullCart?.items || [], rewardOnly ? 'all' : deliveryGroup);
@@ -1382,7 +1383,19 @@ export default function Checkout() {
       )}
 
       {profileIncomplete && checkoutProfileChoice === 'complete' && (
-        <ProfileCompletionCard variant="checkout" onComplete={() => setError(null)} />
+        <ProfileCompletionCard
+          variant="checkout"
+          onComplete={() => { setProfileCompletedInline(true); setError(null); }}
+        />
+      )}
+
+      {profileCompletedInline && !profileIncomplete && (
+        <div className="rounded-2xl border border-success/30 bg-success/10 p-3">
+          <p className="flex items-start gap-2 text-xs font-semibold leading-relaxed text-foreground">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            {msg('FE_PROFILE_RECORD_ON_ACCOUNT', 'This order is placed on your account, so your rewards are credited normally.')}
+          </p>
+        </div>
       )}
 
       {profileIncomplete && checkoutProfileChoice === 'ask' && (
@@ -1424,9 +1437,6 @@ export default function Checkout() {
           </h2>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {msg('FE_PROFILE_GUEST_NOTE', 'This order will be placed as a guest order. It is trackable with the link we send you, but it is not attached to your account.')}
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {msg('FE_PROFILE_GUEST_PAYMENT_CARD', 'Guest orders are paid by card.')}
           </p>
           <button
             type="button"

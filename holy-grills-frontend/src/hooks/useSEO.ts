@@ -61,9 +61,11 @@ interface SeoOptions {
   path?: string;
   type?: string;
   jsonLd?: Record<string, unknown> | null;
+  /** `noindex, follow` for pages that must stay reachable but not rank. */
+  noindex?: boolean;
 }
 
-export const useSEO = ({ title, bare, description, image, path, type, jsonLd }: SeoOptions = {}) => {
+export const useSEO = ({ title, bare, description, image, path, type, jsonLd, noindex }: SeoOptions = {}) => {
   // Serialised so the effect only re-runs when the data actually changes.
   const jsonLdKey = jsonLd ? JSON.stringify(jsonLd) : '';
 
@@ -78,6 +80,9 @@ export const useSEO = ({ title, bare, description, image, path, type, jsonLd }: 
 
     upsertMeta('name', 'description', desc);
     upsertMeta('name', 'theme-color', APP_CONFIG.themeColor);
+    // Kept in step with the pre-rendered head so navigation cannot leave a page
+    // indexed after a visit, or de-index one that should rank.
+    upsertMeta('name', 'robots', noindex ? 'noindex, follow' : 'index, follow');
 
     // Open Graph
     upsertMeta('property', 'og:title', fullTitle);
@@ -99,7 +104,7 @@ export const useSEO = ({ title, bare, description, image, path, type, jsonLd }: 
     upsertJsonLd('business', restaurantJsonLd());
     upsertJsonLd('website', websiteJsonLd());
     upsertJsonLd('page', jsonLd || null);
-  }, [title, bare, description, image, path, type, jsonLdKey]);
+  }, [title, bare, description, image, path, type, jsonLdKey, noindex]);
 };
 
 export default useSEO;
