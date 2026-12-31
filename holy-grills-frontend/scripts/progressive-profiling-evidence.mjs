@@ -164,8 +164,15 @@ async function shot(name, path, { signedIn = true, profile = blankProfile(), act
   page.on('pageerror', (e) => problems.push(String(e).slice(0, 160)));
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await new Promise((r) => setTimeout(r, wait));
+  // The profiling card lives in a dialog now; wait for the prompt's turn.
+  const hadDialog = signedIn
+    ? await page.waitForSelector('[role="dialog"]', { timeout: 8000 }).then(() => true).catch(() => false)
+    : false;
   if (act) { await act(page); await new Promise((r) => setTimeout(r, 500)); }
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  // A fixed dialog over a long page composites badly in a full-page capture, so
+  // dialog states are shot at viewport size.
+  const dialogNow = hadDialog && await page.evaluate(() => !!document.querySelector('[role="dialog"]'));
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: !dialogNow });
   const heading = await page.evaluate(() => document.querySelector('h1,h2')?.textContent?.trim() || '');
   console.log(`  ${name}.png  [${heading}]${problems.length ? `  pageerror: ${problems[0]}` : ''}`);
   await page.close();
@@ -192,6 +199,7 @@ async function states() {
   await shot('08-checkout-choice', '/checkout');
   await shot('09-checkout-guest-note', '/checkout', { act: clickText('Continue as guest') });
   await shot('10-checkout-complete-profile', '/checkout', { act: clickText('Complete profile and continue') });
+  await shot('12-dashboard-reminder-after-later', '/dashboard', { act: clickText('Later') });
 }
 
 // ------------------------------------------------------------------ flow ----
@@ -251,7 +259,13 @@ async function flow() {
   }
   check(page.url().includes('/dashboard'), 'registration lands on the dashboard');
 
-  // 2. Step one: school, then department, saved alone.
+  // 2. Step one: school, then department, saved alone. The guided tour is the
+  // first popup on a new account, so the profiling prompt waits for its turn:
+  // skip the tour, then wait for the dialog rather than the page.
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Skip')?.click();
+  });
+  await page.waitForSelector('[role="dialog"]', { timeout: 15000 });
   await page.waitForFunction(() => document.body.innerText.toLowerCase().includes('step 1 of 3'), { timeout: 15000 });
   check((await page.evaluate(() => document.querySelectorAll('select').length)) >= 2, 'step one shows the school and the department selects');
   await selectInLabel('SCHOOL / FACULTY', 'School of Computing')(page);

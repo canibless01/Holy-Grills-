@@ -21,8 +21,10 @@
       <h1 class="font-heading font-extrabold text-2xl">Signup and progressive profiling</h1>
       <p class="max-w-2xl text-sm leading-relaxed text-muted-foreground">
         These are the real components, rendered with the production stylesheet, at phone width.
-        Signup collects identity. The three study fields arrive one step at a time, on the
-        dashboard, the profile page and at checkout, and each step saves before the next appears.
+        Signup collects identity. The three study fields arrive one step at a time, and they
+        arrive as a pop-up over the dashboard, the profile page or checkout, never as a form
+        buried in the page. Each step saves before the next appears; "Later" leaves one
+        reminder row, and the pop-up waits its turn behind the cookie bar and the tour.
       </p>
     </header>
 
@@ -84,8 +86,8 @@
 
     <section class="space-y-4">
       <div>
-        <h2 class="font-heading font-bold text-lg">2. Dashboard, step 1 of 3</h2>
-        <p class="text-xs text-muted-foreground">Signup drops the customer here. The card asks one question, with the school read from the department mapping.</p>
+        <h2 class="font-heading font-bold text-lg">2. Pop-up over the dashboard, step 1 of 3</h2>
+        <p class="text-xs text-muted-foreground">Signup drops the customer here and the prompt opens over the page. One question at a time, with the school read from the department mapping. The scrim below stands in for the page behind it.</p>
       </div>
       <div class="frame space-y-3 rounded-[28px] border border-border bg-background p-4">
         <div class="flex items-center gap-2">
@@ -96,7 +98,8 @@
           </div>
         </div>
 
-        <section class="space-y-3 rounded-2xl border border-border bg-card p-4">
+        <div class="rounded-2xl bg-foreground/40 p-3">
+        <section class="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
           <div class="flex items-start justify-between gap-3">
             <div>
               <div class="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Finish your profile · Step 1 of 3</div>
@@ -120,6 +123,7 @@
           </label>
           <button type="button" class="w-full rounded-xl bg-primary py-3 font-bold text-white">Continue to level</button>
         </section>
+        </div>
 
         <div class="rounded-2xl p-4 text-white shadow-card bg-gradient-dark">
           <p class="text-[10px] font-bold uppercase tracking-wide text-white/80">Login Streak</p>
@@ -185,7 +189,7 @@
 
     <section class="space-y-4">
       <div>
-        <h2 class="font-heading font-bold text-lg">4. Checkout, both choices</h2>
+        <h2 class="font-heading font-bold text-lg">4. Checkout, both choices in the pop-up</h2>
         <p class="text-xs text-muted-foreground">An incomplete profile never blocks the order: the customer either finishes the steps here or checks out as a guest.</p>
       </div>
       <div class="flex flex-wrap items-start gap-4">
@@ -193,6 +197,7 @@
           <section class="space-y-3 rounded-2xl border border-border bg-card p-4">
             <h3 class="font-heading text-base font-bold text-foreground">Finish your profile, or continue as a guest</h3>
             <p class="text-xs leading-relaxed text-muted-foreground">Completing your profile places this order on your account, so Holy Points and order history follow you. Continuing as a guest places it without your account, and the details stay on the guest receipt.</p>
+            <p class="text-[11px] font-semibold text-muted-foreground">Not now closes the pop-up; the order button stays disabled until a choice is made, and the reminder row brings it back.</p>
             <button type="button" class="w-full rounded-xl bg-primary py-3 font-bold text-white">Complete profile and continue</button>
             <button type="button" class="w-full rounded-xl border border-border py-3 font-bold text-foreground">Continue as guest</button>
           </section>
@@ -213,15 +218,33 @@
 
     <section class="space-y-3">
       <div>
-        <h2 class="font-heading font-bold text-lg">5. Profile page, and the admin correction</h2>
-        <p class="text-xs text-muted-foreground">The same card in its calm form. Once the three fields exist it disappears; the admin user record is the only place a birthday can be corrected.</p>
+        <h2 class="font-heading font-bold text-lg">5. The reminder row after "Later"</h2>
+        <p class="text-xs text-muted-foreground">Closing the pop-up leaves this one line on the page, so the questions are never mid-scroll and never lost either. One action opens the pop-up again.</p>
+      </div>
+      <div class="frame space-y-3 rounded-[28px] border border-border bg-background p-4">
+        <section class="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary text-sm font-bold">P</div>
+          <div class="min-w-0 flex-1">
+            <p class="font-heading text-sm font-extrabold leading-snug text-foreground">Finish your profile</p>
+            <p class="mt-0.5 text-[11px] leading-snug text-muted-foreground">2 of 3 details left. It takes a minute.</p>
+          </div>
+          <span class="shrink-0 rounded-full bg-primary px-3.5 py-2 text-xs font-bold text-white">Open</span>
+        </section>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <div>
+        <h2 class="font-heading font-bold text-lg">6. Profile page, and the admin correction</h2>
+        <p class="text-xs text-muted-foreground">The same pop-up over the profile page. Once the three fields exist it and the reminder row both disappear; the admin user record is the only place a birthday can be corrected.</p>
       </div>
       <div class="frame space-y-3 rounded-[28px] border border-border bg-background p-4">
         <div class="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-2.5">
           <span class="text-xs text-muted-foreground">Install Holy Grills on this device</span>
           <span class="rounded-full bg-secondary px-3 py-1 text-[10px] font-bold">Install</span>
         </div>
-        <section class="space-y-3 rounded-2xl border border-border bg-card p-4">
+        <div class="rounded-2xl bg-foreground/40 p-3">
+        <section class="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
           <div class="flex items-start justify-between gap-3">
             <div>
               <div class="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Finish your profile · Step 1 of 3</div>

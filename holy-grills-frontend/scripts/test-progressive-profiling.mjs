@@ -31,6 +31,9 @@ function ok(condition, message) {
 const register = read('src/pages/Register.tsx');
 const card = read('src/components/profile/ProfileCompletionCard.tsx');
 const helper = read('src/lib/profileCompletion.ts');
+const prompt = read('src/components/profile/ProfileCompletionPrompt.tsx');
+const reminder = read('src/components/profile/ProfileCompletionReminder.tsx');
+const queue = read('src/lib/promptQueue.ts');
 const checkout = read('src/pages/Checkout.tsx');
 const profile = read('src/pages/Profile.tsx');
 const dashboard = read('src/pages/Dashboard.tsx');
@@ -71,17 +74,32 @@ ok(/save\(\{ academic_level: level\.value/.test(card), 'step two saves the level
 ok(/save\(\{ date_of_birth: birthday \}\)/.test(card), 'step three saves the birthday alone');
 ok(/await refreshUser\(\)/.test(card), 'every step refreshes the session so the next step appears');
 ok(/missingProfileFields\(refreshed\)/.test(card), 'the card decides it is finished from the refreshed answer');
-ok(/FE_PROFILE_LATER/.test(card) && /sessionStorage/.test(card), 'the prompt can be postponed for the session');
+ok(/FE_PROFILE_LATER/.test(card) && /onLater/.test(card), 'the prompt can be postponed from the card, and the page closes it');
 ok(!/gradient/.test(card), 'the card carries no gradient');
 
 // 4. The helper reads the server's answer first ------------------------------
 ok(/profile_missing/.test(helper), 'the helper reads the server missing list');
 ok(/department_id/.test(helper) && /academic_level_id/.test(helper), 'the helper falls back to the stored ids');
 
-// 5. The card appears where it is needed, and only there --------------------
-ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard variant="dashboard"/.test(dashboard), 'the dashboard shows the next step');
-ok(/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(profile), 'the profile page shows it when it is missing');
-ok(/<ProfileCompletionCard[\s\S]{0,80}variant="checkout"/.test(checkout), 'checkout can finish the profile');
+// 5. The card opens as a pop-up, not as part of the scrolling page ----------
+ok(/DialogContent/.test(prompt) && /DialogTitle/.test(prompt), 'the card renders inside a real dialog');
+ok(/usePromptTurn\(PROFILE_PROMPT_ID, PROMPT_PRIORITY\.profile, open\)/.test(prompt),
+  'the pop-up takes a turn in the shared prompt queue, so it cannot stack on another popup');
+ok(/profile: 35/.test(queue), 'the profile prompt has its own priority, behind the cookie bar and the tour');
+ok(/<ProfileCompletionPrompt/.test(dashboard) && !/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(dashboard),
+  'the dashboard opens the prompt instead of putting the card in the page');
+ok(/<ProfileCompletionPrompt/.test(profile) && !/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(profile),
+  'the profile page opens the prompt instead of putting the card in the page');
+ok(/<ProfileCompletionPrompt/.test(checkout) && /variant="checkout"[\s\S]{0,120}flush/.test(checkout),
+  'checkout runs the steps inside the dialog');
+ok(!/hg_profile_card_later/.test(card), 'the card no longer hides itself mid-page: the prompt owns visibility');
+ok(/onLater/.test(card), 'the card can still be postponed from inside the dialog');
+ok(/<ProfileCompletionReminder/.test(dashboard) && /<ProfileCompletionReminder/.test(profile) && /<ProfileCompletionReminder/.test(checkout),
+  'each surface keeps one reminder row to reopen the pop-up');
+ok(/dismissPrompt\(PROFILE_PROMPT_ID\)/.test(dashboard) && /promptDismissed\(PROFILE_PROMPT_ID\)/.test(dashboard),
+  'closing on the dashboard settles it for the session, and reopening is explicit');
+ok(/profilePromptOpen/.test(checkout) && /setProfilePromptOpen\(true\)/.test(checkout),
+  'checkout can bring the choice back without a reload');
 ok(!/date_of_birth: form\.date_of_birth/.test(profile) && !/type="date"/.test(profile), 'the profile editor gives customers no birthday control, only a read-only date');
 
 // 6. Checkout offers both choices -------------------------------------------

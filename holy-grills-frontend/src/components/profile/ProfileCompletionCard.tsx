@@ -6,8 +6,6 @@ import { missingProfileFields } from '@/lib/profileCompletion';
 import { toast } from '@/components/ui/use-toast';
 import { Building2, Cake, Check, ChevronRight, GraduationCap, Loader2 } from 'lucide-react';
 
-const LATER_KEY = 'hg_profile_card_later';
-
 const STEPS = [
   { id: 'department', label: 'Department', Icon: Building2 },
   { id: 'academic_level', label: 'Level', Icon: GraduationCap },
@@ -60,8 +58,12 @@ const STEP_COPY = {
  *   checkout  - blocking, no postpone, explains why the order waits
  *   dashboard - the home prompt, dismissible for the session
  *   profile   - the calm version on the account screen, dismissible for the session
+ *
+ * Visibility belongs to `ProfileCompletionPrompt`, which shows this card inside a
+ * dialog and arbitration (one popup at a time). `flush` drops the card's own
+ * border and shadow so it sits cleanly inside that dialog.
  */
-export default function ProfileCompletionCard({ variant = 'dashboard', onComplete = null }) {
+export default function ProfileCompletionCard({ variant = 'dashboard', onComplete = null, onLater = null, flush = false }) {
   const { user, refreshUser } = useHolyGrill();
   const campusId = user?.campus_id || user?.profile?.campus_id || null;
 
@@ -77,18 +79,12 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
   const [birthday, setBirthday] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [postponed, setPostponed] = useState(false);
 
   const missing = missingProfileFields(user);
   const stepId = missing[0] || null;
   const stepIndex = stepId ? STEPS.findIndex((s) => s.id === stepId) : -1;
   const step = stepIndex >= 0 ? STEPS[stepIndex] : null;
   const copy = stepId ? STEP_COPY[stepId] : null;
-
-  useEffect(() => {
-    if (variant === 'checkout') return;
-    try { setPostponed(sessionStorage.getItem(LATER_KEY) === '1'); } catch { /* private mode */ }
-  }, [variant]);
 
   useEffect(() => {
     if (!stepId || stepId === 'date_of_birth') {
@@ -177,18 +173,18 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
     save({ date_of_birth: birthday });
   };
 
-  const postpone = () => {
-    try { sessionStorage.setItem(LATER_KEY, '1'); } catch { /* private mode */ }
-    setPostponed(true);
-  };
+  const postpone = () => { if (onLater) onLater(); };
 
-  if (!step || postponed) return null;
+  if (!step) return null;
 
   const fieldClass = 'w-full appearance-none rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm font-medium text-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50';
   const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-card" aria-labelledby="profile-completion-title">
+    <section
+      className={`overflow-hidden rounded-3xl bg-card ${flush ? '' : 'border border-border shadow-card'}`}
+      aria-labelledby="profile-completion-title"
+    >
       {/* Header: the step, not the whole form. One icon, one question, one exit. */}
       <div className="flex items-start gap-3 border-b border-border bg-secondary/50 px-4 py-3.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -202,7 +198,7 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
             {msg(copy.titleKey, copy.title)}
           </h2>
         </div>
-        {variant !== 'checkout' && (
+        {onLater && (
           <button type="button" onClick={postpone} className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-muted-foreground hover:bg-card hover:text-foreground">
             {msg('FE_PROFILE_LATER', 'Later')}
           </button>

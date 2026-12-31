@@ -6,8 +6,11 @@ import { Flame, Wallet as WalletIcon, TrendingUp, Lock, ChevronRight, ShoppingBa
 import { motion } from 'framer-motion';
 import { liveApi } from '@/lib/liveApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
-import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
-import { isProfileIncomplete } from '@/lib/profileCompletion';
+import ProfileCompletionPrompt from '@/components/profile/ProfileCompletionPrompt';
+import ProfileCompletionReminder from '@/components/profile/ProfileCompletionReminder';
+import { PROFILE_PROMPT_ID } from '@/components/profile/ProfileCompletionPrompt';
+import { dismissPrompt, promptDismissed } from '@/lib/promptQueue';
+import { isProfileIncomplete, profileStepsLeft } from '@/lib/profileCompletion';
 import { formatNaira, getTierAccent, getTierProgress, getTierProgressGradient, getTierOverallProgress } from '@/lib/hgUtils';
 import { orderLockMaxReschedules, referralHp } from '@/lib/appConfig';
 import CountUp from '@/components/CountUp';
@@ -28,6 +31,26 @@ export default function Dashboard() {
   const [locksError, setLocksError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const profileIncomplete = isProfileIncomplete(user);
+  const [profilePromptOpen, setProfilePromptOpen] = useState(false);
+
+  // Open the profiling pop-up by itself once per session. "Later" writes the
+  // session dismissal, so it does not reappear on the next screen; the reminder
+  // row stays and reopening is always one tap.
+  useEffect(() => {
+    if (!profileIncomplete) {
+      setProfilePromptOpen(false);
+      return;
+    }
+    if (!promptDismissed(PROFILE_PROMPT_ID)) setProfilePromptOpen(true);
+  }, [profileIncomplete]);
+
+  // Closing counts as "Later" for the session, however it is closed (the button,
+  // Escape or the backdrop). The reminder row reopens it on purpose.
+  const closeProfilePrompt = (next) => {
+    setProfilePromptOpen(next);
+    if (!next) dismissPrompt(PROFILE_PROMPT_ID);
+  };
 
   // Tick every 60s so the order-lock countdown stays live without a reload.
   useEffect(() => {
@@ -115,10 +138,19 @@ export default function Dashboard() {
         subtitle="Your points, your streak, your next plate."
       />
 
-      {/* Progressive profiling: the dashboard is the first screen after signup,
-          so the next step belongs here, above the streak. It disappears by
-          itself once department, level and birthday are all on the profile. */}
-      {isProfileIncomplete(user) && <ProfileCompletionCard variant="dashboard" />}
+      {/* Progressive profiling opens over the dashboard, once, on the first
+          screen after signup. Closing it leaves one reminder row, not a form in
+          the middle of the page, and neither survives a complete profile. */}
+      {profileIncomplete && !profilePromptOpen && (
+        <ProfileCompletionReminder stepsLeft={profileStepsLeft(user)} onOpen={() => setProfilePromptOpen(true)} />
+      )}
+
+      <ProfileCompletionPrompt
+        open={profilePromptOpen}
+        onOpenChange={closeProfilePrompt}
+        variant="dashboard"
+        onLater={() => closeProfilePrompt(false)}
+      />
 
       {/* Login streak — auto/system-read, no button. Aligned to the backend's
           Mon–Sun week_progress so the flames reflect the days you actually logged in. */}

@@ -34,9 +34,27 @@ and an icon, and the action names what happens next ("Continue to level", "Conti
 
 Each step posts one field, refreshes the session, and then the next step appears. The step
 shown is derived from the server's `profile_missing`, so closing the app loses nothing and the
-customer resumes at the next gap, on any device. The prompt can be postponed for the session
-on the dashboard and the profile page; checkout asks for a decision instead, because an order
-is waiting.
+customer resumes at the next gap, on any device.
+
+**Placement: a pop-up, not a section of the page.** The card opens as a dialog over the
+dashboard, the profile page and checkout. A form that sat in the scroll was easy to miss and
+pushed the real page down; the pop-up takes the screen, which is the point, and the page behind
+it stays exactly where it was.
+
+Three things make that safe:
+
+- **One popup at a time.** The prompt registers with `lib/promptQueue.ts` at `profile` priority
+  (35), behind the campus gate (60), the cookie bar (50) and the guided tour (40). It cannot
+  stack on another prompt, and a new account sees the tour first.
+- **Closing is a session decision.** "Later", Escape and the backdrop all close it and record the
+  session dismissal, so it does not reopened on the next screen. It is not stored forever.
+- **One way back.** A single reminder row ("2 of 3 details left", one action) replaces the old
+  inline card. It opens the pop-up again on demand, and it disappears with the profile.
+
+At checkout the pop-up carries both the choice and the steps: the choice first, then the same
+dialog swaps to step 1 once the customer picks "Complete profile and continue". "Not now" closes
+it without making the choice, and the order button stays disabled until the customer finishes
+the profile or picks the guest path, so closing the dialog never silently places a guest order.
 
 **Placement decision: a blocking card at the first checkout, not after the first order.**
 
@@ -47,9 +65,9 @@ Reasons:
 3. Checkout already holds the cart and the payment intent, so a card inside it keeps the order alive. A redirect to a separate page would risk losing the cart, and a new page is a new navigation structure.
 4. One gate is one code path. Two gates (a nudge, then a block) is twice the surface for the same result.
 
-The same card appears on the Dashboard (the first screen after signup) and on the Profile
-screen in a calmer form. It disappears the moment the profile is complete. There is no popup,
-no banner, no new route and no change to the navigation.
+The same pop-up appears on the Dashboard (the first screen after signup), on the Profile screen
+and at checkout. It and its reminder row disappear the moment the profile is complete. There is
+no new route and no change to the navigation.
 
 ## Checkout: two clear choices
 
@@ -134,7 +152,7 @@ A refusal is `400` with `code: "PROFILE_INCOMPLETE"` and `missing: ["department"
 | `npm run build` | pass, including the new `test:progressive-profiling` gate |
 | `npm run smoke` | PASS |
 
-`scripts/test-progressive-profiling.mjs` (87 checks) fails the build if a profiling field creeps
+`scripts/test-progressive-profiling.mjs` (95 checks) fails the build if a profiling field creeps
 back into the signup payload, if the card collapses back into one form, loses a step or stops
 saving each step alone, if the card leaves the dashboard or the profile page, if checkout loses
 either choice or the guest path stops using the guest endpoint, if the backend loses its refusal,
@@ -143,10 +161,13 @@ backfill.
 
 ## Screenshots
 
-Real captures of the running app are in `docs/evidence/progressive-profiling/` (11 states:
-signup, step 1 with school then department, steps 2 and 3, the card gone, the profile page, and
-all three checkout states). `scripts/progressive-profiling-evidence.mjs` takes them and also runs
-the request-level walkthrough: registration payload, one field per step, card gone at the end.
+Real captures of the running app are in `docs/evidence/progressive-profiling/` (12 states:
+signup, the pop-up at step 1 with school then department, steps 2 and 3, the dashboard with no
+pop-up, the same pop-up on the profile page, the three checkout states, and the reminder row
+after "Later"). `scripts/progressive-profiling-evidence.mjs` takes them and also runs the
+request-level walkthrough: registration payload, one field per step, pop-up gone at the end.
+Dialog states are captured at viewport size; a fixed dialog composites badly in a full-page
+screenshot.
 
 `docs/design/progressive-profiling-states.html` remains the annotated state sheet, rendered with
 the production stylesheet (`node scripts/design-preview.mjs`, served at `/design-preview.html`).
