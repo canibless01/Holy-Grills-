@@ -21,7 +21,7 @@ from app.middleware.auth import require_role, resolve_scoped_campus_id, assert_o
 from app.services.notification_service import send_notification
 from app.routes.auth import _revoke_supabase_sessions
 from app.db import get_db, get_user_client, SupabaseError
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from app.utils.tz import today_wat, wat_day_bounds_utc
 from app.messages import MSG
 from app.utils.logger import get_logger
@@ -51,15 +51,17 @@ _CAMPUS_ADMIN_ACCOUNT_ROLES = (*_CAMPUS_ADMIN_MANAGED_ROLES, "community_manager"
 _TERMINAL_ORDER_STATUSES = ("delivered", "cancelled", "refunded")
 _ANONYMIZED_EMAIL_SUFFIX = "@deleted.holygrills.com.ng"  # written by hg_anonymize_user
 
+# profile_completed is read-only everywhere: the database trigger keeps it true,
+# and admins use it to see who still has to finish the three profiling steps.
 _USER_LIST_FIELDS = (
     "id,full_name,email,phone,nickname,role,is_active,created_at,referral_code,hp_balance,"
-    "wallet_balance,current_tier_id,campus_id,academic_level,department,faculty"
+    "wallet_balance,current_tier_id,campus_id,academic_level,department,faculty,profile_completed"
 )
 _USER_DETAIL_FIELDS = {
     "id", "email", "full_name", "nickname", "role", "is_active", "phone", "date_of_birth", "photo_url",
     "faculty", "department", "department_id", "academic_level", "campus_id", "referral_code", "referred_by",
     "created_at", "updated_at", "last_activity_at", "hp_balance", "hp_earned_120day", "wallet_balance",
-    "current_tier_id", "is_fraud_flagged", "graduation_claimed",
+    "current_tier_id", "is_fraud_flagged", "graduation_claimed", "profile_completed",
     "deactivated_at", "deactivated_by", "deactivation_reason",
 }
 
@@ -365,6 +367,64 @@ def change_user_role(user_id):
         target_campus_id=profile.get("campus_id"),
     )
     body = {"user_id": user_id, "role": new_role, "full_name": profile.get("full_name")}
+    if not audit_ok:
+        body["audit_logged"] = False
+    return jsonify(body), 200
+
+
+@admin_bp.route("/users/<user_id>/birthday", methods=["PATCH"])
+@require_role("admin")
+def correct_user_birthday(user_id):
+    """Correct a customer's birthday.
+
+    The birthday is permanent for the customer because birthday rewards are
+    granted from it, so only an admin can change it. This is the correction path
+    the customer-facing profile deliberately does not have.
+    ----
+    tags: [Admin]
+    """
+    if not validate_uuid(user_id):
+        return jsonify({"error": MSG.AUTH_USER_NOT_FOUND}), 404
+    data = get_json_object()
+    if data is None:
+        return jsonify({"error": MSG.JSON_OBJECT_REQUIRED}), 400
+    try:
+        new_dob = as_text(data.get("date_of_birth"), 10)
+    except ValueError:
+        return jsonify({"error": MSG.DOB_FORMAT_INVALID}), 400
+    try:
+        dob = date.fromisoformat(new_dob or "")
+    except ValueError:
+        return jsonify({"error": MSG.DOB_FORMAT_INVALID}), 400
+    today = today_wat()
+    age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    minimum_age = current_app.config.get("MINIMUM_AGE", 16)
+    if age < minimum_age:
+        return jsonify({"error": MSG.ADMIN_BIRTHDAY_MIN_AGE.format(age=minimum_age)}), 400
+
+    db = get_user_client()
+    try:
+        profile = db.table("profiles").select("id,full_name,date_of_birth,campus_id").eq("id", user_id).single().execute()
+    except (SupabaseError, requests.RequestException) as e:
+        return db_error_response(e, "correct_user_birthday.lookup")
+    if not profile:
+        return jsonify({"error": MSG.AUTH_USER_NOT_FOUND}), 404
+    assert_can_modify(profile.get("campus_id"))
+    if str(profile.get("date_of_birth") or "")[:10] == new_dob:
+        return jsonify({"user_id": user_id, "date_of_birth": new_dob, "unchanged": True}), 200
+    try:
+        result = db.table("profiles").eq("id", user_id).update({"date_of_birth": new_dob}).execute()
+    except (SupabaseError, requests.RequestException) as e:
+        return db_error_response(e, "correct_user_birthday")
+    if not result:
+        return jsonify({"error": MSG.ADMIN_USER_STATE_CHANGED}), 409
+    audit_ok = _audit(
+        g.user_id, "profiles", user_id, "correct_birthday",
+        {"date_of_birth": new_dob},
+        before_data={"date_of_birth": str(profile.get("date_of_birth") or "") or None},
+        target_campus_id=profile.get("campus_id"),
+    )
+    body = {"user_id": user_id, "date_of_birth": new_dob}
     if not audit_ok:
         body["audit_logged"] = False
     return jsonify(body), 200

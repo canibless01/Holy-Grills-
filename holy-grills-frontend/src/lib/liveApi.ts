@@ -150,6 +150,14 @@ const orders = {
     const res = await apiClient.post('/orders', body);
     return normOrder(res?.order || res);
   },
+  // Guest checkout as a choice, not only as an absence of a session. A signed-in
+  // customer who postpones profiling places the order without the saved session,
+  // so it lands as a guest order and the existing email-based reconciliation
+  // links it later, exactly like a guest who registers afterwards.
+  async createAsGuest(body) {
+    const res = await apiClient.post('/orders', body, { anonymous: true });
+    return normOrder(res?.order || res);
+  },
   async list(params = {}) { return unwrap(await apiClient.get('/orders', params), 'orders'); },
   async get(id, params = {}) { return normOrder(await apiClient.get(`/orders/${id}`, params)); },
   async track(params) { return normOrder(await apiClient.get('/orders/track', params)); },
@@ -747,6 +755,9 @@ const admin = {
   async getUsers(params = {}) { return unwrap(await apiClient.get('/admin/users', params), 'users'); },
   async getUser(userId) { return apiClient.get(`/admin/users/${userId}`); },
   async updateRole(userId, body) { return apiClient.patch(`/admin/users/${userId}/role`, body); },
+  // Birthday correction. Customers cannot change their own birthday (birthday
+  // rewards depend on it), so the admin user record is the only correction path.
+  async updateBirthday(userId, body) { return apiClient.patch(`/admin/users/${userId}/birthday`, body); },
   async deactivateUser(userId, body = {}) { return apiClient.post(`/admin/users/${userId}/deactivate`, body); },
   async activateUser(userId, body = {}) { return apiClient.post(`/admin/users/${userId}/activate`, body); },
   async getUserHp(userId) {

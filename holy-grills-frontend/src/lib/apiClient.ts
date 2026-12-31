@@ -133,7 +133,19 @@ async function refreshToken(rejectedToken: string) {
 }
 
 /** fetch options plus the internal single-retry flag. */
-type RequestOptions = RequestInit & { _retried?: boolean; timeoutMs?: number };
+type RequestOptions = RequestInit & {
+  _retried?: boolean;
+  timeoutMs?: number;
+  /**
+   * Send this one request without the saved session.
+   *
+   * Only the guest checkout path uses it: a signed-in customer who chose to
+   * continue as a guest must reach the backend as a guest, or the order cannot
+   * be placed at all (the server refuses account orders on an incomplete
+   * profile). Everything else, including the campus header, is unchanged.
+   */
+  anonymous?: boolean;
+};
 
 const PUBLIC_STOREFRONT_READS = new Set([
   '/storefront/sections', '/storefront/banners', '/storefront/early-supporters',
@@ -200,7 +212,7 @@ async function request(path: string, options: RequestOptions = {}) {
   // Published content has the same public access regardless of saved session.
   // Do not make every banner wait for Auth verification/token recovery. The
   // stored campus remains a presentation hint; management reads still verify.
-  const token = publicRead ? null : storedToken;
+  const token = publicRead || options.anonymous ? null : storedToken;
   const version = sessionVersion;
   // NOTE: a 401 on a data fetch must NOT log the user out. The refresh attempt
   // below recovers a valid session whose access token expired; if refresh also
@@ -367,7 +379,7 @@ export const apiClient = {
     pendingReads.set(key, pending);
     return cacheMs ? pending.then(value => structuredClone(value)) : pending;
   },
-  post(path: string, body?: unknown, options?: { timeoutMs?: number; signal?: AbortSignal }) {
+  post(path: string, body?: unknown, options?: { timeoutMs?: number; signal?: AbortSignal; anonymous?: boolean }) {
     invalidateCatalogReads();
     return request(path, { ...options, method: 'POST', body: body ? JSON.stringify(body) : undefined });
   },

@@ -54,7 +54,7 @@ export default function FoodOrdering() {
 
   return (
     <>
-      <SEO title={META.title} description={META.description} path={META.path} jsonLd={pageJsonLdFor(META.path)} />
+      <SEO title={META.title} description={META.description} path={META.path} noindex={META.noindex} jsonLd={pageJsonLdFor(META.path)} />
 
       <div className="space-y-6">
         <PageHead

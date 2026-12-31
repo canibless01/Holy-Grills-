@@ -7,10 +7,12 @@ from datetime import datetime, timezone, date
 from app.utils.tz import today_wat
 from app.utils.logger import get_logger
 from app.utils.reference_data import resolve_level, resolve_department
+from app.utils.validators import validate_uuid
 from flask import current_app
 from app.db import get_db, get_user_client, SupabaseError
 from app.services.notification_service import send_notification
 from app.services import hp_service
+from app.services.profile_completion import missing_profile_fields, profile_is_complete
 from app.messages import MSG, resolve_msg
 
 logger = get_logger(__name__)
@@ -34,6 +36,17 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
 
     # B3: squad_roster / squad_members / pending_squad_hp store lowercase, stripped emails (text columns).
     email = email.strip().lower()
+
+    # Progressive profiling: the optional fields may be omitted, null or blank. A
+    # blank is not data: "" would fail on the date column and would make a profile
+    # look filled in to every text check, so every optional value is normalised to
+    # None here and simply not written unless it carries something.
+    phone = (phone or "").strip() or None
+    date_of_birth = (date_of_birth or "").strip() or None
+    referred_by_code = (referred_by_code or "").strip() or None
+    department = (department or "").strip() or None
+    academic_level = str(academic_level).strip() if academic_level else None
+    nickname = (nickname or "").strip() or None
 
     # Phone validation
     if phone:
@@ -64,16 +77,18 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
     # so a bad value can never leave a half-registered account behind.
     # [D19 B-17] departments / academic_levels are per campus (campus_id NULL = shared by all): resolve them for
     # THIS student's campus so two campuses that use the same department name do not get each other's id/faculty.
-    dept_name = department.strip() if department else None
+    dept_name = department
     dept_id = dept_faculty = None
-    if dept_name:
+    if dept_name or department_id:
+        # An id alone is enough to resolve; the row supplies the name and faculty,
+        # so the text a birthday report reads is never left behind.
         try:
             dept_row = resolve_department(db, dept_name, campus_id, **({"row_id": department_id} if department_id else {}))
         except SupabaseError as e:
-            logger.error("register: department lookup failed for %r: %s", dept_name, e)
+            logger.error("register: department lookup failed for %r: %s", dept_name or department_id, e)
             raise ValueError(MSG.REGISTER_FAILED_RETRY)
         if not dept_row:
-            raise ValueError(resolve_msg(MSG.DEPARTMENT_INVALID, department=dept_name))
+            raise ValueError(resolve_msg(MSG.DEPARTMENT_INVALID, department=dept_name or department_id))
         dept_name = dept_row.get("name") or dept_name      # store the canonical spelling
         dept_id = dept_row["id"]
         dept_faculty = dept_row.get("faculty")
@@ -143,7 +158,6 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
         "email": email,
         "full_name": full_name,
         "phone": phone,
-        "date_of_birth": date_of_birth,
         "role": "student",
         "referral_code": referral_code,
         "referred_by": referred_by_user_id,
@@ -155,6 +169,8 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
         "preferences": {},
         "campus_id": campus_id,
     }
+    if date_of_birth:
+        profile_data["date_of_birth"] = date_of_birth
     if nickname:
         profile_data["nickname"] = nickname
     if dept_name:
@@ -372,6 +388,12 @@ def get_current_user(access_token: str, *, verified_auth_user=None, recover_welc
         # which is also what made logged-in users get asked to pick a campus.
         "campus_id": _profile.get("campus_id"),
         "referral_code": _profile.get("referral_code"),
+        # Progressive profiling: signup no longer asks for department, level or
+        # birthday, so every client reads completeness from here instead of
+        # assuming the fields exist. Computed from the row, never trusted from
+        # the stored flag alone, so an un-migrated database still answers right.
+        "profile_completed": profile_is_complete(_profile),
+        "profile_missing": missing_profile_fields(_profile),
         "profile": profile,
         "wallet": {
             "balance": float(wallet.get("balance", 0)) if wallet else 0.0,
@@ -384,8 +406,10 @@ def get_current_user(access_token: str, *, verified_auth_user=None, recover_welc
 def update_profile(user_id: str, data: dict) -> dict:
     db = get_user_client()
     config = current_app.config
+    # `profile_completed` is deliberately absent: it is derived by the database
+    # trigger and only ever read here, so a client cannot set its own flag.
     allowed = {"full_name", "phone", "date_of_birth", "nickname", "leaderboard_show_full_name",
-               "push_enabled", "email_notifications", "department", "academic_level"}
+               "push_enabled", "email_notifications", "department", "department_id", "academic_level"}
     update_data = {k: v for k, v in data.items() if k in allowed}
     if not update_data:
         raise ValueError(MSG.NO_VALID_FIELDS_TO_UPDATE)
@@ -393,6 +417,11 @@ def update_profile(user_id: str, data: dict) -> dict:
     for k in ("full_name", "phone", "date_of_birth", "nickname", "department", "academic_level"):
         if k in update_data and update_data[k] is not None and not isinstance(update_data[k], str):
             raise ValueError(MSG.AUTH_FIELD_INVALID.format(field=k))
+    if "department_id" in update_data:
+        raw_id = str(update_data["department_id"]).strip() if update_data["department_id"] else ""
+        if raw_id and not validate_uuid(raw_id):
+            raise ValueError(MSG.AUTH_FIELD_INVALID.format(field="department_id"))
+        update_data["department_id"] = raw_id.lower() or None      # a blank clears, like a blank name
     for k in ("push_enabled", "email_notifications", "leaderboard_show_full_name"):
         if k in update_data and not isinstance(update_data[k], bool):
             raise ValueError(MSG.AUTH_FIELD_INVALID.format(field=k))
@@ -412,22 +441,40 @@ def update_profile(user_id: str, data: dict) -> dict:
         if not re.match(config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$"), update_data["phone"]):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 
-    if update_data.get("date_of_birth"):
-        try:
-            dob = date.fromisoformat(update_data["date_of_birth"])
-        except ValueError:
-            raise ValueError(MSG.DOB_FORMAT_INVALID)
-        today = today_wat()
-        age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-        minimum_age = config.get("MINIMUM_AGE", 16)
-        if age < minimum_age:
-            raise ValueError(resolve_msg(MSG.REGISTER_MIN_AGE, minimum_age=minimum_age))
+    if "date_of_birth" in update_data:
+        # The birthday is a permanent profile attribute: birthday rewards are
+        # granted from it, so a customer cannot rewrite it later. Only an
+        # unchanged value is accepted, so re-saving a profile form that posts
+        # every field still works, and clearing it is refused too: a null or ""
+        # would let the account set a fresh date (today) and claim the birthday
+        # reward again. Admins correct it from the admin user record.
+        stored = (db.table("profiles").select("date_of_birth").eq("id", user_id).single().execute() or {}).get("date_of_birth")
+        stored_day = str(stored)[:10] if stored else ""
+        raw = update_data["date_of_birth"]
+        submitted = raw.strip()[:10] if isinstance(raw, str) else ""
+        if not submitted:
+            if stored_day:
+                raise ValueError(MSG.BIRTHDAY_LOCKED)
+            update_data.pop("date_of_birth")               # nothing to store, nothing to clear
+        else:
+            try:
+                dob = date.fromisoformat(submitted)
+            except ValueError:
+                raise ValueError(MSG.DOB_FORMAT_INVALID)
+            today = today_wat()
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+            minimum_age = config.get("MINIMUM_AGE", 16)
+            if age < minimum_age:
+                raise ValueError(resolve_msg(MSG.REGISTER_MIN_AGE, minimum_age=minimum_age))
+            if stored_day and stored_day != submitted:
+                raise ValueError(MSG.BIRTHDAY_LOCKED)
+            update_data["date_of_birth"] = submitted
 
     # [D19 B-17] resolve level / department for the student's own campus (campus_id NULL rows are shared by all).
     # A value that is UNCHANGED is not re-validated, so a student whose level or department was later deactivated
     # can still save their other profile fields.
-    if "academic_level" in update_data or "department" in update_data:
-        current = db.table("profiles").select("campus_id,academic_level,department").eq("id", user_id).single().execute() or {}
+    if {"academic_level", "department", "department_id"} & set(update_data):
+        current = db.table("profiles").select("campus_id,academic_level,department,department_id").eq("id", user_id).single().execute() or {}
         campus_id = current.get("campus_id")
 
         if "academic_level" in update_data:
@@ -439,17 +486,28 @@ def update_profile(user_id: str, data: dict) -> dict:
                 new_level = level_row["value"]
             update_data["academic_level"] = new_level
 
-        if "department" in update_data:                  # dropdown-fed: a NEW unknown value is rejected
-            dept_name = (update_data["department"] or "").strip()
-            if dept_name:
-                dept_row = resolve_department(db, dept_name, campus_id)
+        # Department. Whichever reference the client sends, the row is the truth:
+        # the readable name and the faculty are stored next to the id, because the
+        # birthday report and the department birthday wish read the text, and a
+        # row with only an id would show a blank department.
+        sent_dept_id = str(update_data.get("department_id") or "").strip()
+        sent_dept_name = (update_data.get("department") or "").strip() if "department" in update_data else ""
+        if sent_dept_id:
+            dept_row = resolve_department(db, None, campus_id, row_id=sent_dept_id)
+            if not dept_row:
+                raise ValueError(MSG.DEPARTMENT_INVALID)
+            update_data.update({"department": dept_row.get("name") or sent_dept_name or None,
+                                "department_id": dept_row["id"], "faculty": dept_row.get("faculty")})
+        elif "department_id" in update_data or "department" in update_data:
+            if sent_dept_name:                            # dropdown-fed: a NEW unknown value is rejected
+                dept_row = resolve_department(db, sent_dept_name, campus_id)
                 if dept_row:
-                    update_data.update({"department": dept_row.get("name") or dept_name,
+                    update_data.update({"department": dept_row.get("name") or sent_dept_name,
                                         "department_id": dept_row["id"], "faculty": dept_row.get("faculty")})
-                elif dept_name != (current.get("department") or ""):
+                elif sent_dept_name != (current.get("department") or ""):
                     raise ValueError(MSG.DEPARTMENT_INVALID)
                 else:
-                    update_data["department"] = dept_name   # re-saving the current (now hidden) department: leave derived columns alone
+                    update_data["department"] = sent_dept_name   # re-saving the current (now hidden) department: leave derived columns alone
             else:                                        # clearing the department clears the derived columns too
                 update_data.update({"department": None, "department_id": None, "faculty": None})
 

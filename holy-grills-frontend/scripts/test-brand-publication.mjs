@@ -2,7 +2,7 @@
 // with public mission content and no founder-only source material in the output.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { restaurantJsonLd, websiteJsonLd, PRERENDER_ROUTES, publicSitemap } from '../dist-ssr/entry-server.js';
+import { restaurantJsonLd, websiteJsonLd, PRERENDER_ROUTES, ROUTE_META, publicSitemap } from '../dist-ssr/entry-server.js';
 
 const expected = restaurantJsonLd();
 assert.ok(expected.sameAs.includes('https://g.page/r/CT3sD6yYtneQECA'));
@@ -14,7 +14,11 @@ const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 assert.equal(sitemap, publicSitemap(), 'production XML comes from the canonical public route metadata');
 const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => new URL(match[1]));
 assert.equal(listed.length, new Set(listed.map(url => url.href)).size, 'no duplicate sitemap URLs');
-assert.deepEqual(listed.map(url => url.pathname).sort(), PRERENDER_ROUTES.filter(path => path !== '/vendor').sort());
+// A route flagged noindex stays crawlable and reachable but leaves the sitemap,
+// so a brand search has one page to land on rather than two competing ones.
+const indexable = PRERENDER_ROUTES.filter(path => path !== '/vendor' && !ROUTE_META[path]?.noindex);
+assert.deepEqual(listed.map(url => url.pathname).sort(), indexable.sort());
+assert.ok(!indexable.includes('/food'), '/food is deliberately out of the index');
 assert.ok(listed.every(url => url.origin === new URL(expected.url).origin));
 assert.match(sitemap, /<lastmod>2026-12-07<\/lastmod>/);
 assert.doesNotMatch(sitemap, /admin|orders|claim_token|customerwelcome|localhost/);

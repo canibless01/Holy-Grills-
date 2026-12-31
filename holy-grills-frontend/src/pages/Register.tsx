@@ -2,7 +2,7 @@ import { isNativeApp } from '@/native/platform';
 import { flushNativeSession } from '@/native/secureSession';
 import { useState, useEffect, useId, useRef } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
-import { ArrowRight, Mail, Lock, User, Phone, Calendar, Gift, ChevronDown, AlertCircle, Info, Eye, EyeOff, BookOpen, GraduationCap, MapPin, Search } from 'lucide-react';
+import { ArrowRight, Mail, Lock, User, Phone, Gift, ChevronDown, AlertCircle, Info, Eye, EyeOff, MapPin, Search } from 'lucide-react';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { requestGuidedTour } from '@/lib/guidedTour';
 import { liveApi } from '@/lib/liveApi';
@@ -25,7 +25,7 @@ export default function Register() {
   const { register } = useHolyGrill();
   const [form, setForm] = useState({
     full_name: '', nickname: '', email: searchParams.get('email') || '', password: '', confirm: '',
-    phone: '', date_of_birth: '', campus_id: getStoredCampusId() || '', department_id: '', academic_level_id: '', referred_by: searchParams.get('ref') || searchParams.get('referral') || '',
+    phone: '', campus_id: getStoredCampusId() || '', referred_by: searchParams.get('ref') || searchParams.get('referral') || '',
   });
   const [terms, setTerms] = useState(false);
   const [promotionalEmails, setPromotionalEmails] = useState(false);
@@ -34,11 +34,6 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [departments, setDepartments] = useState([]);
-  const [faculty, setFaculty] = useState('');
-  const [schoolSearch, setSchoolSearch] = useState('');
-  const [departmentSearch, setDepartmentSearch] = useState('');
-  const [academicLevels, setAcademicLevels] = useState([]);
   const [campuses, setCampuses] = useState([]);
 
   const [referencesError, setReferencesError] = useState(false);
@@ -51,15 +46,11 @@ export default function Register() {
     let active = true;
     setReferencesLoading(true);
     setReferencesError(false);
-    setDepartments([]);
-    setAcademicLevels([]);
     const load = async () => {
       try {
         const snapshot = await liveApi.auth.registrationOptions(form.campus_id ? { campus_id: form.campus_id } : {}, referenceRetry > 0);
         if (!active) return;
         setCampuses(snapshot.campuses);
-        setDepartments(snapshot.departments);
-        setAcademicLevels(snapshot.levels);
         loadedReference.current = `${snapshot.campus_id || form.campus_id}:${referenceRetry}`;
         if (!form.campus_id && snapshot.campus_id) setForm(old => ({ ...old, campus_id: snapshot.campus_id }));
       } catch (error) {
@@ -77,23 +68,8 @@ export default function Register() {
   }, [form.campus_id, referenceRetry]);
 
   const set = (k, v) => {
-    if (k === 'campus_id') { setFaculty(''); setSchoolSearch(''); setDepartmentSearch(''); }
-    setForm((old) => ({ ...old, [k]: v,
-      ...(k === 'campus_id' ? { department_id: '', academic_level_id: '' } : {}),
-    }));
+    setForm((old) => ({ ...old, [k]: v }));
   };
-  const schoolFor = (department) => department.faculty?.trim() || msg('FE_REGISTER_OTHER_SCHOOL', 'Other');
-  const hasSchools = departments.some((department) => department.faculty?.trim());
-  const schools = hasSchools ? [...new Set(departments.map(schoolFor))].sort((a, b) => a.localeCompare(b)) : [];
-  const matchingSchools = schools.filter((school) => school.toLocaleLowerCase().includes(schoolSearch.trim().toLocaleLowerCase()));
-  // Keep the chosen option mounted while searching, so native selects never
-  // display a different value from the saved form selection.
-  const visibleSchools = schools.filter((school) => school === faculty || matchingSchools.includes(school));
-  const schoolDepartments = departments.filter((department) => !hasSchools || schoolFor(department) === faculty);
-  const matchingDepartments = schoolDepartments.filter((department) => department.name.toLocaleLowerCase().includes(departmentSearch.trim().toLocaleLowerCase()));
-  const visibleDepartments = schoolDepartments.filter((department) => department.id === form.department_id || matchingDepartments.includes(department))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
   const strength = (() => {
     let s = 0;
     if (form.password.length >= 8) s++;
@@ -112,10 +88,6 @@ export default function Register() {
     if (!form.email.trim()) return msg('FE_REGISTER_EMAIL_REQUIRED', 'Please enter your email.');
     if (!form.phone.trim()) return msg('FE_REGISTER_PHONE_REQUIRED', 'Please enter your phone number.');
     if (!form.campus_id && campuses.length > 1) return msg('FE_REGISTER_CAMPUS_REQUIRED', 'Please select your campus.');
-    if (!form.date_of_birth) return msg('FE_REGISTER_DOB_REQUIRED', 'Please enter your date of birth.');
-    if (hasSchools && !faculty) return msg('FE_REGISTER_SCHOOL_REQUIRED', 'Please select your school or faculty.');
-    if (!form.department_id) return msg('FE_REGISTER_DEPARTMENT_REQUIRED', 'Please select your department.');
-    if (!form.academic_level_id) return msg('FE_REGISTER_LEVEL_REQUIRED', 'Please select your academic level.');
     if (!form.password) return msg('FE_REGISTER_PASSWORD_REQUIRED', 'Please enter a password.');
     if (form.password !== form.confirm) return msg('FE_REGISTER_PASSWORD_MISMATCH', 'Passwords do not match.');
     if (!terms) return msg('FE_REGISTER_TERMS_REQUIRED', 'Please accept the Terms & Conditions.');
@@ -139,12 +111,7 @@ export default function Register() {
         email: form.email.toLowerCase(),
         password: form.password,
         phone,
-        date_of_birth: form.date_of_birth,
         campus_id: form.campus_id || undefined,
-        department_id: form.department_id,
-        academic_level_id: form.academic_level_id,
-        department: departments.find((d) => d.id === form.department_id)?.name || undefined,
-        academic_level: (() => { const l = academicLevels.find((x) => x.id === form.academic_level_id); return l ? (l.value || l.name || l.label || l.level) : undefined; })(),
         referred_by_code: form.referred_by || undefined,
       });
       // The tour is armed as soon as the account exists, not when a session
@@ -201,34 +168,6 @@ export default function Register() {
             ))}
           </SelectField>
         )}
-
-        <AuthField icon={Calendar} label="When's your birthday?" type="date" value={form.date_of_birth} onChange={(e) => set('date_of_birth', e.target.value)} />
-
-        {hasSchools && <SelectField
-          disabled={referencesLoading || referencesError || !form.campus_id}
-          icon={GraduationCap}
-          label={msg('FE_REGISTER_SCHOOL_LABEL', 'School / faculty')}
-          value={faculty}
-          onChange={(event) => { setFaculty(event.target.value); setSchoolSearch(''); setDepartmentSearch(''); set('department_id', ''); }}
-          searchValue={schoolSearch} onSearchChange={setSchoolSearch}
-          searchLabel={msg('FE_REGISTER_SEARCH_SCHOOLS', 'Search schools or faculties')}
-          noMatches={matchingSchools.length === 0}
-          placeholder={msg('FE_REGISTER_SCHOOL_PLACEHOLDER', 'Pick your school or faculty')}
-        >
-          {visibleSchools.map((school) => <option key={school} value={school}>{school}</option>)}
-        </SelectField>}
-
-        <SelectField disabled={referencesLoading || referencesError || (hasSchools && !faculty)} icon={BookOpen} searchValue={departmentSearch} onSearchChange={setDepartmentSearch} searchLabel={msg('FE_REGISTER_SEARCH_DEPARTMENTS', 'Search departments')} noMatches={matchingDepartments.length === 0} label="What are you studying?" value={form.department_id || ''} onChange={(e) => set('department_id', e.target.value)} placeholder={hasSchools && !faculty ? msg('FE_REGISTER_SCHOOL_FIRST', 'Choose your school or faculty first') : msg('FE_REGISTER_DEPARTMENT_PLACEHOLDER', 'Pick your department')}>
-          {visibleDepartments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </SelectField>
-
-        <SelectField disabled={referencesLoading || referencesError} icon={GraduationCap} label="Your level" value={form.academic_level_id || ''} onChange={(e) => set('academic_level_id', e.target.value)} placeholder="Pick your level">
-          {academicLevels.map((l) => (
-            <option key={l.id} value={l.id}>{l.name || l.label || l.level}</option>
-          ))}
-        </SelectField>
 
         <AuthField
           icon={Lock}

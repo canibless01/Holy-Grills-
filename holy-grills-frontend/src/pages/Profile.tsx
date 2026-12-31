@@ -10,6 +10,8 @@ import ImageUploader from '@/components/admin/ImageUploader';
 import TierAvatar from '@/components/TierAvatar';
 import TierIcon from '@/components/TierIcon';
 import ProfileSecurityPanel from '@/components/profile/ProfileSecurityPanel';
+import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
+import { isProfileIncomplete } from '@/lib/profileCompletion';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import InstallChip from '@/components/InstallChip';
 import ScreenHeader from '@/components/app/ScreenHeader';
@@ -139,6 +141,10 @@ export default function Profile() {
       </div>
       {referenceError && <div className="rounded-xl border border-border p-3 space-y-2"><p>{msg('FE_PLATFORM_LOAD_FAILED', "We couldn't load this page. Please try again.")}</p><button onClick={loadReferences} className="text-primary font-bold">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}
       <ScreenHeader eyebrow="Your account" title="Profile" subtitle="Details, security and settings." />
+
+      {/* Progressive profiling: a student who signed up after the split finishes
+          the three fields here, without waiting for a checkout to ask. */}
+      {isProfileIncomplete(user) && <ProfileCompletionCard variant="profile" />}
 
       {/* Profile Card */}
       <fieldset disabled={saving} className="min-w-0 border-0 rounded-2xl bg-gradient-dark p-5 text-white relative overflow-hidden">

@@ -78,3 +78,18 @@ publication checks pass. The generated XML is checked against public canonical
 routes, excludes sensitive destinations and keeps business identity identical in
 browser/static markup. Actual Google recrawl and future device receipt are
 distinct from this automated and configuration evidence.
+
+## One brand result: `/food` stops competing with the homepage
+
+The root `/` carries the brand search result. `/food` repeated enough of the same
+title, description and dish copy that it could rank beside the homepage, so a brand
+search had two entries to choose from. `/food` now renders with `robots: noindex,
+follow`, still serves the menu and how-it-works screen to anyone who lands on it,
+keeps every internal link that points at it, and is left out of `sitemap.xml`.
+
+The homepage keeps `index, follow` and stays the single canonical entry. Route
+metadata owns the rule (`noindex` on the `/food` entry, `publicSitemap()` skipping
+noindex routes), the SEO hook and the pre-renderer both write the tag, and
+`test:brand-publication` and `test:home-routing` fail the build if `/food` returns
+to the sitemap or loses the tag. Search Console and Bing need a resubmitted sitemap
+after this deploy; that is a console step, not a code one.

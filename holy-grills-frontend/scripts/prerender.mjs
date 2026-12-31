@@ -100,6 +100,9 @@ const buildHead = (html, route) => {
   out = upsertMeta(out, 'name', 'twitter:title', m.title);
   out = upsertMeta(out, 'name', 'twitter:description', m.description);
   out = replaceTag(out, /<link[^>]*rel="canonical"[^>]*>/i, `<link rel="canonical" href="${canonical}" />`);
+  // A page that must not compete with the homepage stays crawlable (so Google
+  // can see the directive) but leaves the index.
+  out = upsertMeta(out, 'name', 'robots', m.noindex ? 'noindex, follow' : 'index, follow');
 
   if (m.image) {
     out = upsertMeta(out, 'property', 'og:image', m.image);

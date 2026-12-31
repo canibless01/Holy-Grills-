@@ -151,10 +151,10 @@ def register():
             password: {type: string, minLength: 8}
             full_name: {type: string}
             phone: {type: string}
-            date_of_birth: {type: string, format: date}
+            date_of_birth: {type: string, format: date, description: "Optional at signup. Collected at the first checkout if omitted."}
             referred_by_code: {type: string}
-            department: {type: string, description: "Department name — use name field from GET /api/departments"}
-            academic_level: {type: string, description: "Academic level value from GET /api/academic-levels (e.g. 100L, 200L, PG)"}
+            department: {type: string, description: "Optional at signup. Department name from GET /api/departments; collected at the first checkout if omitted."}
+            academic_level: {type: string, description: "Optional at signup. Level value from GET /api/academic-levels (e.g. 100L, 200L, PG); collected at the first checkout if omitted."}
             nickname: {type: string}
             campus_id: {type: string, description: "Required when more than one campus is active; optional when only one is"}
     responses:
@@ -179,11 +179,12 @@ def register():
         if data.get(field) is not None and not validate_uuid(data[field]):
             return jsonify({"error": MSG.AUTH_FIELD_INVALID.format(field=field)}), 400
 
-    required = {"phone": MSG.REGISTER_PHONE_REQUIRED, "date_of_birth": MSG.REGISTER_DOB_REQUIRED,
-                "department": MSG.REGISTER_DEPARTMENT_REQUIRED, "academic_level": MSG.REGISTER_LEVEL_REQUIRED}
-    for field, message in required.items():
-        if not (data.get(field) or "").strip():
-            return jsonify({"error": message, "field": field}), 400
+    # Progressive profiling: signup asks for identity only. Department, level and
+    # birthday are collected at the first checkout (or on the Profile page), so a
+    # missing value here is expected, not an error. Phone stays required: it is
+    # how the kitchen and the rider reach a student about a live order.
+    if not (data.get("phone") or "").strip():
+        return jsonify({"error": MSG.REGISTER_PHONE_REQUIRED, "field": "phone"}), 400
     if not isinstance(data.get("promotional_emails", False), bool):
         return jsonify({"error": MSG.AUTH_FIELD_INVALID.format(field="promotional_emails")}), 400
 
@@ -1021,6 +1022,19 @@ def delete_account():
         if err_msg == "open_orders":   # the database function refused: an order was placed in the meantime
             return jsonify({"error": MSG.ACCOUNT_DELETE_OPEN_ORDERS}), 409
         return jsonify({"error": err_msg}), 400
+
+    # hg_anonymize_user scrubs the readable fields, but older versions of it left
+    # `department_id` (and the level id) behind, which still says which department
+    # a deleted person studied in. Clear the study references here as well, so a
+    # deletion is a deletion whichever version of the function the database has.
+    # Two updates, so a database without the level id column still loses the
+    # department reference instead of failing both.
+    for cleared in ({"department": None, "department_id": None, "faculty": None},
+                    {"academic_level": None, "academic_level_id": None}):
+        try:
+            db.table("profiles").eq("id", g.user_id).update(cleared)
+        except Exception as e:
+            logger.warning("delete_account: %s not cleared for %s: %s", sorted(cleared), g.user_id, e)
 
     _lock_auth_account(g.user_id)                          # frees the email + blocks login (logged on failure)
     _revoke_all_sessions(g.user_id, g.jwt_token)           # logged on failure

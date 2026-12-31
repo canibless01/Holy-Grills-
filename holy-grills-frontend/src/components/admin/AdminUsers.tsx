@@ -387,6 +387,9 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
   const [grantOpen, setGrantOpen] = useState(false);
   const [walletGrantOpen, setWalletGrantOpen] = useState(false);
   const [tabLoading, setTabLoading] = useState(true);
+  const [birthday, setBirthday] = useState(user.date_of_birth || '');
+  const [birthdaySaving, setBirthdaySaving] = useState(false);
+  const [birthdayError, setBirthdayError] = useState('');
   const [tabError, setTabError] = useState(false);
   const tabGeneration = useRef(0);
 
@@ -422,6 +425,21 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
   const walletTxs = wallet ? (wallet.transactions || wallet.wallet_transactions || wallet.history || []) : [];
   const hpTxs = Array.isArray(hp?.transactions) ? hp.transactions : [];
   const contact = profile || user;
+
+  const saveBirthday = async () => {
+    if (!birthday || birthdaySaving) return;
+    setBirthdaySaving(true); setBirthdayError('');
+    try {
+      await liveApi.admin.updateBirthday(user.id, { date_of_birth: birthday });
+      const raw = await liveApi.admin.getUser(user.id).catch(() => null);
+      if (raw) setProfile(raw?.user || raw?.profile || body(raw));
+      toast({ title: msg('FE_ADMIN_USER_BIRTHDAY_SAVED', 'Birthday updated') });
+      if (onUserUpdated) onUserUpdated();
+    } catch (e) {
+      setBirthdayError(e.message || msg('FE_ADMIN_USER_BIRTHDAY_FAILED', 'Birthday could not be updated.'));
+    }
+    setBirthdaySaving(false);
+  };
   // Orders can stay null if that tab's fetch fails — guard the render so a
   // failed request shows the empty state instead of crashing the drawer.
   const orderList = Array.isArray(orders) ? orders : [];
@@ -480,6 +498,27 @@ function UserDrawer({ user, onClose, onUserUpdated }) {
               <div className="font-extrabold text-sm text-foreground">{orders ? orders.length : '—'}</div>
               <div className="text-[10px] font-bold text-muted-foreground">Orders</div>
             </div>
+          </div>
+
+          {/* Birthday correction — the customer-facing profile locks this field
+              because birthday rewards are granted from it. This is the only
+              place it can change after the customer sets it. */}
+          <div className="rounded-xl border border-border p-3 space-y-2">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{msg('FE_ADMIN_USER_BIRTHDAY', 'Birthday')}</div>
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                aria-label={msg('FE_ADMIN_USER_BIRTHDAY', 'Birthday')}
+                value={birthday}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setBirthday(e.target.value)}
+                className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
+              />
+              <button onClick={saveBirthday} disabled={!birthday || birthday === (contact.date_of_birth || '') || birthdaySaving} className="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+                {birthdaySaving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+            {birthdayError && <p role="alert" className="text-[11px] font-semibold text-destructive">{birthdayError}</p>}
           </div>
 
           <button onClick={() => setGrantOpen(true)} className="flex items-center justify-center gap-1.5 w-full py-2.5 rounded-full bg-gradient-cta text-white text-sm font-bold active:scale-95 transition shadow-glow">
