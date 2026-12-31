@@ -40,6 +40,42 @@ def normalize_email(email) -> str | None:
     return candidate if _EMAIL_RE.match(candidate) else None
 
 
+def normalize_nigerian_phone(phone) -> str | None:
+    """One canonical form of a Nigerian mobile number.
+
+    People type `08031234567`; almost nobody types `+2348031234567`, even though
+    that is the form we store and the form the API used to demand. So the boundary
+    accepts what a person actually types and stores one shape:
+
+        08031234567    -> +2348031234567
+        8031234567     -> +2348031234567
+        +2348031234567 -> +2348031234567   (unchanged)
+        2348031234567  -> +2348031234567
+        "0803 123 4567" / "0803-123-4567" -> +2348031234567
+
+    Blank (None, "", "   ") stays blank: an optional phone is not an error. A value
+    this cannot place comes back unchanged, so the caller's pattern check still
+    rejects it with the usual message instead of us inventing a number.
+    """
+    if phone is None:
+        return None
+    if not isinstance(phone, str):
+        phone = str(phone)
+    cleaned = re.sub(r"[\s\-()]", "", phone.strip())
+    if not cleaned:
+        return None
+    digits = cleaned.lstrip("+")
+    if not digits.isdigit():
+        return cleaned
+    if len(digits) == 11 and digits.startswith("0"):
+        return "+234" + digits[1:]
+    if len(digits) == 13 and digits.startswith("234"):
+        return "+" + digits
+    if len(digits) == 10 and digits[0] in "789":
+        return "+234" + digits
+    return cleaned
+
+
 def validate_phone(phone: str, pattern: str = None) -> bool:
     """
     Validate a Nigerian phone number.

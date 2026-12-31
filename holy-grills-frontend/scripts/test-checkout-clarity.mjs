@@ -11,6 +11,9 @@
  * 3. The squad picker opens itself on a qualifying cart and never expands into
  *    a blank gap: loading, failed and no-squads states all say something.
  * 4. The profiling pop-up stays compact: one screen, no trailing sales line.
+ * 5. The guest path stays a two-way street: the way back to the account is a real
+ *    button, choosing the guest path answers the question, and pausing the steps
+ *    does not leave an order that cannot be placed.
  *
  * Run: `npm run test:checkout-clarity` (part of `npm run build`).
  */
@@ -89,4 +92,41 @@ for (const key of [
   ok(new RegExp(`^\\s+${key}\\s+=`, 'm').test(messages), `${key} is registered in the backend copy`);
 }
 
-console.log(`PASS: price changes mean the money moved, guest details are prefilled and sent, the squad picker opens itself, and the pop-up stays compact (${checks} checks)`);
+// 5. Guest mode is a choice you can change --------------------------------
+// The way back is a button a person can see, not a red line of text under a
+// paragraph: "Use my account instead" is the only control that gets you onto
+// your account from the guest path, and nobody clicks a sentence.
+const guestPanel = checkout.slice(
+  checkout.indexOf("checkoutProfileChoice === 'guest' && ("),
+  checkout.indexOf("checkoutProfileChoice !== 'guest' && (\n        <p role=\"status\""),
+);
+ok(guestPanel.length > 0, 'the guest panel is still its own section');
+ok(/FE_PROFILE_GUEST_ORDERING/.test(guestPanel), 'the panel is titled for what it is, not with the button label it used to repeat');
+ok(/w-full rounded-xl border border-border py-2\.5 text-sm font-bold/.test(guestPanel),
+  'the way back to the account is a full width secondary button');
+ok(!/text-xs font-bold text-primary hover:underline/.test(guestPanel),
+  'the way back is not a small red link any more');
+
+// Choosing the guest path answers the question: close the dialog and stop asking.
+ok(/setCheckoutProfileChoice\('guest'\);\n\s+\/\/ The question has been answered[\s\S]{0,400}setProfilePromptOpen\(false\);\n\s+dismissPrompt\(PROFILE_PROMPT_ID\);/.test(checkout),
+  'choosing the guest path closes the pop-up and dismisses it for the session');
+
+// Pausing inside the steps falls back to the guest order already chosen, rather
+// than leaving Place Order disabled with no way out.
+ok(/onLater=\{\(\) => \{\n\s+setProfilePromptOpen\(false\);\n\s+\/\/[\s\S]{0,300}setCheckoutProfileChoice\('guest'\);/.test(checkout),
+  'pausing the steps hands the order back to the guest path');
+
+// An explicit press opens the pop-up even after a session dismissal.
+ok(/force=\{profilePromptForced\}/.test(checkout), 'an explicit press can open the pop-up after it was dismissed');
+ok(/const entitled = usePromptTurn\(PROFILE_PROMPT_ID, PROMPT_PRIORITY\.profile, open && !force\);/.test(read('src/components/profile/ProfileCompletionPrompt.tsx')),
+  'a forced pop-up does not hold the queue turn');
+
+// The split's second half is not a card-only story.
+ok(/FE_CHECKOUT_SPLIT_LABEL/.test(checkout) && /FE_CHECKOUT_SPLIT_DESC/.test(checkout),
+  'the split method reads as wallet plus bank, not wallet plus card');
+ok(!/Split \(Wallet \+ Card\)/.test(checkout) && !/rest with card/.test(checkout) && !/Card portion:/.test(checkout),
+  'no card-only wording is left in the split method');
+ok(/FE_CHECKOUT_SPLIT_LABEL = "Split \(Wallet \+ Bank\)"/.test(messages),
+  'the registry carries the same wording, so the live copy matches the fallback');
+
+console.log(`PASS: price changes mean the money moved, guest details are prefilled and sent, the guest choice goes both ways, the squad picker opens itself, and the pop-up stays compact (${checks} checks)`);

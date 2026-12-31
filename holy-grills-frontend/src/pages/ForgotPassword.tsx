@@ -58,7 +58,7 @@ export default function ForgotPassword() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@futa.edu.ng"
+              placeholder="you@example.com"
               name="email"
               required
               autoComplete="username"

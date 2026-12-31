@@ -64,6 +64,12 @@ const incompleteProfile = () => ({
   academic_level: null, academic_level_id: null, date_of_birth: null, phone: '08012345678',
 });
 
+const completeProfile = () => ({
+  role: 'student', campus_id: campus.id, department: 'Computer Science', department_id: 'd1',
+  faculty: 'School of Computing', academic_level: '300L', academic_level_id: 'l3',
+  date_of_birth: '2004-05-01', phone: '08012345678',
+});
+
 const me = (profile) => ({
   id: userId,
   email: 'jane@futa.edu.ng',
@@ -94,7 +100,7 @@ const CORS = {
 
 const squadsWith = (squads) => (squads.length ? squads : []);
 
-async function openCheckout({ squads = [] } = {}) {
+async function openCheckout({ squads = [], complete = false, walletBalance = 0 } = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
   await page.evaluateOnNewDocument(({ campusId }) => {
@@ -113,7 +119,11 @@ async function openCheckout({ squads = [] } = {}) {
     const path = new URL(req.url()).pathname.replace('/api', '');
     const reply = (body, status = 200) => req.respond({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
 
-    if (path === '/auth/me') return reply(me(incompleteProfile()));
+    if (path === '/auth/me') {
+      return reply(complete
+        ? { ...me(completeProfile()), profile_completed: true, profile_missing: [] }
+        : me(incompleteProfile()));
+    }
     if (path === '/campuses') return reply([campus]);
     if (path === '/auth/registration-options') {
       return reply({
@@ -127,7 +137,7 @@ async function openCheckout({ squads = [] } = {}) {
       });
     }
     if (path === '/cart') return reply({ items: cartItems, subtotal });
-    if (path === '/wallet') return reply({ balance: 0, hp_balance: 0 });
+    if (path === '/wallet') return reply({ balance: walletBalance, hp_balance: 0 });
     // squad_orders is a canonical flag: an empty list would read as "off".
     if (path === '/storefront/feature-flags') {
       return reply([
@@ -280,6 +290,86 @@ async function shotAround(name, page, text) {
   check(!!fields.phone, `the guest phone is prefilled from the account (${fields.phone || 'empty'})`);
   check(/for this guest order/i.test(fields.heading), 'the card says these details are for this guest order');
   await shotAround('05-guest-details-prefilled', page, 'guest order');
+  await page.close();
+}
+
+// 5. The guest path is a choice you can change --------------------------------
+{
+  const page = await openCheckout();
+  await page.goto(`${ORIGIN}/checkout`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForSelector('[role="dialog"]', { timeout: 15000 });
+  await clickText('Continue as guest')(page);
+  await new Promise((r) => setTimeout(r, 700));
+
+  const panel = await page.evaluate(() => {
+    const section = document.querySelector('[aria-labelledby="checkout-guest-note"]');
+    if (!section) return null;
+    const button = [...section.querySelectorAll('button')].find((b) => /Use my account instead/.test(b.textContent || ''));
+    const rect = button?.getBoundingClientRect();
+    return {
+      heading: section.querySelector('h2')?.textContent?.trim() || '',
+      body: section.querySelector('p')?.textContent?.trim() || '',
+      buttonText: button?.textContent?.trim() || '',
+      buttonWidth: rect ? Math.round(rect.width) : 0,
+      buttonHeight: rect ? Math.round(rect.height) : 0,
+    };
+  });
+  check(panel?.heading === 'Ordering as a guest', `the panel is titled for the state, not with a button label (${panel?.heading})`);
+  check(!!panel && panel.body.length < 80, `the explanation is one short line (${panel?.body.length} chars)`);
+  check(panel?.buttonWidth >= 300 && panel?.buttonHeight >= 36,
+    `the way back to the account is a full width button, not a red line (${panel?.buttonWidth}x${panel?.buttonHeight})`);
+  await shotAround('06-guest-panel-use-account', page, 'Ordering as a guest');
+
+  // Pressing it opens the pop-up, even though the guest choice dismissed it.
+  await clickText('Use my account instead')(page);
+  await new Promise((r) => setTimeout(r, 700));
+  const opened = await page.evaluate(() => document.querySelector('[role="dialog"]')?.innerText || '');
+  check(/Complete profile and continue/.test(opened) && /Continue as guest/.test(opened),
+    'the pop-up opens with both choices, so the account is reachable again');
+  await page.screenshot({ path: `${OUT}/07-guest-switch-popup.png` });
+  console.log('  07-guest-switch-popup.png');
+
+  // Choosing the guest path there must actually close it and land back on guest.
+  await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const button = [...dialog.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === 'Continue as guest');
+    button?.click();
+  });
+  await new Promise((r) => setTimeout(r, 900));
+  const back = await page.evaluate(() => ({
+    dialogOpen: !!document.querySelector('[role="dialog"]'),
+    heading: document.querySelector('[aria-labelledby="checkout-guest-note"] h2')?.textContent?.trim() || '',
+    // Place Order also waits on a delivery quote, which this stub cannot offer.
+    // What matters here is that the profile gate is gone and the guest path counts
+    // as a real answer.
+    profileGate: /Finish your profile, or continue as a guest, to place this order/.test(document.body.innerText),
+  }));
+  check(!back.dialogOpen, 'choosing the guest path closes the pop-up instead of looking like a dead button');
+  check(back.heading === 'Ordering as a guest', 'and the page is back on the guest order, with the way to the account in sight');
+  check(!back.profileGate, 'the profile gate is satisfied by the guest choice, so the order is not blocked');
+  await shotAround('08-guest-after-switch-back', page, 'Ordering as a guest');
+  await page.close();
+}
+
+// 6. The split method says bank, not card -------------------------------------
+{
+  const page = await openCheckout({ complete: true, walletBalance: 5000 });
+  await page.goto(`${ORIGIN}/checkout`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('button')].some((b) => /Split \(Wallet/.test(b.textContent || '')),
+    { timeout: 20000 },
+  ).catch(() => {});
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((b) => /Split \(Wallet/.test(b.textContent || ''));
+    button?.click();
+  });
+  await new Promise((r) => setTimeout(r, 700));
+  const body = await textOnPage(page);
+  check(/Split \(Wallet \+ Bank\)/.test(body), 'the split method reads wallet plus bank');
+  check(/rest by bank transfer/.test(body), 'and says how the rest is paid, without naming a card');
+  check(/Bank portion:/.test(body), 'the remaining amount is labelled as the bank portion');
+  check(!/Split \(Wallet \+ Card\)/.test(body) && !/Card portion:/.test(body), 'no card-only wording is left');
+  await shotAround('09-split-wallet-bank', page, 'Split (Wallet + Bank)');
   await page.close();
 }
 

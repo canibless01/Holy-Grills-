@@ -139,7 +139,7 @@ export default function Login() {
           inputRef={emailRef}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="student@futa.edu.ng"
+          placeholder="you@example.com"
           required
           autoComplete="username"
         />

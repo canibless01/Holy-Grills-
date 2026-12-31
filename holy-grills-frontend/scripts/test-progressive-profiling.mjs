@@ -84,8 +84,10 @@ ok(/department_id/.test(helper) && /academic_level_id/.test(helper), 'the helper
 
 // 5. The card opens as a pop-up, not as part of the scrolling page ----------
 ok(/DialogContent/.test(prompt) && /DialogTitle/.test(prompt), 'the card renders inside a real dialog');
-ok(/usePromptTurn\(PROFILE_PROMPT_ID, PROMPT_PRIORITY\.profile, open\)/.test(prompt),
+ok(/usePromptTurn\(PROFILE_PROMPT_ID, PROMPT_PRIORITY\.profile, open && !force\)/.test(prompt),
   'the pop-up takes a turn in the shared prompt queue, so it cannot stack on another popup');
+ok(/const visible = Boolean\(open && \(force \|\| entitled\)\)/.test(prompt),
+  'a pop-up the customer asked for opens even after a session dismissal');
 ok(/profile: 35/.test(queue), 'the profile prompt has its own priority, behind the cookie bar and the tour');
 ok(/<ProfileCompletionPrompt/.test(dashboard) && !/isProfileIncomplete\(user\) && <ProfileCompletionCard/.test(dashboard),
   'the dashboard opens the prompt instead of putting the card in the page');

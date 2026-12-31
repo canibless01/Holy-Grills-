@@ -11,8 +11,13 @@ interception: no account is created, no order is placed, no payment is touched.
 | `03-squad-open-empty-state.png` | A cart with 4 items (range 3-6) opens the squad picker by itself. This shopper has no squads yet, so the section says so and offers "Create a squad" instead of the blank gap it used to leave. |
 | `04-squad-picker-open.png` | The same cart with squads: the tag dropdown is on screen without a second tap. |
 | `05-guest-details-prefilled.png` | A signed-in shopper who chose the guest path gets the details card, prefilled from the account (name, phone, email) and editable. |
+| `06-guest-panel-use-account.png` | The guest panel after the choice: titled "Ordering as a guest", one line of explanation, and a full width "Use my account instead" button (328 × 42) instead of the red line of text it used to be. |
+| `07-guest-switch-popup.png` | "Use my account instead" opened the pop-up, with both choices on it, so the account is reachable after the guest path dismissed the prompt. |
+| `08-guest-after-switch-back.png` | Choosing "Continue as guest" inside the pop-up closed it and landed back on the guest order, with the way to the account still in sight. Not stuck. |
+| `09-split-wallet-bank.png` | The split method as it reads now: "Split (Wallet + Bank)", "the rest by bank transfer", "Bank portion: ₦9,300". |
 
 The checks in the same run assert what the pictures show: the pop-up height, the
-squad bar's item range, the empty state's copy, the dropdown options, and the
-three prefilled values. `npm run test:checkout-clarity` guards the source of all
-four behaviours in `npm run build`.
+squad bar's item range, the empty state's copy, the dropdown options, the three
+prefilled values, the guest panel's button size, the pop-up closing when the guest
+path is chosen again, and the split wording. `npm run test:checkout-clarity`
+guards the source of all of it in `npm run build`.
