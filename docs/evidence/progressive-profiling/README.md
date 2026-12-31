@@ -20,16 +20,17 @@ provides the NSS/NSPR stubs it loads against.
 | File | State |
 | --- | --- |
 | `01-signup-stage-one.png` | Signup: name, nickname, email, phone, campus, password, referral, terms and the promotion opt-in. No study fields, no birthday. |
-| `02-step1-school-and-department.png` | Dashboard, step 1: the icon header, the three-step rail and the step question, with the department waiting for the school. |
+| `02-step1-school-and-department.png` | The pop-up over the dashboard, step 1: the icon header, the three-step rail and the step question, with the department waiting for the school. |
 | `03-step1-school-then-department.png` | Dashboard, step 1 with the school chosen and the department filtered to that mapping. |
-| `04-step2-level.png` | Dashboard, step 2: level, with step 1 ticked and step 3 ahead. |
-| `05-step3-birthday.png` | Dashboard, step 3: the birthday, its reason and the set-once note. |
-| `06-dashboard-complete-no-card.png` | Complete profile: the card is gone. |
-| `07-profile-card.png` | Profile page: the same step in its calm form. |
-| `08-checkout-choice.png` | Checkout with an incomplete profile: both choices, order button waiting. |
+| `04-step2-level.png` | The same pop-up, step 2: level, with step 1 ticked and step 3 ahead. |
+| `05-step3-birthday.png` | The same pop-up, step 3: the birthday, its reason and the set-once note. |
+| `06-dashboard-complete-no-card.png` | Complete profile: no pop-up and no reminder row. |
+| `07-profile-card.png` | The same pop-up over the profile page. |
+| `08-checkout-choice.png` | Checkout pop-up: both choices in the dialog, order button waiting. |
 | `09-checkout-guest-note.png` | Checkout after choosing the guest path: what a guest order is, and no claim about how it is paid. |
-| `10-checkout-complete-profile.png` | Checkout after choosing to complete the profile: step 1 runs inline, cart intact. |
-| `11-flow-complete.png` | End of the driven flow, tour and toast cleared: card gone, session says complete. |
+| `10-checkout-complete-profile.png` | Checkout after choosing to complete the profile: step 1 runs in the same dialog, cart intact. |
+| `11-flow-complete.png` | End of the driven flow, tour and toast cleared: no pop-up, session says complete. |
+| `12-dashboard-reminder-after-later.png` | After "Later": the pop-up is closed and the one reminder row is the way back. |
 
 ## What the flow run proves
 
@@ -39,8 +40,9 @@ provides the NSS/NSPR stubs it loads against.
 - step 1 saves `{"department": "Computer Science"}` and nothing else;
 - step 2 saves `{"academic_level": "300L"}` and nothing else;
 - step 3 saves `{"date_of_birth": "2004-05-01"}` and nothing else;
-- the card disappears once the profile is complete;
+- the pop-up waits behind the guided tour on a new account, then opens on its own;
+- the card disappears once the profile is complete, and the dialog closes with it;
 - the step action names the next step ("Continue to level", "Continue to birthday", "Finish profile"), so the same control is found at every step.
 
 Backend behaviour behind those payloads is covered by `holy-grills-backend/tests/test_profile_completion.py`
-(34 tests), and the build gate `npm run test:progressive-profiling` (87 checks).
+(34 tests), and the build gate `npm run test:progressive-profiling` (95 checks).

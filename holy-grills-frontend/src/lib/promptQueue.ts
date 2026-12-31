@@ -15,6 +15,7 @@ import { useEffect, useReducer, useRef } from 'react';
  *   60  campus gate   a blocking choice, everything else waits behind it
  *   50  cookie bar    the first thing a first-time visitor sees, and only that
  *   40  guided tour   after signup
+ *   35  profile       the signup follow-up, once the tour has had its say
  *   30  notifications after the first add to cart
  *   20  closure notice
  *   10  promo flyer
@@ -114,6 +115,7 @@ export const PROMPT_PRIORITY = {
   campus: 60,
   cookie: 50,
   tour: 40,
+  profile: 35,
   notifications: 30,
   closure: 20,
   promo: 10,

@@ -10,8 +10,10 @@ import ImageUploader from '@/components/admin/ImageUploader';
 import TierAvatar from '@/components/TierAvatar';
 import TierIcon from '@/components/TierIcon';
 import ProfileSecurityPanel from '@/components/profile/ProfileSecurityPanel';
-import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
-import { isProfileIncomplete } from '@/lib/profileCompletion';
+import ProfileCompletionPrompt, { PROFILE_PROMPT_ID } from '@/components/profile/ProfileCompletionPrompt';
+import ProfileCompletionReminder from '@/components/profile/ProfileCompletionReminder';
+import { dismissPrompt, promptDismissed } from '@/lib/promptQueue';
+import { isProfileIncomplete, profileStepsLeft } from '@/lib/profileCompletion';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import InstallChip from '@/components/InstallChip';
 import ScreenHeader from '@/components/app/ScreenHeader';
@@ -45,6 +47,26 @@ export default function Profile() {
   const [deleteError, setDeleteError] = useState(null);
   const [referenceReady, setReferenceReady] = useState(false);
   const [referenceError, setReferenceError] = useState(false);
+  const profileIncomplete = isProfileIncomplete(user);
+  const [profilePromptOpen, setProfilePromptOpen] = useState(false);
+
+  // The profiling pop-up follows the customer here too. Same session rule as the
+  // dashboard: open once, "Later" stays closed for the session, the reminder row
+  // keeps it one tap away.
+  useEffect(() => {
+    if (!profileIncomplete) {
+      setProfilePromptOpen(false);
+      return;
+    }
+    if (!promptDismissed(PROFILE_PROMPT_ID)) setProfilePromptOpen(true);
+  }, [profileIncomplete]);
+
+  // Closing counts as "Later" for the session, however it is closed (the button,
+  // Escape or the backdrop). The reminder row reopens it on purpose.
+  const closeProfilePrompt = (next) => {
+    setProfilePromptOpen(next);
+    if (!next) dismissPrompt(PROFILE_PROMPT_ID);
+  };
   useEffect(() => {
     if (!user || editing) return;
     const savedLevel = user.profile?.academic_level || user.academic_level;
@@ -142,9 +164,18 @@ export default function Profile() {
       {referenceError && <div className="rounded-xl border border-border p-3 space-y-2"><p>{msg('FE_PLATFORM_LOAD_FAILED', "We couldn't load this page. Please try again.")}</p><button onClick={loadReferences} className="text-primary font-bold">{msg('FE_PLATFORM_RETRY', 'Retry')}</button></div>}
       <ScreenHeader eyebrow="Your account" title="Profile" subtitle="Details, security and settings." />
 
-      {/* Progressive profiling: a student who signed up after the split finishes
-          the three fields here, without waiting for a checkout to ask. */}
-      {isProfileIncomplete(user) && <ProfileCompletionCard variant="profile" />}
+      {/* Progressive profiling opens over the profile page too, so the three
+          fields are a pop-up wherever the customer happens to be. */}
+      {profileIncomplete && !profilePromptOpen && (
+        <ProfileCompletionReminder stepsLeft={profileStepsLeft(user)} onOpen={() => setProfilePromptOpen(true)} />
+      )}
+
+      <ProfileCompletionPrompt
+        open={profilePromptOpen}
+        onOpenChange={closeProfilePrompt}
+        variant="profile"
+        onLater={() => closeProfilePrompt(false)}
+      />
 
       {/* Profile Card */}
       <fieldset disabled={saving} className="min-w-0 border-0 rounded-2xl bg-gradient-dark p-5 text-white relative overflow-hidden">

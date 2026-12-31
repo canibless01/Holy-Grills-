@@ -31,3 +31,8 @@ export function missingProfileFields(user) {
 export function isProfileIncomplete(user) {
   return missingProfileFields(user).length > 0;
 }
+
+/** How many of the three details are still missing (0 when the profile is done). */
+export function profileStepsLeft(user) {
+  return missingProfileFields(user).length;
+}

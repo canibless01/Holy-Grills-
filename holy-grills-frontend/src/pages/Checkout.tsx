@@ -17,8 +17,10 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronDown, MapPin, CreditCard, Wallet, Split, Check, AlertCircle, AlertTriangle, Tag, User, Plus, Clock, Flame, Gift, ArrowUpRight } from 'lucide-react';
 import { mockApi } from '@/lib/mockApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
-import { isProfileIncomplete } from '@/lib/profileCompletion';
+import { isProfileIncomplete, profileStepsLeft } from '@/lib/profileCompletion';
 import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
+import ProfileCompletionPrompt from '@/components/profile/ProfileCompletionPrompt';
+import ProfileCompletionReminder from '@/components/profile/ProfileCompletionReminder';
 import { useCampus } from '@/lib/campusContext';
 import { formatNaira } from '@/lib/hgUtils';
 import { squadOrderDiscountEnabled, squadOrderDiscountPct, squadDeliveryDiscountEnabled, squadDeliveryDiscountPct } from '@/lib/appConfig';
@@ -68,11 +70,26 @@ export default function Checkout() {
   // guest path reuses the existing guest checkout, never a second order system.
   const [checkoutProfileChoice, setCheckoutProfileChoice] = useState('ask');
   const [profileCompletedInline, setProfileCompletedInline] = useState(false);
+  // The profiling choice and its three steps are a pop-up here as well. Closing
+  // it does not open the gate: the order button stays disabled until the customer
+  // finishes the profile or picks the guest path, and the reminder row brings the
+  // pop-up back.
+  const [profilePromptOpen, setProfilePromptOpen] = useState(false);
+  const profilePromptOpened = useRef(false);
   const asGuestOrder = profileIncomplete && checkoutProfileChoice === 'guest';
   const [deliveryGroup, setDeliveryGroup] = useState('all');
   const dayPlan = cartDeliveryPlan(fullCart?.items || [], rewardOnly ? 'all' : deliveryGroup);
   const cart = dayPlan.split ? { ...fullCart, items: dayPlan.items,
     subtotal: dayPlan.items.reduce((sum, item) => sum + Number(item.menu_items?.price || item.unit_price || 0) * Number(item.quantity || 1), 0) } : fullCart;
+  useEffect(() => {
+    if (!profileIncomplete) { setProfilePromptOpen(false); return; }
+    if (checkoutProfileChoice === 'guest') { setProfilePromptOpen(false); return; }
+    if (!profilePromptOpened.current) {
+      profilePromptOpened.current = true;
+      setProfilePromptOpen(true);
+    }
+  }, [profileIncomplete, checkoutProfileChoice]);
+
   const orderRequest = useRef<Promise<any> | null>(null);
   // Some Paystack methods finish in another tab without returning this one.
   // Resume only this tab's unpaid receipt; verify server-side, never from URL flags.
@@ -1382,12 +1399,6 @@ export default function Checkout() {
         </div>
       )}
 
-      {profileIncomplete && checkoutProfileChoice === 'complete' && (
-        <ProfileCompletionCard
-          variant="checkout"
-          onComplete={() => { setProfileCompletedInline(true); setError(null); }}
-        />
-      )}
 
       {profileCompletedInline && !profileIncomplete && (
         <div className="rounded-2xl border border-success/30 bg-success/10 p-3">
@@ -1398,36 +1409,95 @@ export default function Checkout() {
         </div>
       )}
 
-      {profileIncomplete && checkoutProfileChoice === 'ask' && (
-        <section className="rounded-2xl border border-border bg-card p-4 space-y-3" aria-labelledby="checkout-profile-choice">
-          <h2 id="checkout-profile-choice" className="font-heading font-bold text-base text-foreground">
-            {msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')}
-          </h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {msg('FE_PROFILE_CHECKOUT_CHOICE_BODY', 'Completing your profile places this order on your account, so Holy Points and order history follow you. Continuing as a guest places it without your account, and the details stay on the guest receipt.')}
-          </p>
-          <button
-            type="button"
-            onClick={() => setCheckoutProfileChoice('complete')}
-            className="w-full rounded-xl bg-primary py-3 font-bold text-white transition-opacity"
-          >
-            {msg('FE_PROFILE_COMPLETE_AND_CONTINUE', 'Complete profile and continue')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              // Reuse the account's own details on the guest order, so nobody
-              // retypes what we already know. The order itself stays a guest one.
-              if (!guestName) setGuestName(user?.full_name || '');
-              if (!guestPhone) setGuestPhone(user?.profile?.phone || user?.phone || '');
-              if (!guestEmail) setGuestEmail(user?.email || '');
-              setCheckoutProfileChoice('guest');
+      {/* One pop-up carries both the choice and the steps, so nothing about the
+          profile sits in the scroll of a page whose job is the order. */}
+      <ProfileCompletionPrompt
+        open={profilePromptOpen}
+        onOpenChange={setProfilePromptOpen}
+        title={
+          checkoutProfileChoice === 'complete'
+            ? msg('FE_PROFILE_DIALOG_TITLE', 'Finish your profile')
+            : msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')
+        }
+      >
+        {checkoutProfileChoice === 'complete' ? (
+          <ProfileCompletionCard
+            variant="checkout"
+            flush
+            onComplete={() => {
+              setProfileCompletedInline(true);
+              setError(null);
+              setProfilePromptOpen(false);
             }}
-            className="w-full rounded-xl border border-border py-3 font-bold text-foreground transition-colors hover:border-primary/40"
-          >
-            {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
-          </button>
-        </section>
+            onLater={() => setProfilePromptOpen(false)}
+          />
+        ) : (
+          <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-card" aria-labelledby="checkout-profile-choice">
+            <div className="flex items-start gap-3 border-b border-border bg-secondary/50 px-4 py-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <User className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  {msg('FE_PROFILE_CARD_EYEBROW', 'Finish your profile')}
+                </p>
+                <h2 id="checkout-profile-choice" className="mt-0.5 font-heading text-[15px] font-extrabold leading-snug text-foreground">
+                  {msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')}
+                </h2>
+              </div>
+            </div>
+            <div className="space-y-3 p-4">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {msg('FE_PROFILE_CHECKOUT_CHOICE_BODY', 'Completing your profile places this order on your account, so Holy Points and order history follow you. Continuing as a guest places it without your account, and the details stay on the guest receipt.')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setCheckoutProfileChoice('complete')}
+                className="w-full rounded-xl bg-primary py-3 font-bold text-white transition-opacity"
+              >
+                {msg('FE_PROFILE_COMPLETE_AND_CONTINUE', 'Complete profile and continue')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  // Reuse the account's own details on the guest order, so nobody
+                  // retypes what we already know. The order itself stays a guest one.
+                  if (!guestName) setGuestName(user?.full_name || '');
+                  if (!guestPhone) setGuestPhone(user?.profile?.phone || user?.phone || '');
+                  if (!guestEmail) setGuestEmail(user?.email || '');
+                  setCheckoutProfileChoice('guest');
+                }}
+                className="w-full rounded-xl border border-border py-3 font-bold text-foreground transition-colors hover:border-primary/40"
+              >
+                {msg('FE_PROFILE_CONTINUE_GUEST', 'Continue as guest')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfilePromptOpen(false)}
+                className="w-full text-center text-[11px] font-semibold text-muted-foreground underline"
+              >
+                {msg('FE_PROFILE_CHECKOUT_NOT_NOW', 'Not now')}
+              </button>
+            </div>
+          </section>
+        )}
+      </ProfileCompletionPrompt>
+
+      {profileIncomplete && !profilePromptOpen && checkoutProfileChoice !== 'guest' && (
+        <ProfileCompletionReminder
+          stepsLeft={profileStepsLeft(user)}
+          title={
+            checkoutProfileChoice === 'complete'
+              ? msg('FE_PROFILE_REMINDER_TITLE', 'Finish your profile')
+              : msg('FE_PROFILE_CHECKOUT_CHOICE_TITLE', 'Finish your profile, or continue as a guest')
+          }
+          action={
+            checkoutProfileChoice === 'complete'
+              ? msg('FE_PROFILE_REMINDER_ACTION', 'Open')
+              : msg('FE_PROFILE_CHECKOUT_CHOOSE', 'Choose')
+          }
+          onOpen={() => setProfilePromptOpen(true)}
+        />
       )}
 
       {profileIncomplete && checkoutProfileChoice === 'guest' && (
@@ -1440,7 +1510,7 @@ export default function Checkout() {
           </p>
           <button
             type="button"
-            onClick={() => setCheckoutProfileChoice('ask')}
+            onClick={() => { setCheckoutProfileChoice('ask'); setProfilePromptOpen(true); }}
             className="text-xs font-bold text-primary hover:underline"
           >
             {msg('FE_PROFILE_USE_ACCOUNT_INSTEAD', 'Use my account instead')}
