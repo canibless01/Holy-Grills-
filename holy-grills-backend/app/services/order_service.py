@@ -1225,14 +1225,11 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
     }
     if quote_only:
         return price_quote
-    if 'expected_reward_claims' in payload and payload['expected_reward_claims'] != reward_plan['claims']:
-        raise OrderPriceChanged(price_quote)
-    if 'expected_free_sides' in payload and payload['expected_free_sides'] != free_side_quote['items']:
-        raise OrderPriceChanged(price_quote)
-    if 'expected_food_hp_plan' in payload and payload['expected_food_hp_plan'] != food_hp_plan:
-        raise OrderPriceChanged(price_quote)
-    if 'expected_hp_bonus_plan' in payload and payload['expected_hp_bonus_plan'] != hp_bonus_plan:
-        raise OrderPriceChanged(price_quote)
+    # The customer agrees to a number, not to our internal preview plans. So the
+    # total is checked first and is the only mismatch that is reported as a price
+    # change; a plan that moved without moving the money is logged, not raised.
+    # (It used to be raised, which told shoppers "your total changed" when the
+    # total was identical and only reward/free-side preview metadata had drifted.)
     expected_total = payload.get('expected_total')
     if expected_total is not None:
         try:
@@ -1243,6 +1240,20 @@ def create_order(user_id: str | None, payload: dict, quote_only: bool = False) -
             raise ValueError(MSG.ORDER_TOTAL_INVALID)
         if expected.quantize(Decimal('0.01')) != total_dec:
             raise OrderPriceChanged(price_quote)
+    plan_drift = []
+    if 'expected_reward_claims' in payload and payload['expected_reward_claims'] != reward_plan['claims']:
+        plan_drift.append('reward_claims')
+    if 'expected_free_sides' in payload and payload['expected_free_sides'] != free_side_quote['items']:
+        plan_drift.append('free_sides')
+    if 'expected_food_hp_plan' in payload and payload['expected_food_hp_plan'] != food_hp_plan:
+        plan_drift.append('food_hp_plan')
+    if 'expected_hp_bonus_plan' in payload and payload['expected_hp_bonus_plan'] != hp_bonus_plan:
+        plan_drift.append('hp_bonus_plan')
+    if plan_drift and expected_total is None:
+        # Clients that do not pin a total still get the strict behaviour.
+        raise OrderPriceChanged(price_quote)
+    if plan_drift:
+        logger.info('create_order: preview plan drifted, total unchanged: %s', ', '.join(plan_drift))
     if order_lock and order_items:
         order_items[0]['_order_lock_discount_applied'] = order_lock_discount
 

@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Users, ChevronDown, X, Plus, Loader2 } from 'lucide-react';
 import { liveApi } from '@/lib/liveApi';
+import { msg } from '@/lib/messages';
 
 /**
  * SquadOrderSection — checkout squad tagging.
@@ -12,18 +14,33 @@ import { liveApi } from '@/lib/liveApi';
  * Reports the selection up via onChange:
  *   { squad_id, excluded_member_ids: [...], extra_members: [...] }
  * or null when no squad is selected.
+ *
+ * Every state has something to show: loading, a failed list with a retry, and
+ * the empty case with a way to create a squad. It used to render nothing when
+ * the list came back empty, so a shopper whose cart qualified tapped a bar and
+ * got a blank gap where the picker should have been.
  */
 export default function SquadOrderSection({ value, onChange }) {
   const [squads, setSquads] = useState([]);
+  const [loadingSquads, setLoadingSquads] = useState(true);
+  const [squadsError, setSquadsError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [roster, setRoster] = useState([]);
   const [loadingRoster, setLoadingRoster] = useState(false);
   const [extraInput, setExtraInput] = useState('');
 
-  useEffect(() => {
+  const loadSquads = useCallback(() => {
+    let active = true;
+    setLoadingSquads(true);
+    setSquadsError(false);
     liveApi.squads.list()
-      .then((list) => setSquads(Array.isArray(list) ? list : []))
-      .catch(() => {});
+      .then((list) => { if (active) setSquads(Array.isArray(list) ? list : []); })
+      .catch(() => { if (active) setSquadsError(true); })
+      .finally(() => { if (active) setLoadingSquads(false); });
+    return () => { active = false; };
   }, []);
+
+  useEffect(() => loadSquads(), [loadSquads, retry]);
 
   // If a squad was already tagged in the cart, pre-load its roster so the
   // exclude/extra controls show immediately without re-tapping the select.
@@ -72,7 +89,42 @@ export default function SquadOrderSection({ value, onChange }) {
     onChange({ ...value, extra_members: (value.extra_members || []).filter((e) => e !== email) });
   };
 
-  if (!squads.length) return null;
+  if (loadingSquads) {
+    return (
+      <div className="hg-card" role="status" aria-live="polite">
+        <h3 className="hg-section-title mb-1 flex items-center gap-2"><Users className="w-4 h-4 text-primary" /> Squad order</h3>
+        <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin" /> {msg('FE_SQUAD_ORDER_LOADING', 'Loading your squads...')}
+        </div>
+      </div>
+    );
+  }
+
+  if (squadsError) {
+    return (
+      <div className="hg-card" role="alert">
+        <h3 className="hg-section-title mb-1 flex items-center gap-2"><Users className="w-4 h-4 text-primary" /> Squad order</h3>
+        <p className="text-xs text-destructive">{msg('FE_SQUAD_ORDER_LOAD_FAILED', 'We could not load your squads. This order can still be placed as a regular order.')}</p>
+        <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-2 text-xs font-bold text-primary underline">
+          {msg('FE_PLATFORM_RETRY', 'Retry')}
+        </button>
+      </div>
+    );
+  }
+
+  if (!squads.length) {
+    return (
+      <div className="hg-card">
+        <h3 className="hg-section-title mb-1 flex items-center gap-2"><Users className="w-4 h-4 text-primary" /> Squad order</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {msg('FE_SQUAD_ORDER_EMPTY', 'Your cart qualifies for a squad order, but you are not in a squad yet. Create one, then come back and tag this order.')}
+        </p>
+        <Link to="/squads" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">
+          {msg('FE_SQUAD_ORDER_EMPTY_ACTION', 'Create a squad')}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="hg-card">

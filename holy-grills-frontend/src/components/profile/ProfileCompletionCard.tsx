@@ -177,63 +177,65 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
 
   if (!step) return null;
 
-  const fieldClass = 'w-full appearance-none rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm font-medium text-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50';
-  const labelClass = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground';
+  const fieldClass = 'w-full appearance-none rounded-xl border border-border bg-background py-2.5 pl-10 pr-9 text-sm font-medium text-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50';
+  const labelClass = 'mb-1 block text-[10px] font-bold uppercase tracking-wide text-muted-foreground';
 
   return (
     <section
       className={`overflow-hidden rounded-3xl bg-card ${flush ? '' : 'border border-border shadow-card'}`}
       aria-labelledby="profile-completion-title"
     >
-      {/* Header: the step, not the whole form. One icon, one question, one exit. */}
-      <div className="flex items-start gap-3 border-b border-border bg-secondary/50 px-4 py-3.5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <step.Icon className="h-5 w-5" aria-hidden="true" />
+      {/* Header: the step, not the whole form. One icon, one question, one exit.
+          Everything here is deliberately tight — the dialog should read in one
+          screen on a phone, not ask the customer to scroll a form. */}
+      <div className="flex items-center gap-2.5 border-b border-border bg-secondary/50 px-3.5 py-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <step.Icon className="h-4 w-4" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
             {msg('FE_PROFILE_CARD_EYEBROW', 'Finish your profile')} · Step {stepIndex + 1} of 3
           </p>
-          <h2 id="profile-completion-title" className="mt-0.5 font-heading text-[15px] font-extrabold leading-snug text-foreground">
+          <h2 id="profile-completion-title" className="mt-0.5 font-heading text-sm font-extrabold leading-tight text-foreground">
             {msg(copy.titleKey, copy.title)}
           </h2>
         </div>
         {onLater && (
-          <button type="button" onClick={postpone} className="shrink-0 rounded-full px-2 py-1 text-[11px] font-bold text-muted-foreground hover:bg-card hover:text-foreground">
+          <button type="button" onClick={postpone} className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-muted-foreground hover:bg-card hover:text-foreground">
             {msg('FE_PROFILE_LATER', 'Later')}
           </button>
         )}
       </div>
 
-      <div className="space-y-3.5 p-4">
+      <div className="space-y-2.5 p-3.5">
         {/* Stepper: named, numbered, and honest about what is left. */}
-        <ol className="flex items-start gap-1.5" aria-label="Profile steps">
+        <ol className="flex items-start gap-1" aria-label="Profile steps">
           {STEPS.map((s, i) => {
             const done = i < stepIndex;
             const current = i === stepIndex;
             return (
-              <li key={s.id} className="flex flex-1 items-start gap-1.5">
-                <div className="flex flex-1 flex-col items-center gap-1">
+              <li key={s.id} className="flex flex-1 items-center gap-1">
+                <div className="flex flex-1 flex-col items-center gap-0.5">
                   <span
                     aria-current={current ? 'step' : undefined}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                       done ? 'bg-primary text-white' : current ? 'bg-primary/15 text-primary ring-1 ring-primary/40' : 'bg-secondary text-muted-foreground'
                     }`}
                   >
-                    {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : i + 1}
+                    {done ? <Check className="h-3 w-3" aria-hidden="true" /> : i + 1}
                   </span>
-                  <span className={`text-[10px] font-semibold ${current ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</span>
+                  <span className={`text-[9px] font-semibold ${current ? 'text-foreground' : 'text-muted-foreground'}`}>{s.label}</span>
                 </div>
-                {i < STEPS.length - 1 && <span className={`mt-3 h-px flex-1 ${done ? 'bg-primary/50' : 'bg-border'}`} aria-hidden="true" />}
+                {i < STEPS.length - 1 && <span className={`h-px flex-1 ${done ? 'bg-primary/50' : 'bg-border'}`} aria-hidden="true" />}
               </li>
             );
           })}
         </ol>
 
-        <p className="text-xs leading-relaxed text-muted-foreground">{msg(copy.bodyKey, copy.body)}</p>
+        <p className="text-[11px] leading-snug text-muted-foreground">{msg(copy.bodyKey, copy.body)}</p>
 
         {variant === 'checkout' && (
-          <p className="rounded-xl bg-secondary/60 px-3 py-2 text-[11px] font-semibold leading-relaxed text-foreground">
+          <p className="rounded-lg bg-secondary/60 px-2.5 py-1.5 text-[10px] font-semibold leading-snug text-foreground">
             {msg('FE_PROFILE_COMPLETE_CHECKOUT_BODY', 'Add these details to place this order. You only do this once.')}
           </p>
         )}
@@ -246,7 +248,7 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
             </button>
           </div>
         ) : stepId === 'department' ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {faculties.length > 0 && (
               <div>
                 <label htmlFor="profile-faculty" className={labelClass}>{msg('FE_PROFILE_SCHOOL_LABEL', 'School / faculty')}</label>
@@ -325,7 +327,7 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
                 onChange={(event) => setBirthday(event.target.value)}
               />
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
               {msg('FE_PROFILE_DOB_LOCK_NOTE', 'Your birthday is used for birthday rewards, so it is set once. Ask the team if it needs correcting.')}
             </p>
           </div>
@@ -337,7 +339,7 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
           type="button"
           onClick={handleSave}
           disabled={saving || loading || unavailable}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 font-bold text-white transition-opacity disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-white transition-opacity disabled:opacity-50"
         >
           {saving ? (
             <>
@@ -352,9 +354,6 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
           )}
         </button>
 
-        <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-          {msg('FE_PROFILE_SAVE_NOTE', 'Each answer saves on its own. You can pause and pick this up later.')}
-        </p>
       </div>
     </section>
   );

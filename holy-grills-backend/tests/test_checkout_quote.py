@@ -137,6 +137,19 @@ class CheckoutQuoteTests(unittest.TestCase):
                 self.calculate(quote_only=False,payload={**self.payload,'expected_free_sides':[]})
         self.assertEqual(raised.exception.quote['free_sides'],plan['items'])
 
+    def test_matching_pinned_total_tolerates_preview_plan_drift(self):
+        # The shopper agreed to 2095. A free-side preview that drifted under that
+        # same number is not a price change, so pricing must not refuse the order.
+        plan={'enabled':True,'items':[{'selection_id':'new','free_side_item_id':'side','name':'Slaw'}]}
+        def rpc(name,params):
+            if name=='hg_delivery_pass': return {}
+            if name=='hg_create_order_atomic': return {'error':'controlled stop'}
+            raise AssertionError('unexpected RPC '+name)
+        with patch('app.services.free_side_checkout.quote_free_sides',return_value=plan),patch.object(self.db,'rpc',side_effect=rpc),patch.object(service,'_order_for_intent',return_value=None),patch.object(service,'resolve_ordering_window',return_value={}),patch.object(service,'_check_kitchen_capacity'):
+            with self.assertRaises(ValueError) as raised:
+                self.calculate(quote_only=False,payload={**self.payload,'expected_total':2095,'expected_free_sides':[]})
+        self.assertNotIsInstance(raised.exception,service.OrderPriceChanged)
+
     def test_committed_intent_replays_before_repricing_or_balance_checks(self):
         order={'id':'committed','total_amount':2095}
         with patch.object(service,'_order_for_intent',return_value=order):
