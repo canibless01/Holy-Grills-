@@ -16,6 +16,7 @@
  * Run: `npm run test:progressive-profiling` (part of `npm run build`).
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -181,10 +182,46 @@ if (existsSync(backend)) {
 
 // 9. Brand search returns one page -------------------------------------------
 const routeMeta = read('src/seo/routeMeta.ts');
-ok(/'\/food': \{[\s\S]{0,200}noindex: true/.test(routeMeta), '/food is noindex so it cannot outrank the homepage for brand searches');
+ok(/'\/food': \{[^}]*title: 'Food & Ordering/.test(routeMeta), '/food keeps a real page head of its own');
+ok(!/'\/food': \{[^}]*noindex/.test(routeMeta), '/food stays indexable: it is a live page, not a hidden one');
 ok(/filter\(path => path !== '\/vendor' && !ROUTE_META\[path\]\?\.noindex\)/.test(routeMeta), 'the sitemap leaves noindex pages out');
 const prerender = read('scripts/prerender.mjs');
 ok(/noindex \? 'noindex, follow' : 'index, follow'/.test(prerender), 'the pre-rendered head carries the same robots directive');
 ok(/noindex\?: boolean/.test(routeMeta), 'noindex is a first-class route flag');
 
-console.log(`PASS: signup collects identity only, the three fields arrive one step at a time, and checkout offers both choices (${checks} checks)`);
+// 10. No pop-up flash on a reload --------------------------------------------
+// Behaviour, not a string match: the module runs, and an unknown user is "not
+// known yet" rather than "incomplete". This is the bug that made the pop-up
+// appear for a frame on every reload, including for a finished profile.
+const completionRun = execFileSync(
+  process.execPath,
+  [
+    '--experimental-strip-types',
+    '-e',
+    `import('./src/lib/profileCompletion.ts').then((m) => {
+      const done = { profile: { department: 'Computer Science', academic_level: '300L', date_of_birth: '2003-04-02' }, profile_missing: [] };
+      const out = {
+        unknownUser: m.missingProfileFields(null),
+        unknownIsIncomplete: m.isProfileIncomplete(null),
+        finished: m.missingProfileFields(done),
+        finishedSteps: m.profileStepsLeft(done),
+        blank: m.missingProfileFields({ profile: {} }),
+      };
+      process.stdout.write(JSON.stringify(out));
+    });`,
+  ],
+  { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+);
+const completion = JSON.parse(completionRun);
+ok(completion.unknownUser.length === 0, 'a user that has not loaded yet is not reported as missing anything');
+ok(completion.unknownIsIncomplete === false, 'the pop-up cannot mount on a first paint with no profile');
+ok(completion.finished.length === 0 && completion.finishedSteps === 0, 'a finished profile has nothing left to ask');
+ok(completion.blank.length === 3, 'a real blank profile still asks all three questions');
+
+const dashboardSource = read('src/pages/Dashboard.tsx');
+ok(/if \(!profileIncomplete \|\| isLoading\) \{/.test(dashboardSource), 'the dashboard waits for the session before opening the pop-up');
+ok(/dismissPrompt\(PROFILE_PROMPT_ID\)/.test(dashboardSource), 'finishing on the dashboard dismisses the pop-up for the session');
+ok(/dismissPrompt\(PROFILE_PROMPT_ID\)/.test(read('src/pages/Profile.tsx')), 'finishing on the profile page dismisses it too');
+ok(/dismissPrompt\(PROFILE_PROMPT_ID\)/.test(read('src/pages/Checkout.tsx')), 'finishing at checkout dismisses it too');
+
+console.log(`PASS: signup collects identity only, the three fields arrive one step at a time, a finished profile never flashes the pop-up, and checkout offers both choices (${checks} checks)`);

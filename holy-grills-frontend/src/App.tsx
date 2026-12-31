@@ -27,6 +27,7 @@ import ClientOnly from '@/components/ClientOnly';
 // Suspense spinner. Everything else is split at the route (see below).
 import ReferralEntry from '@/components/ReferralEntry';
 import RootRoute from '@/components/RootRoute';
+const FoodOrdering = lazy(() => import('@/pages/FoodOrdering'));
 const Kitchen = lazy(() => import('@/pages/Kitchen'));
 const Rider = lazy(() => import('@/pages/Rider'));
 const AndroidDownload = lazy(() => import('@/pages/AndroidDownload'));
@@ -80,7 +81,6 @@ const Explore = lazy(() => import('@/pages/Explore'));
 const About = lazy(() => import('@/pages/About'));
 const OurFounder = lazy(() => import('@/pages/OurFounder'));
 const OurEcosystem = lazy(() => import('@/pages/OurEcosystem'));
-const FoodOrdering = lazy(() => import('@/pages/FoodOrdering'));
 const HolyPoints = lazy(() => import('@/pages/HolyPoints'));
 const Businesses = lazy(() => import('@/pages/Businesses'));
 const ExploreMarketplace = lazy(() => import('@/pages/ExploreMarketplace'));

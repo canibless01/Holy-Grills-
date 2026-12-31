@@ -46,3 +46,30 @@ provides the NSS/NSPR stubs it loads against.
 
 Backend behaviour behind those payloads is covered by `holy-grills-backend/tests/test_profile_completion.py`
 (34 tests), and the build gate `npm run test:progressive-profiling` (95 checks).
+
+## 13-14. No pop-up flash on a reload (2026-12-21)
+
+A finished profile used to see the profiling pop-up mount and unmount in the same
+second on every page load: the first paint answered "all three fields missing"
+before the session had arrived. `13-reload-complete-profile-no-popup.png` is a
+finished profile after a reload. `14-reload-incomplete-profile-popup.png` is a
+blank profile on the same page: the control, proving the pop-up still appears
+when it should.
+
+Neither screenshot is the proof, because a flash cannot be photographed. The
+proof is the DOM sampling in `scripts/progressive-profiling-evidence.mjs --reload`,
+which starts before the app and records whether the dialog ever existed:
+
+```
+/dashboard complete profile, 3 loads: never seen | never seen | never seen
+/profile   complete profile, 2 loads: never seen | never seen
+/checkout  complete profile, 2 loads: never seen | never seen
+/dashboard blank profile,    1 load : seen at 324ms
+```
+
+Reproduce with the dist served on 4180:
+
+```
+PORT=4180 node scripts/serve-static.mjs
+node scripts/progressive-profiling-evidence.mjs --reload
+```

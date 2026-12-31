@@ -19,7 +19,8 @@ import { mockApi } from '@/lib/mockApi';
 import { useHolyGrill } from '@/lib/HolyGrillContext';
 import { isProfileIncomplete, profileStepsLeft } from '@/lib/profileCompletion';
 import ProfileCompletionCard from '@/components/profile/ProfileCompletionCard';
-import ProfileCompletionPrompt from '@/components/profile/ProfileCompletionPrompt';
+import ProfileCompletionPrompt, { PROFILE_PROMPT_ID } from '@/components/profile/ProfileCompletionPrompt';
+import { dismissPrompt } from '@/lib/promptQueue';
 import ProfileCompletionReminder from '@/components/profile/ProfileCompletionReminder';
 import { useCampus } from '@/lib/campusContext';
 import { formatNaira } from '@/lib/hgUtils';
@@ -1480,6 +1481,7 @@ export default function Checkout() {
               setProfileCompletedInline(true);
               setError(null);
               setProfilePromptOpen(false);
+              dismissPrompt(PROFILE_PROMPT_ID);
             }}
             onLater={() => setProfilePromptOpen(false)}
           />

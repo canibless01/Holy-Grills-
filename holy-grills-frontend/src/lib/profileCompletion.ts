@@ -14,8 +14,14 @@ const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim
 
 /**
  * @returns {string[]} the required fields still missing, in form order.
+ *
+ * No user object means "we have not heard back yet", never "incomplete". The
+ * session loads over the network, so answering `['department', ...]` for a
+ * signed-out-looking first paint made the profiling pop-up mount and unmount in
+ * the same second — it flashed on every reload, even for a finished profile.
  */
 export function missingProfileFields(user) {
+  if (!user) return [];
   const fromServer = user?.profile_missing;
   if (Array.isArray(fromServer)) {
     return PROFILE_REQUIRED_FIELDS.filter((field) => fromServer.includes(field));

@@ -46,18 +46,41 @@ assert.doesNotMatch(robots, /\/home/, 'robots has no stale /home rule');
 const vercel = readFileSync('vercel.json', 'utf8');
 assert.doesNotMatch(vercel, /\/home/, 'the host has no /home route');
 
-// 5. The live catalogue and events pages stay reachable, so no redirect was faked,
-//    while /food stops competing with the homepage it duplicates.
+// 5. The ordering pages stay live pages: reachable by a visitor, crawlable by a
+//    search engine, and readable by an assistant. Not being the brand result is a
+//    matter of the title, never of removing the page or hiding it from crawlers.
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/menu<\/loc>/, '/menu stays in the sitemap');
+assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/food<\/loc>/, '/food stays in the sitemap');
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/events<\/loc>/, '/events stays in the sitemap');
-// /food keeps rendering and keeps its internal links, but it no longer competes
-// with the homepage in a brand search: it is crawlable and out of the sitemap.
-const food = readFileSync('dist/food/index.html', 'utf8');
-assert.doesNotMatch(sitemap, /<loc>https:\/\/holygrills\.online\/food<\/loc>/, '/food leaves the sitemap');
-assert.match(food, /<meta name="robots" content="noindex, follow"/, '/food asks crawlers to index the homepage instead');
-assert.match(food, /Food is the entry point/, '/food still renders for people who land on it');
+assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/contact<\/loc>/, '/contact is in the sitemap');
 assert.match(sitemap, /<loc>https:\/\/holygrills\.online\/explore\/events<\/loc>/, '/explore/events is indexable');
+for (const page of ['food', 'menu']) {
+  const html = readFileSync(`dist/${page}/index.html`, 'utf8');
+  assert.ok(html.length > 5000, `/${page} is a real pre-rendered page, not a stub`);
+  assert.match(html, /content="index, follow"/, `/${page} tells crawlers to index it`);
+  assert.match(html, /<link rel="canonical" href="https:\/\/holygrills\.online\//, `/${page} has its own canonical`);
+}
+assert.match(app, /<Route path="\/food" element=\{<FoodOrdering \/>\} \/>/, '/food still renders its page');
 assert.match(app, /<Route path="\/menu" element=\{<Menu \/>\} \/>/, '/menu still renders the catalogue');
 assert.match(app, /<Route path="\/events" element=\{<Events \/>\} \/>/, '/events still renders the events screen');
+assert.doesNotMatch(vercel, /"src": "\/food",\s*"status": 301/, '/food is not redirected: the page exists');
+assert.match(vercel, /"src": "\/food",\s*"dest": "\/app-shell.html"/, '/food is served by the app shell like every other page');
+assert.doesNotMatch(readFileSync('public/robots.txt', 'utf8'), /Disallow: \/food/, 'robots.txt lets crawlers read /food');
 
-console.log('PASS: one homepage at the root, customers land on the dashboard, no second home exists, and the live menu and events routes were left alone');
+// 6. The brand belongs to the homepage. Every other page keeps its own topical
+//    title, so it is indexable for what it is without answering a brand search.
+const homeTitle = (index.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+assert.match(homeTitle, /^Holy Grills/, 'the homepage title leads with the brand');
+// Every indexable page, not a hand-picked few: if its title repeats the brand it
+// is a second answer to a brand search.
+for (const match of sitemap.matchAll(/<loc>https:\/\/holygrills\.online(\/[^<]*)<\/loc>/g)) {
+  const path = match[1];
+  // News articles are editorial: a story about the brand is allowed to say so.
+  if (path === '/' || path.startsWith('/news/')) continue;
+  const file = `dist${path}/index.html`;
+  if (!existsSync(file)) continue;
+  const title = (readFileSync(file, 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+  assert.doesNotMatch(title, /Holy Grills/i, `${path} does not repeat the brand in its title`);
+}
+
+console.log('PASS: the homepage is the only page that answers a brand search, and every ordering page is still live and crawlable');
