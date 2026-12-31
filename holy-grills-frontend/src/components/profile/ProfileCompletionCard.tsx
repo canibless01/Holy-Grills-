@@ -37,6 +37,7 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
 
+  const [faculty, setFaculty] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [levelId, setLevelId] = useState('');
   const [birthday, setBirthday] = useState('');
@@ -54,7 +55,12 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
   }, [variant]);
 
   useEffect(() => {
-    if (!step || step === 'date_of_birth') return;   // the last step needs no lists
+    if (!step || step === 'date_of_birth') {
+      // The last step needs no reference lists. Clear the loading state here or
+      // a customer who arrives on step 3 alone would find Save disabled forever.
+      setLoading(false);
+      return;
+    }
     let active = true;
     setLoading(true);
     setLoadError(false);
@@ -73,18 +79,25 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
     return () => { active = false; };
   }, [campusId, retry, step]);
 
-  // School is a label here, not a field: it comes from the department mapping.
-  const groupedDepartments = useMemo(() => {
-    const groups = new Map();
-    for (const department of departments) {
-      const faculty = (department.faculty || '').trim() || msg('FE_REGISTER_OTHER_SCHOOL', 'Other');
-      if (!groups.has(faculty)) groups.set(faculty, []);
-      groups.get(faculty).push(department);
-    }
-    return [...groups.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([faculty, items]) => [faculty, items.sort((a, b) => a.name.localeCompare(b.name))]);
-  }, [departments]);
+  // The school is asked first because it is how a student finds their
+  // department, but it is never sent: the backend derives faculty from the
+  // department mapping (update_profile sets department_id and faculty together).
+  const facultys = useMemo(
+    () => [...new Set(departments.map((d) => (d.faculty || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    [departments],
+  );
+  const facultyOf = (department) => (department.faculty || '').trim() || msg('FE_REGISTER_OTHER_SCHOOL', 'Other');
+  const visibleDepartments = useMemo(() => {
+    const scoped = facultys.length === 0 || !faculty ? departments : departments.filter((d) => facultyOf(d) === faculty);
+    return [...scoped].sort((a, b) => a.name.localeCompare(b.name));
+  }, [departments, faculty, facultys.length]);
+
+  // Coming back to the step with a department already picked restores its school.
+  useEffect(() => {
+    if (faculty || !departmentId) return;
+    const chosen = departments.find((d) => d.id === departmentId);
+    if (chosen) setFaculty(facultyOf(chosen));
+  }, [departments, departmentId, faculty]);
 
   const today = new Date().toISOString().slice(0, 10);
   const unavailable = (step === 'department' || step === 'academic_level')
@@ -189,24 +202,40 @@ export default function ProfileCompletionCard({ variant = 'dashboard', onComplet
           </button>
         </div>
       ) : step === 'department' ? (
-        <label className={labelClass}>
-          {msg('FE_PROFILE_DEPARTMENT_LABEL', 'Department')}
-          <select
-            className={fieldClass}
-            value={departmentId}
-            disabled={loading || saving}
-            onChange={(event) => setDepartmentId(event.target.value)}
-          >
-            <option value="">{msg('FE_PROFILE_DEPARTMENT_PLACEHOLDER', 'Pick your department')}</option>
-            {groupedDepartments.map(([faculty, items]) => (
-              <optgroup key={faculty} label={faculty}>
-                {items.map((department) => (
-                  <option key={department.id} value={department.id}>{department.name}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <div className="space-y-3">
+          {facultys.length > 0 && (
+            <label className={labelClass}>
+              {msg('FE_PROFILE_SCHOOL_LABEL', 'School / faculty')}
+              <select
+                className={fieldClass}
+                value={faculty}
+                disabled={loading || saving}
+                onChange={(event) => { setFaculty(event.target.value); setDepartmentId(''); }}
+              >
+                <option value="">{msg('FE_PROFILE_SCHOOL_PLACEHOLDER', 'Pick your school or faculty')}</option>
+                {facultys.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+          )}
+          <label className={labelClass}>
+            {msg('FE_PROFILE_DEPARTMENT_LABEL', 'Department')}
+            <select
+              className={fieldClass}
+              value={departmentId}
+              disabled={loading || saving || (facultys.length > 0 && !faculty)}
+              onChange={(event) => setDepartmentId(event.target.value)}
+            >
+              <option value="">
+                {facultys.length > 0 && !faculty
+                  ? msg('FE_PROFILE_DEPARTMENT_FIRST', 'Choose your school or faculty first')
+                  : msg('FE_PROFILE_DEPARTMENT_PLACEHOLDER', 'Pick your department')}
+              </option>
+              {visibleDepartments.map((department) => (
+                <option key={department.id} value={department.id}>{department.name}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       ) : step === 'academic_level' ? (
         <label className={labelClass}>
           {msg('FE_PROFILE_LEVEL_LABEL', 'Level')}

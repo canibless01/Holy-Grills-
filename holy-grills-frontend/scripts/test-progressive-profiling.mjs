@@ -15,7 +15,7 @@
  *
  * Run: `npm run test:progressive-profiling` (part of `npm run build`).
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,8 +57,10 @@ ok(/Step \{stepNumber\} of 3/.test(card), 'the card shows the step counter');
 ok(/FE_PROFILE_STEP_DEPARTMENT_TITLE/.test(card), 'step one asks for the department');
 ok(/FE_PROFILE_STEP_LEVEL_TITLE/.test(card), 'step two asks for the level');
 ok(/FE_PROFILE_STEP_DOB_TITLE/.test(card), 'step three asks for the birthday');
-ok(/groupedDepartments/.test(card) && /optgroup/.test(card), 'the school is a label from the department mapping, not a field');
-ok(!/school:/.test(card), 'the card never sends a school of its own');
+ok(/FE_PROFILE_SCHOOL_LABEL/.test(card), 'the school is asked first, before the department');
+ok(card.indexOf('FE_PROFILE_SCHOOL_LABEL') < card.indexOf('FE_PROFILE_DEPARTMENT_LABEL'), 'the school select comes before the department select');
+ok(/disabled=\{loading \|\| saving \|\| \(facultys\.length > 0 && !faculty\)\}/.test(card), 'the department waits for the school');
+ok(!/faculty:/.test(card), 'the card never sends a school of its own: the backend derives it from the department');
 
 // 3. Each step saves on its own ---------------------------------------------
 ok(/save\(\{ department: department\.name \}\)/.test(card), 'step one saves the department alone');
@@ -105,6 +107,14 @@ if (existsSync(backend)) {
   ok(/create trigger trg_hg_profile_completion/.test(migration), 'the migration keeps the flag correct');
   ok(/update public\.profiles[\s\S]*set profile_completed/.test(migration), 'the migration backfills existing rows');
   ok(/drop not null/.test(migration), 'the migration makes the profiling columns optional');
+  ok(/hg_profile_row_complete/.test(migration), 'one SQL definition of complete, reused by trigger and backfill');
+  ok(/to_jsonb\(new\)/.test(migration), 'the trigger reads the row as JSON, so a missing optional column cannot break the file');
+  ok(/begin;/.test(migration) && /commit;/.test(migration), 'the whole fix runs as one paste');
+  // The feature must not need a second SQL file.
+  const migrationsDir = join(backend, 'migrations');
+  const extra = readdirSync(migrationsDir).filter((name) => name.endsWith('.sql') && name !== '20261222120000_progressive_profiling.sql'
+    && /profile_completed|progressive/i.test(readFileSync(join(migrationsDir, name), 'utf8')));
+  ok(extra.length === 0, `progressive profiling lives in exactly one SQL file (found: ${extra.join(', ') || 'none'})`);
 
   ok(/PROFILE_INCOMPLETE/.test(orders), 'order creation refuses an incomplete account profile');
   ok(/ENFORCE_PROFILE_COMPLETION/.test(orders), 'the gate has an operational switch');

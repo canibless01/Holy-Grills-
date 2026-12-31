@@ -9,6 +9,7 @@ The old form asked for name, nickname, email, phone, campus, birthday, school, d
 | Field | Signup | Later |
 | --- | --- | --- |
 | Full name, email, phone, password | asked | editable on Profile |
+| Promotion opt-in (`promotional_emails`) | asked, optional | preferences |
 | Campus | asked when more than one is active | switchable |
 | Referral code | asked (optional) | no |
 | School / faculty | no | completion card, derived from the department |
@@ -24,7 +25,7 @@ The card asks for the next missing field only, never all three at once:
 
 | Step | Question | Saved alone |
 | --- | --- | --- |
-| 1 of 3 | Which department are you in? | `department` (the school and faculty come from the department mapping) |
+| 1 of 3 | Which department are you in? | `department`. The school is asked first, inside the same step, and narrows the department list; it is never sent, because the backend derives `faculty` from the department mapping. |
 | 2 of 3 | What level are you in? | `academic_level` |
 | 3 of 3 | When is your birthday? | `date_of_birth` |
 
@@ -61,6 +62,15 @@ No parallel guest system was created: the guest choice reuses the guest submit p
 receipt and the email-based reconciliation that already links guest activity to an account. A
 guest who later registers with the same email is linked exactly as before.
 
+## One SQL file
+
+`migrations/20261222120000_progressive_profiling.sql` is the whole database fix and the only one:
+optional columns, the `profile_completed` flag, the trigger, the partial index and the backfill,
+in one paste inside `begin; ... commit;`. It is idempotent, and it is written against the row as
+JSON (`public.hg_profile_row_complete(to_jsonb(new))`), so it does not fail if an optional column
+such as `academic_level_id` does not exist in a given database. The build gate fails if a second
+SQL file starts mentioning the flag.
+
 ## The birthday is permanent
 
 A customer sets the birthday once. `update_profile` refuses any later change with
@@ -94,24 +104,29 @@ A refusal is `400` with `code: "PROFILE_INCOMPLETE"` and `missing: ["department"
 
 | Check | Result |
 | --- | --- |
-| `python -m unittest tests.test_profile_completion` | 15 tests OK |
+| `python -m unittest tests.test_profile_completion` | 18 tests OK |
+| `node scripts/progressive-profiling-evidence.mjs --flow` | FLOW OK (registration payload, one field per step, card gone) |
 | `tsc --noEmit` | clean |
 | `eslint --quiet` | clean |
 | `npm run build` | pass, including the new `test:progressive-profiling` gate |
 | `npm run smoke` | PASS |
 
-`scripts/test-progressive-profiling.mjs` (62 checks) fails the build if a profiling field creeps
+`scripts/test-progressive-profiling.mjs` (68 checks) fails the build if a profiling field creeps
 back into the signup payload, if the card collapses back into one form, loses a step or stops
 saving each step alone, if the card leaves the dashboard or the profile page, if checkout loses
 either choice or the guest path stops using the guest endpoint, if the backend loses its refusal,
 the birthday lock or the admin correction, or if the migration loses the flag, the trigger or the
 backfill.
 
-## State sheet
+## Screenshots
 
-`docs/design/progressive-profiling-states.html` shows all five states at phone width, rendered
-with the production stylesheet. `node scripts/design-preview.mjs` copies it into `dist/` with the
-current hashed CSS, served at `/design-preview.html`.
+Real captures of the running app are in `docs/evidence/progressive-profiling/` (11 states:
+signup, step 1 with school then department, steps 2 and 3, the card gone, the profile page, and
+all three checkout states). `scripts/progressive-profiling-evidence.mjs` takes them and also runs
+the request-level walkthrough: registration payload, one field per step, card gone at the end.
+
+`docs/design/progressive-profiling-states.html` remains the annotated state sheet, rendered with
+the production stylesheet (`node scripts/design-preview.mjs`, served at `/design-preview.html`).
 
 ## Verification against the ten acceptance points
 
@@ -131,4 +146,5 @@ current hashed CSS, served at `/design-preview.html`.
 ## Known gaps
 
 - The unused `FE_REGISTER_*` registry keys for the removed fields are still in `app/messages.py`. They are warnings in `messages:check`, not failures.
-- Screenshots are a live state sheet rather than exported images: this sandbox has no browser binary, so the states are rendered in the user's own browser with the production stylesheet.
+- The screenshots use a stubbed API, so they show layout and copy rather than live data.
+- Step 1 asks the school before the department but the heading stays "Which department are you in?", because the department is the answer that gets saved; the school is the filter above it.

@@ -108,6 +108,48 @@ class OrderGateTests(unittest.TestCase):
                 gate.assert_called_once_with(USER_ID)
 
 
+class StepSaveTests(unittest.TestCase):
+    """Each step of the card posts one field, and the backend resolves it alone."""
+
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.db = MagicMock()
+        self.query = self.db.table.return_value
+        for name in ("select", "eq", "single", "update"):
+            getattr(self.query, name).return_value = self.query
+        self.written = {}
+
+    def save(self, body, stored):
+        self.query.execute.side_effect = [stored, [{"id": USER_ID}]]
+        with self.app.app_context():
+            with patch.object(auth_service, "get_user_client", return_value=self.db):
+                with patch.object(self.query, "update", side_effect=self._capture_update):
+                    return auth_service.update_profile(USER_ID, body)
+
+    def _capture_update(self, patch_body):
+        self.written.update(patch_body)
+        return self.query
+
+    def test_department_step_writes_the_department_and_its_mapping(self):
+        dept = {"id": "44444444-4444-4444-8444-444444444444", "name": "Computer Science", "faculty": "School of Computing"}
+        with patch.object(auth_service, "resolve_department", return_value=dept):
+            self.save({"department": "Computer Science"}, {"campus_id": None, "department": None, "academic_level": None})
+        self.assertEqual(self.written["department"], "Computer Science")
+        self.assertEqual(self.written["department_id"], dept["id"])
+        self.assertEqual(self.written["faculty"], "School of Computing")
+
+    def test_level_step_writes_only_the_level_value(self):
+        with patch.object(auth_service, "resolve_level", return_value={"value": "300L"}):
+            self.save({"academic_level": "300L"}, {"campus_id": None, "department": "Computer Science", "academic_level": None})
+        self.assertEqual(self.written["academic_level"], "300L")
+        self.assertNotIn("department", self.written)
+
+    def test_birthday_step_writes_only_the_birthday(self):
+        self.save({"date_of_birth": "2004-05-01"}, {"date_of_birth": None})
+        self.assertEqual(self.written["date_of_birth"], "2004-05-01")
+        self.assertNotIn("academic_level", self.written)
+
+
 class BirthdayLockTests(unittest.TestCase):
     """The birthday is set once by the customer and corrected by an admin only."""
 
