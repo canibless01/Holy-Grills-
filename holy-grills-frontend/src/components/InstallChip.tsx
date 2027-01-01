@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { isStandalone, triggerInstall } from '@/lib/installPromptStore';
 import { isNativeApp } from '@/native/platform';
+import { ANDROID_APP_PATH, installTarget } from '@/native/installTarget';
 import { localStore } from '@/lib/storage';
 import { msg } from '@/lib/messages';
 
@@ -9,14 +11,32 @@ import { msg } from '@/lib/messages';
  *
  * Section 7 of the owner's brief: a small chip in the account surface, never a
  * banner plus a popup plus a home card at the same time. This renders a single
- * quiet pill. On Android it triggers the browser's own prompt (or the browser
- * help sheet); on iOS, where there is no programmatic install, it opens the
- * Add to Home Screen instructions the app already carries.
+ * quiet pill, and it asks the device what to recommend before it does anything:
+ *
+ *   Android  goes to `/android`, where the APK for the app we publish lives.
+ *            Calling this "Install" and opening a browser-instructions sheet
+ *            left Android visitors with no way to the app at all.
+ *   iOS      opens the Add to Home Screen steps (Safari's Share menu), because
+ *            iOS has no programmatic install and no APK.
+ *   desktop  tries the browser's own prompt, then falls back to the help sheet.
  *
  * Hidden for native builds and once the app is already installed.
  */
 export default function InstallChip({ className = '' }: { className?: string }) {
   if (isNativeApp() || isStandalone()) return null;
+
+  const target = installTarget();
+  const pill = `inline-flex items-center gap-1.5 rounded-full bg-card border border-border px-3 py-1.5 text-[11px] font-bold text-foreground hover:border-primary/40 transition-colors ${className}`;
+
+  // Android: the app is a download, so go to the page that has it.
+  if (target === 'android-app') {
+    return (
+      <Link to={ANDROID_APP_PATH} className={pill}>
+        <Download className="h-3 w-3 text-primary" aria-hidden="true" />
+        {msg('FE_INSTALL_GET_APP', 'Get the app')}
+      </Link>
+    );
+  }
 
   const onClick = async () => {
     const result = await triggerInstall().catch(() => null);
@@ -30,11 +50,7 @@ export default function InstallChip({ className = '' }: { className?: string }) 
   };
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full bg-card border border-border px-3 py-1.5 text-[11px] font-bold text-foreground hover:border-primary/40 transition-colors ${className}`}
-    >
+    <button type="button" onClick={onClick} className={pill}>
       <Download className="h-3 w-3 text-primary" aria-hidden="true" />
       {msg('FE_INSTALL_ACTION', 'Install')}
     </button>
