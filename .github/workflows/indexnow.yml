@@ -1,0 +1,43 @@
+# IndexNow — tell Bing and Yandex that the public pages changed.
+# ============================================================================
+# Google reads the sitemap on its own schedule and has no public push API; its
+# side is a manual step in Search Console (see docs/SEARCH_VISIBILITY.md). Bing
+# and Yandex accept an instant push, which is what this job sends.
+#
+# It runs after a deploy of the site, reads https://holygrills.online/sitemap.xml
+# (so it never advertises a page the build did not produce), and posts every URL
+# once. The key file is holy-grills-frontend/public/<key>.txt and must be live at
+# https://holygrills.online/<key>.txt — IndexNow fetches it to prove ownership.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'holy-grills-frontend/src/seo/**'
+      - 'holy-grills-frontend/src/content/**'
+      - 'holy-grills-frontend/src/pages/**'
+      - 'holy-grills-frontend/public/robots.txt'
+      - 'holy-grills-frontend/public/llms.txt'
+      - 'holy-grills-frontend/public/*indexnow*'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # Vercel needs a moment to publish the commit before the sitemap reflects it.
+      - name: Wait for the deploy to publish
+        run: sleep 120
+      - name: Submit the sitemap URLs
+        run: node holy-grills-frontend/scripts/indexnow.mjs

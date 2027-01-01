@@ -7,8 +7,73 @@ from datetime import datetime
 _FALLBACK_PHONE_PATTERN = r'^(\+?234|0)[789]\d{9}$'
 
 
+_EMAIL_LOCAL = r"[\w.+\-]+"
+_EMAIL_DOMAIN = r"[\w.-]+\.[a-zA-Z]{2,}"
+_EMAIL_RE = re.compile(rf"^{_EMAIL_LOCAL}@{_EMAIL_DOMAIN}$")
+
+
 def validate_email(email: str) -> bool:
-    return bool(re.match(r'^[\w.+\-]+@[\w.-]+\.[a-zA-Z]{2,}$', email))
+    return bool(_EMAIL_RE.match(email or ""))
+
+
+def normalize_email(email) -> str | None:
+    """One canonical form of an address, or None when it is not one.
+
+    OneSignal keys an Email subscription by its token, so `a@b.com` and `a@b.com `
+    (or `"a@b.com",`) are *different* identifiers: the subscription attaches to the
+    tidy token while the send carries the messy one, and OneSignal flags the address
+    as invalid and refuses delivery. Addresses reach us from form fields, CSV pastes,
+    squad rosters and admin panels, so they are normalised at the boundary rather
+    than trusted.
+
+    Returns lowercase, stripped, single-@, no whitespace; None if it cannot be one.
+    """
+    if not isinstance(email, str):
+        return None
+    # Trim the junk a copy/paste or a CSV export leaves around an address.
+    candidate = " ".join(email.strip().split()).strip("'\"<>,;:").strip().lower()
+    if not candidate or len(candidate) > 254:
+        return None
+    # A comma, semicolon or inner space means a list or a typo, never one address.
+    if any(ch in candidate for ch in (",", ";", " ", "\t", "\n")) or candidate.count("@") != 1:
+        return None
+    return candidate if _EMAIL_RE.match(candidate) else None
+
+
+def normalize_nigerian_phone(phone) -> str | None:
+    """One canonical form of a Nigerian mobile number.
+
+    People type `08031234567`; almost nobody types `+2348031234567`, even though
+    that is the form we store and the form the API used to demand. So the boundary
+    accepts what a person actually types and stores one shape:
+
+        08031234567    -> +2348031234567
+        8031234567     -> +2348031234567
+        +2348031234567 -> +2348031234567   (unchanged)
+        2348031234567  -> +2348031234567
+        "0803 123 4567" / "0803-123-4567" -> +2348031234567
+
+    Blank (None, "", "   ") stays blank: an optional phone is not an error. A value
+    this cannot place comes back unchanged, so the caller's pattern check still
+    rejects it with the usual message instead of us inventing a number.
+    """
+    if phone is None:
+        return None
+    if not isinstance(phone, str):
+        phone = str(phone)
+    cleaned = re.sub(r"[\s\-()]", "", phone.strip())
+    if not cleaned:
+        return None
+    digits = cleaned.lstrip("+")
+    if not digits.isdigit():
+        return cleaned
+    if len(digits) == 11 and digits.startswith("0"):
+        return "+234" + digits[1:]
+    if len(digits) == 13 and digits.startswith("234"):
+        return "+" + digits
+    if len(digits) == 10 and digits[0] in "789":
+        return "+234" + digits
+    return cleaned
 
 
 def validate_phone(phone: str, pattern: str = None) -> bool:

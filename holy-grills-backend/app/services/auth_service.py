@@ -7,10 +7,12 @@ from datetime import datetime, timezone, date
 from app.utils.tz import today_wat
 from app.utils.logger import get_logger
 from app.utils.reference_data import resolve_level, resolve_department
+from app.utils.validators import normalize_nigerian_phone, validate_uuid
 from flask import current_app
 from app.db import get_db, get_user_client, SupabaseError
 from app.services.notification_service import send_notification
 from app.services import hp_service
+from app.services.profile_completion import missing_profile_fields, profile_is_complete
 from app.messages import MSG, resolve_msg
 
 logger = get_logger(__name__)
@@ -24,7 +26,7 @@ def _redirect_url(path_key: str, default_path: str):
     return base + current_app.config.get(path_key, default_path)
 
 
-def register(email: str, password: str, full_name: str, phone: str = None, date_of_birth: str = None, referred_by_code: str = None, department: str = None, academic_level: str = None, campus_id: str = None, nickname: str = None) -> dict:
+def register(email: str, password: str, full_name: str, phone: str = None, date_of_birth: str = None, referred_by_code: str = None, department: str = None, academic_level: str = None, campus_id: str = None, nickname: str = None, promotional_emails: bool = False, department_id: str = None, academic_level_id: str = None) -> dict:
     """
     Create a Supabase Auth user and profile.
     Returns Supabase auth session (access_token, refresh_token, user).
@@ -35,16 +37,30 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
     # B3: squad_roster / squad_members / pending_squad_hp store lowercase, stripped emails (text columns).
     email = email.strip().lower()
 
+    # Progressive profiling: the optional fields may be omitted, null or blank. A
+    # blank is not data: "" would fail on the date column and would make a profile
+    # look filled in to every text check, so every optional value is normalised to
+    # None here and simply not written unless it carries something.
+    # 08031234567 and +2348031234567 are the same number. Normalise before the
+    # pattern check so the 080 form people actually type is accepted and stored
+    # in one shape.
+    phone = normalize_nigerian_phone(phone)
+    date_of_birth = (date_of_birth or "").strip() or None
+    referred_by_code = (referred_by_code or "").strip() or None
+    department = (department or "").strip() or None
+    academic_level = str(academic_level).strip() if academic_level else None
+    nickname = (nickname or "").strip() or None
+
     # Phone validation
     if phone:
-        phone_pattern = config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$")
+        phone_pattern = config.get("PHONE_REGEX_PATTERN", r"^\+234[789]\d{9}$")
         if not re.match(phone_pattern, phone):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 
     # DOB validation — user must meet minimum age
     if date_of_birth:
         try:
-            dob = date.fromisoformat(str(date_of_birth)[:10])
+            dob = date.fromisoformat(date_of_birth)
             today = today_wat()
             age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
             minimum_age = config.get("MINIMUM_AGE", 16)
@@ -64,23 +80,25 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
     # so a bad value can never leave a half-registered account behind.
     # [D19 B-17] departments / academic_levels are per campus (campus_id NULL = shared by all): resolve them for
     # THIS student's campus so two campuses that use the same department name do not get each other's id/faculty.
-    dept_name = department.strip() if department else None
+    dept_name = department
     dept_id = dept_faculty = None
-    if dept_name:
+    if dept_name or department_id:
+        # An id alone is enough to resolve; the row supplies the name and faculty,
+        # so the text a birthday report reads is never left behind.
         try:
-            dept_row = resolve_department(db, dept_name, campus_id)
+            dept_row = resolve_department(db, dept_name, campus_id, **({"row_id": department_id} if department_id else {}))
         except SupabaseError as e:
-            logger.error("register: department lookup failed for %r: %s", dept_name, e)
+            logger.error("register: department lookup failed for %r: %s", dept_name or department_id, e)
             raise ValueError(MSG.REGISTER_FAILED_RETRY)
         if not dept_row:
-            raise ValueError(resolve_msg(MSG.DEPARTMENT_INVALID, department=dept_name))
+            raise ValueError(resolve_msg(MSG.DEPARTMENT_INVALID, department=dept_name or department_id))
         dept_name = dept_row.get("name") or dept_name      # store the canonical spelling
         dept_id = dept_row["id"]
         dept_faculty = dept_row.get("faculty")
     level_value = None
     if academic_level:
         try:
-            level_row = resolve_level(db, str(academic_level).strip(), campus_id)
+            level_row = resolve_level(db, str(academic_level).strip(), campus_id, **({"row_id": academic_level_id} if academic_level_id else {}))
         except SupabaseError as e:
             logger.error("register: academic level lookup failed for %r: %s", academic_level, e)
             raise ValueError(MSG.REGISTER_FAILED_RETRY)
@@ -143,7 +161,6 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
         "email": email,
         "full_name": full_name,
         "phone": phone,
-        "date_of_birth": date_of_birth,
         "role": "student",
         "referral_code": referral_code,
         "referred_by": referred_by_user_id,
@@ -155,6 +172,8 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
         "preferences": {},
         "campus_id": campus_id,
     }
+    if date_of_birth:
+        profile_data["date_of_birth"] = date_of_birth
     if nickname:
         profile_data["nickname"] = nickname
     if dept_name:
@@ -168,7 +187,7 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
     try:
         existing_profile = db.table("profiles").select("id").eq("id", user_id).execute()
         if not (existing_profile and len(existing_profile) > 0):
-            db.table("profiles").insert(profile_data)
+            saved_profile = db.table("profiles").insert(profile_data)
         else:
             # Profile created by Supabase trigger — patch referral/personal fields
             patch = {
@@ -192,12 +211,25 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
                     patch["faculty"] = dept_faculty
             if level_value:
                 patch["academic_level"] = level_value
-            try:
-                db.table("profiles").eq("id", user_id).update(patch)
-            except SupabaseError as e:
-                # B5: never swallow silently — a lost patch means no campus / phone / DOB / referral link.
-                logger.error("register: profile patch failed for user %s: %s", user_id, e)
-    except SupabaseError:
+            saved_profile = db.table("profiles").eq("id", user_id).update(patch)
+        if not saved_profile:
+            raise ValueError(MSG.REGISTER_FAILED_RETRY)
+    except SupabaseError as exc:
+        logger.error("register: required profile persistence failed for %s: %s", user_id, exc)
+        raise ValueError(MSG.REGISTER_FAILED_RETRY) from exc
+
+    try:
+        from app.services.tier_service import ensure_initial_student_tier
+        ensure_initial_student_tier({'id': user_id, 'role': 'student', 'hp_earned_120day': 0})
+    except Exception as exc:
+        logger.warning('register: initial tier assignment unavailable for %s: %s', user_id, exc)
+
+    # Marketing consent is separate from transactional email delivery. Save it
+    # on the existing preferences row, and reuse the newsletter audience.
+    preferences = db.rpc('hg_update_notification_preferences_atomic', {
+        'p_user_id': user_id, 'p_preferences': {'promotions': promotional_emails},
+    })
+    if isinstance(preferences, dict) and preferences.get('error'):
         raise ValueError(MSG.REGISTER_FAILED_RETRY)
 
     if referred_by_user_id:
@@ -221,6 +253,28 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
             )
         except Exception as e:
             logger.error("register: referral signup notification failed for referrer %s: %s", referred_by_user_id, e)
+
+    # Register the new account's email address as an OneSignal Email Subscription.
+    # Push is subscribed by the web SDK only after the visitor allows notifications;
+    # email had no equivalent, so campaigns sent "to everyone" reached almost nobody.
+    # Best-effort and off the request path: registration must not depend on it.
+    try:
+        from app.services.onesignal_email import sync_email_subscription_async
+        # Every account is subscribed, regardless of the promotions tick box: OneSignal
+        # cannot deliver to an address it does not know, and that address is how the
+        # order confirmation, QR code and password reset reach them. Promotions are
+        # filtered by our own `promotions` preference before dispatch, so declining
+        # the box still means no marketing mail.
+        sync_email_subscription_async(user_id, email, enabled=True)
+    except Exception as exc:                                      # noqa: BLE001
+        logger.warning("register: OneSignal email subscription sync unavailable for %s: %s", user_id, exc)
+
+    try:
+        from app.services.welcome_credit_service import grant_signup_credit
+        grant_signup_credit(user_id)
+    except Exception as exc:
+        # The atomic grant has a deterministic receipt. /auth/me retries safely.
+        logger.error("register: welcome credit unavailable for %s: %s", user_id, exc)
 
     try:
         hp_service.award_signup_bonus(user_id)
@@ -247,24 +301,9 @@ def register(email: str, password: str, full_name: str, phone: str = None, date_
         logger.warning("register: retroactive guest-order HP backfill failed for %s: %s", email, e)
 
     try:
-        db.table("squad_roster").eq("email", email).update({"user_id": user_id})
-        pending = db.table("pending_squad_hp").select("id,order_id,hp_amount,campus_id").eq("email", email).eq("status", "pending").execute() or []
-        if pending:
-            from app.services.hp_service import award_active_hp
-            for p in pending:
-                try:
-                    award_active_hp(
-                        user_id=user_id, amount=p["hp_amount"], source_type="squad_bonus_claimed",
-                        # B8: a reference makes the award idempotent (unique index + RPC replay check
-                        # both require reference_type AND reference_id to be non-null).
-                        reference_type="squad_bonus_claimed", reference_id=p["order_id"],
-                        notes=f"Squad HP claimed from order {p['order_id'][:8]}",
-                    )
-                    db.table("pending_squad_hp").eq("id", p["id"]).update({"status": "claimed"})
-                    send_notification(user_id=user_id, notif_type="squad_hp_share", template_data={"hp": p["hp_amount"]}, campus_id=p.get("campus_id") or campus_id)
-                except Exception as e:
-                    logger.error("register: squad HP claim failed for user %s, pending row %s: %s", user_id, p.get("id"), e)
-        db.table("squad_members").eq("email", email).update({"user_id": user_id, "is_registered": True})
+        from app.services.squad_service import claim_pending_for_user
+        db.rpc("hg_bind_squad_identity", {"p_user": user_id})
+        claim_pending_for_user(email, user_id, campus_id)
     except Exception as e:
         logger.warning("register: squad backfill failed for %s: %s", email, e)
 
@@ -284,7 +323,7 @@ def refresh_token(refresh_token: str) -> dict:
     try:
         result = db.auth_refresh(refresh_token)
     except SupabaseError as e:
-        if (getattr(e, "status_code", 500) or 500) >= 500:
+        if getattr(e, "status_code", None) == 429 or (getattr(e, "status_code", 500) or 500) >= 500:
             raise            # provider-side failure, not the caller's token: let the app's SupabaseError handler answer it
         logger.info("refresh_token: refresh rejected by provider (status %s)", getattr(e, "status_code", None))
         raise ValueError(MSG.SESSION_INVALID)
@@ -293,10 +332,10 @@ def refresh_token(refresh_token: str) -> dict:
     return result
 
 
-def get_current_user(access_token: str) -> dict:
+def get_current_user(access_token: str, *, verified_auth_user=None, recover_welcome=True, include_balances=True) -> dict:
     db = get_user_client()
 
-    auth_user = db.auth_get_user(access_token)
+    auth_user = verified_auth_user if verified_auth_user is not None else db.auth_get_user(access_token)
     user_id = auth_user.get("id")
 
     if not user_id:
@@ -310,13 +349,31 @@ def get_current_user(access_token: str) -> dict:
         .execute()
     )
 
-    wallet = (
-        db.table("wallets")
-        .select("balance,currency")
-        .eq("user_id", user_id)
-        .single()
-        .execute()
-    )
+    wallet = None
+    if profile and profile.get('role') == 'student' and not profile.get('current_tier_id'):
+        try:
+            from app.services.tier_service import ensure_initial_student_tier
+            profile = ensure_initial_student_tier(profile)
+        except Exception as exc:
+            logger.warning('get_current_user: initial tier recovery unavailable for %s: %s', user_id, exc)
+    try:
+        if include_balances:
+            wallet = (
+                db.table("wallets").select("balance,currency")
+                .eq("user_id", user_id).single().execute()
+            )
+    except Exception:
+        # The wallet screen retries its own authoritative balance. A wallet
+        # outage must not make a verified application profile unavailable.
+        logger.warning("get_current_user: wallet unavailable for %s", user_id)
+        wallet = None
+
+    if recover_welcome and profile and profile.get('is_active', True):
+        try:
+            from app.services.welcome_credit_service import grant_signup_credit
+            grant_signup_credit(user_id)
+        except Exception as exc:
+            logger.warning("get_current_user: welcome credit recovery unavailable for %s: %s", user_id, exc)
 
     _profile = profile or {}
     for _internal in ("is_fraud_flagged", "jwt_version", "deactivation_reason", "deactivated_by"):
@@ -327,21 +384,35 @@ def get_current_user(access_token: str) -> dict:
         # Top-level aliases so mobile clients don't need to dig into profile{}
         "full_name": _profile.get("full_name"),
         "role": _profile.get("role"),
+        # The user's campus. Without this top-level alias the client cannot scope
+        # itself: it reads `campus_id` off the session user, gets undefined, sends
+        # no X-Campus-ID, and every campus-scoped read (menu availability, gates,
+        # hostels, delivery-window status) falls back to global/unscoped data —
+        # which is also what made logged-in users get asked to pick a campus.
+        "campus_id": _profile.get("campus_id"),
         "referral_code": _profile.get("referral_code"),
+        # Progressive profiling: signup no longer asks for department, level or
+        # birthday, so every client reads completeness from here instead of
+        # assuming the fields exist. Computed from the row, never trusted from
+        # the stored flag alone, so an un-migrated database still answers right.
+        "profile_completed": profile_is_complete(_profile),
+        "profile_missing": missing_profile_fields(_profile),
         "profile": profile,
         "wallet": {
             "balance": float(wallet.get("balance", 0)) if wallet else 0.0,
             "currency": wallet.get("currency", "NGN") if wallet else "NGN",
-        },
-        "tier": _get_tier(user_id),
+        } if wallet is not None else None,
+        "tier": _get_tier(user_id, _profile) if include_balances else None,
     }
 
 
 def update_profile(user_id: str, data: dict) -> dict:
     db = get_user_client()
     config = current_app.config
+    # `profile_completed` is deliberately absent: it is derived by the database
+    # trigger and only ever read here, so a client cannot set its own flag.
     allowed = {"full_name", "phone", "date_of_birth", "nickname", "leaderboard_show_full_name",
-               "push_enabled", "email_notifications", "department", "academic_level"}
+               "push_enabled", "email_notifications", "department", "department_id", "academic_level"}
     update_data = {k: v for k, v in data.items() if k in allowed}
     if not update_data:
         raise ValueError(MSG.NO_VALID_FIELDS_TO_UPDATE)
@@ -349,6 +420,11 @@ def update_profile(user_id: str, data: dict) -> dict:
     for k in ("full_name", "phone", "date_of_birth", "nickname", "department", "academic_level"):
         if k in update_data and update_data[k] is not None and not isinstance(update_data[k], str):
             raise ValueError(MSG.AUTH_FIELD_INVALID.format(field=k))
+    if "department_id" in update_data:
+        raw_id = str(update_data["department_id"]).strip() if update_data["department_id"] else ""
+        if raw_id and not validate_uuid(raw_id):
+            raise ValueError(MSG.AUTH_FIELD_INVALID.format(field="department_id"))
+        update_data["department_id"] = raw_id.lower() or None      # a blank clears, like a blank name
     for k in ("push_enabled", "email_notifications", "leaderboard_show_full_name"):
         if k in update_data and not isinstance(update_data[k], bool):
             raise ValueError(MSG.AUTH_FIELD_INVALID.format(field=k))
@@ -364,26 +440,47 @@ def update_profile(user_id: str, data: dict) -> dict:
         else:
             update_data["nickname"] = nickname
 
-    if update_data.get("phone"):
-        if not re.match(config.get("PHONE_REGEX_PATTERN", r"^\+234[0-9]{10}$"), update_data["phone"]):
+    if "phone" in update_data:
+        update_data["phone"] = normalize_nigerian_phone(update_data.get("phone"))
+        if update_data["phone"] and not re.match(
+            config.get("PHONE_REGEX_PATTERN", r"^\+234[789]\d{9}$"), update_data["phone"]
+        ):
             raise ValueError(MSG.PHONE_FORMAT_INVALID)
 
-    if update_data.get("date_of_birth"):
-        try:
-            dob = date.fromisoformat(str(update_data["date_of_birth"])[:10])
-        except ValueError:
-            raise ValueError(MSG.DOB_FORMAT_INVALID)
-        today = today_wat()
-        age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-        minimum_age = config.get("MINIMUM_AGE", 16)
-        if age < minimum_age:
-            raise ValueError(resolve_msg(MSG.REGISTER_MIN_AGE, minimum_age=minimum_age))
+    if "date_of_birth" in update_data:
+        # The birthday is a permanent profile attribute: birthday rewards are
+        # granted from it, so a customer cannot rewrite it later. Only an
+        # unchanged value is accepted, so re-saving a profile form that posts
+        # every field still works, and clearing it is refused too: a null or ""
+        # would let the account set a fresh date (today) and claim the birthday
+        # reward again. Admins correct it from the admin user record.
+        stored = (db.table("profiles").select("date_of_birth").eq("id", user_id).single().execute() or {}).get("date_of_birth")
+        stored_day = str(stored)[:10] if stored else ""
+        raw = update_data["date_of_birth"]
+        submitted = raw.strip()[:10] if isinstance(raw, str) else ""
+        if not submitted:
+            if stored_day:
+                raise ValueError(MSG.BIRTHDAY_LOCKED)
+            update_data.pop("date_of_birth")               # nothing to store, nothing to clear
+        else:
+            try:
+                dob = date.fromisoformat(submitted)
+            except ValueError:
+                raise ValueError(MSG.DOB_FORMAT_INVALID)
+            today = today_wat()
+            age = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+            minimum_age = config.get("MINIMUM_AGE", 16)
+            if age < minimum_age:
+                raise ValueError(resolve_msg(MSG.REGISTER_MIN_AGE, minimum_age=minimum_age))
+            if stored_day and stored_day != submitted:
+                raise ValueError(MSG.BIRTHDAY_LOCKED)
+            update_data["date_of_birth"] = submitted
 
     # [D19 B-17] resolve level / department for the student's own campus (campus_id NULL rows are shared by all).
     # A value that is UNCHANGED is not re-validated, so a student whose level or department was later deactivated
     # can still save their other profile fields.
-    if "academic_level" in update_data or "department" in update_data:
-        current = db.table("profiles").select("campus_id,academic_level,department").eq("id", user_id).single().execute() or {}
+    if {"academic_level", "department", "department_id"} & set(update_data):
+        current = db.table("profiles").select("campus_id,academic_level,department,department_id").eq("id", user_id).single().execute() or {}
         campus_id = current.get("campus_id")
 
         if "academic_level" in update_data:
@@ -395,17 +492,28 @@ def update_profile(user_id: str, data: dict) -> dict:
                 new_level = level_row["value"]
             update_data["academic_level"] = new_level
 
-        if "department" in update_data:                  # dropdown-fed: a NEW unknown value is rejected
-            dept_name = (update_data["department"] or "").strip()
-            if dept_name:
-                dept_row = resolve_department(db, dept_name, campus_id)
+        # Department. Whichever reference the client sends, the row is the truth:
+        # the readable name and the faculty are stored next to the id, because the
+        # birthday report and the department birthday wish read the text, and a
+        # row with only an id would show a blank department.
+        sent_dept_id = str(update_data.get("department_id") or "").strip()
+        sent_dept_name = (update_data.get("department") or "").strip() if "department" in update_data else ""
+        if sent_dept_id:
+            dept_row = resolve_department(db, None, campus_id, row_id=sent_dept_id)
+            if not dept_row:
+                raise ValueError(MSG.DEPARTMENT_INVALID)
+            update_data.update({"department": dept_row.get("name") or sent_dept_name or None,
+                                "department_id": dept_row["id"], "faculty": dept_row.get("faculty")})
+        elif "department_id" in update_data or "department" in update_data:
+            if sent_dept_name:                            # dropdown-fed: a NEW unknown value is rejected
+                dept_row = resolve_department(db, sent_dept_name, campus_id)
                 if dept_row:
-                    update_data.update({"department": dept_row.get("name") or dept_name,
+                    update_data.update({"department": dept_row.get("name") or sent_dept_name,
                                         "department_id": dept_row["id"], "faculty": dept_row.get("faculty")})
-                elif dept_name != (current.get("department") or ""):
+                elif sent_dept_name != (current.get("department") or ""):
                     raise ValueError(MSG.DEPARTMENT_INVALID)
                 else:
-                    update_data["department"] = dept_name   # re-saving the current (now hidden) department: leave derived columns alone
+                    update_data["department"] = sent_dept_name   # re-saving the current (now hidden) department: leave derived columns alone
             else:                                        # clearing the department clears the derived columns too
                 update_data.update({"department": None, "department_id": None, "faculty": None})
 
@@ -452,18 +560,19 @@ def _generate_referral_code(full_name: str) -> str:
     return f"{prefix}{suffix}"
 
 
-def _get_tier(user_id: str) -> dict | None:
+def _get_tier(user_id: str, profile=None) -> dict | None:
     db = get_user_client()
     try:
-        profile_rows = (
-            db.table("profiles")
-            .select("current_tier_id,tier_grace_ends_at")
-            .eq("id", user_id)
-            .execute()
-        )
-        if not profile_rows:
-            return None
-        profile = profile_rows[0]
+        if profile is None:
+            profile_rows = (
+                db.table("profiles")
+                .select("current_tier_id,tier_grace_ends_at")
+                .eq("id", user_id)
+                .execute()
+            )
+            if not profile_rows:
+                return None
+            profile = profile_rows[0]
         tier_id = profile.get("current_tier_id")
         if not tier_id:
             return None
